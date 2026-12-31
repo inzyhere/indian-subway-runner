@@ -20,6 +20,15 @@ func _run() -> void:
 	require(game._ui_flow.shell.current_screen()=="home" and game._ui_flow.shell.is_visible_in_tree() and not game._story_panel.is_visible_in_tree(), "home shows live story world with floating modern title")
 	require(game._skin_manager.actor("classic")==game._player_body, "actual prewarmed Inzy model")
 	require(game.MODEL_PURSUER.resource_path.ends_with("/makehuman/detective.glb"), "ticket collector chases from behind")
+	# Capture CLI is initialized after the authored home course. Verify the
+	# witness detects the real visible Metro without respawning the course.
+	require(not game._capture_seen_metro, "capture witness initially inactive")
+	var opening_stock_count: int = game._obstacles.size()
+	game._capture_witness_enabled = true
+	game._observe_capture_opening_stock()
+	require(game._capture_seen_metro and game._capture_seen_moving_train, "capture observes actual prewarmed Metro and approaching stock")
+	require(game._obstacles.size() == opening_stock_count, "capture observation never respawns stock")
+	game._capture_witness_enabled = false
 	var before_camera: Vector3 = game._camera.position
 	var before_runner: Vector3 = game._player.position
 	var before_pursuer: Vector3 = game._pursuer.position

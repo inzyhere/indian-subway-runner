@@ -1499,6 +1499,7 @@ func _setup_capture() -> void:
 			_capture_dir = arg.substr("--capture-dir=".length())
 	if not _capture_requested:
 		return
+	_observe_capture_opening_stock()
 	if _capture_dir == "":
 		_capture_dir = ProjectSettings.globalize_path("res://builds/captures")
 	elif not _capture_dir.is_absolute_path():
@@ -1508,6 +1509,21 @@ func _setup_capture() -> void:
 	_capture_index = 0
 	_capture_started = false
 	_status_label.text = "Swipe left/right, swipe up to jump, swipe down to slide."
+
+# The home scene prewarms the authored opening before CLI capture is set up.
+# Observe the actual committed, visible stock already in that scene.
+func _observe_capture_opening_stock() -> void:
+	if not _capture_witness_enabled:
+		return
+	for obstacle in _obstacles:
+		var node: Node3D = obstacle["node"]
+		if not is_instance_valid(node) or not node.is_visible_in_tree():
+			continue
+		var kind := String(obstacle["kind"])
+		if kind == "metro":
+			_capture_seen_metro = true
+		if HazardProfiles.is_train(kind) and float(obstacle.get("approach_ratio", 1.0)) > 1.0:
+			_capture_seen_moving_train = true
 
 func _update_capture(delta: float) -> void:
 	_capture_elapsed += delta
