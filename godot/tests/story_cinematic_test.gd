@@ -38,6 +38,7 @@ func _check_pure_timeline()->void:
 	require(float(home["player"]["position"].x)<-5.0 and float(home["detective"]["position"].x)<-5.0,"both actors wait off the running lanes")
 	require(absf(float(home["player"]["yaw"])-float(home["detective"]["yaw"]))<1.0,"no opposing face-off")
 	require(home["player"]["pose_time"]!=home["detective"]["pose_time"],"independent everyday idle clocks")
+	require((home["player"]["position"] as Vector3).distance_to(home["camera"])<(home["detective"]["position"] as Vector3).distance_to(home["camera"]),"equipped runner is foreground title actor, not seeded owner")
 	var before:=timeline.full_sample(Timeline.LAUNCH_START-STEP,base)
 	var seam:=timeline.full_sample(Timeline.LAUNCH_START,base)
 	require(float(before["fade"])>.95 and float(seam["fade"])>.99,"platform-to-chase editorial cut hidden, not visible actor teleport")
