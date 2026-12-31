@@ -1030,6 +1030,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_chapter = 1
 	StationArt.apply_light(_environment, _sky_material, _sun, 0)
 	for child in _dynamic.get_children():
+		_dynamic.remove_child(child)
 		child.queue_free()
 	_obstacles.clear()
 	_roof_courses.clear()
@@ -1115,8 +1116,12 @@ func _begin_chase(seed_override: int = -1) -> void:
 func _start_story_intro(seed_override: int = -1) -> void:
 	if _running or _opening_active:
 		return
-	_reset_run(false, seed_override)
-	_show_story(1) # restore the exact home pose and camera, including on retry
+	if not _story_panel.visible:
+		_reset_run(false,seed_override)
+		_show_story(1)
+	elif seed_override >= 0:
+		_run_seed = seed_override
+		_route.reset(_run_seed)
 	_opening_seed = _run_seed
 	_opening_active = true
 	_opening_elapsed = 0.0
@@ -1164,6 +1169,10 @@ func _finish_opening(target: Vector3) -> void:
 	var player_world := _player.position
 	for segment in _track_segments:
 		segment.position = OpeningMotion.rebase_vector(segment.position,player_world)
+	for child in _dynamic.get_children():
+		var item := child as Node3D
+		if item != null:
+			item.position = OpeningMotion.rebase_vector(item.position,player_world)
 	_pursuer.position = OpeningMotion.rebase_vector(_pursuer.position,player_world)
 	_camera.position = OpeningMotion.rebase_vector(_camera.position,player_world)
 	_camera.look_at(OpeningMotion.rebase_vector(target,player_world),Vector3.UP)
@@ -1201,6 +1210,13 @@ func _show_story(chapter: int) -> void:
 	_opening_actor(_pursuer,_pursuer,_pursuer_anim,sample["detective"])
 	_camera.position = sample["camera"]
 	_camera.look_at(sample["target"],Vector3.UP)
+	# Parked opening cars and hurdles exist in the world before Play.
+	# Their route coordinates are based on the end of the launch, so the
+	# later origin shift cannot visibly spawn or move them relative to us.
+	if not _tutorial_spawned:
+		var end_sample := OpeningMotion.sample(OPENING_SECONDS,_camera_base)
+		var end_pos: Vector3 = end_sample["player"]["position"]
+		_spawn_opening_course(end_pos.z)
 	_story_button.text = "PLAY" if _score <= 0.0 else "CONTINUE CASE"
 	_story_panel.visible = true
 	_start_button.visible = false
@@ -1424,19 +1440,22 @@ func _update_world(delta: float) -> void:
 			_powerups.remove_at(i)
 
 	if not _tutorial_spawned and _running:
-		_tutorial_spawned = true
-		for event in IntroCourse.EVENTS:
-			var kind := String(event["kind"])
-			_spawn_obstacle(int(event["lane"]),kind,_distance-float(event["center"]),1.0)
-			_obstacles[-1]["tutorial"] = true
-			if HazardProfiles.is_train(kind):
-				_obstacles[-1]["parked"] = true
+		_spawn_opening_course(_distance)
 
 	# Distance coordinates make route/pickups independent of frame rate or boost.
 	var wave: Dictionary = _route.pop_ready(_distance)
 	while not wave.is_empty():
 		_spawn_wave(wave)
 		wave = _route.pop_ready(_distance)
+
+func _spawn_opening_course(origin_z: float) -> void:
+	_tutorial_spawned = true
+	for event in IntroCourse.EVENTS:
+		var kind := String(event["kind"])
+		_spawn_obstacle(int(event["lane"]),kind,origin_z-float(event["center"]),1.0)
+		_obstacles[-1]["tutorial"] = true
+		if HazardProfiles.is_train(kind):
+			_obstacles[-1]["parked"] = true
 
 func _spawn_wave(wave: Dictionary) -> void:
 	if _capture_witness_enabled:
