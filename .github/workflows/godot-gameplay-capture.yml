@@ -42,6 +42,8 @@ jobs:
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" station-render-test.log; then exit 1; fi
           timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method gl_compatibility --script tests/character_rig_test.gd 2>&1 | tee character-render-test.log
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" character-render-test.log; then exit 1; fi
+          timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method gl_compatibility --script tests/platform_crowd_test.gd 2>&1 | tee platform-crowd-render-test.log
+          if grep -q "SCRIPT ERROR\|Parse Error\|FAIL:" platform-crowd-render-test.log; then exit 1; fi
           timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method gl_compatibility --script tests/pause_progress_integration_test.gd 2>&1 | tee pause-render-test.log
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" pause-render-test.log; then exit 1; fi
 
