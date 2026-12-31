@@ -76,11 +76,13 @@ var _sun: DirectionalLight3D
 var _music: AudioStreamPlayer
 var _sfx: AudioStreamPlayer
 var _night_ambience: AudioStreamPlayer
+const TRAIN_WHEELS = preload("res://assets/audio/environment/real/train_wheels.ogg")
 const TRAIN_HORN = preload("res://assets/audio/environment/generic_train_horn.ogg")
 const NIGHT_LOOP = preload("res://assets/audio/environment/kolkata_night_loop.ogg")
 var _story_voice: Node
 var _field_audio: Node
 var _opening_reaction_played := false
+var _capture_wheel_audio := 0
 var _voice_caption: Label
 var presentation_audio_enabled := true
 var progress_persistence_enabled := true
@@ -817,9 +819,10 @@ func _set_paused(value: bool) -> void:
 	_field_audio.set_paused(value)
 	_night_ambience.stream_paused = value
 	for entry in _obstacles:
-		var horn = entry.get("horn_node")
-		if is_instance_valid(horn):
-			horn.stream_paused = value
+		for key in ["horn_node","wheel_node"]:
+			var sound = entry.get(key)
+			if is_instance_valid(sound):
+				sound.stream_paused = value
 	if not value and _running and not _capture_original_audio and presentation_audio_enabled and bool(_progress_data["music"]) and _music.stream != null and not _music.playing:
 		_music.play()
 
@@ -973,7 +976,7 @@ func _update_capture(delta: float) -> void:
 		_capture_frame(_capture_index)
 		_capture_index += 1
 		if _capture_index >= _capture_times.size():
-			print("CAPTURE_FIELD gravel=", _field_audio.gravel_contacts, " metal=", _field_audio.metal_contacts, " landings=", _field_audio.landings)
+			print("CAPTURE_FIELD gravel=", _field_audio.gravel_contacts, " metal=", _field_audio.metal_contacts, " landings=", _field_audio.landings, " moving_train_audio=", _capture_wheel_audio)
 			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train, " roof=", _capture_seen_roof, " roof_ticks=", _capture_roof_ticks, " low_clear=", _capture_low_cleared, " high_clear=", _capture_high_cleared, " pursuer_action=", _capture_pursuer_action, " roll=", _capture_roll_seen)
 
 func _prepare_capture_shutdown() -> void:
@@ -989,9 +992,10 @@ func _prepare_capture_shutdown() -> void:
 	_night_ambience.stream = null
 	_stop_train_horns()
 	for entry in _obstacles:
-		var horn = entry.get("horn_node")
-		if is_instance_valid(horn):
-			horn.stream = null
+		for key in ["horn_node","wheel_node"]:
+			var sound = entry.get(key)
+			if is_instance_valid(sound):
+				sound.stream = null
 	_story_voice.set_audio_enabled(false)
 	_running = false
 	print("CAPTURE_SHUTDOWN drained")
@@ -1015,6 +1019,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_field_audio.set_enabled(_effects_enabled())
 	_field_audio.set_active(auto_start)
 	_opening_reaction_played = false
+	_capture_wheel_audio = 0
 	_home_settings = false
 	if not preserve_intro_audio:
 		_story_voice.reset()
@@ -1833,12 +1838,26 @@ func _check_train_warning(entry: Dictionary) -> void:
 	train.add_child(horn)
 	entry["horn_node"] = horn
 	horn.play()
+	# Separate localized, genuine wheel/rolling noise only for moving trains.
+	if float(entry.get("approach_ratio",1.0)) > 1.0:
+		var wheels := AudioStreamPlayer3D.new()
+		wheels.name = "RecordedRollingTrain"
+		wheels.stream = TRAIN_WHEELS
+		wheels.position = Vector3(0,0.4,0)
+		wheels.unit_size = 18.0
+		wheels.max_distance = 55.0
+		wheels.volume_db = -3.0
+		train.add_child(wheels)
+		entry["wheel_node"] = wheels
+		wheels.play()
+		_capture_wheel_audio += 1
 
 func _stop_train_horns() -> void:
 	for entry in _obstacles:
-		var horn = entry.get("horn_node")
-		if is_instance_valid(horn):
-			horn.stop()
+		for key in ["horn_node","wheel_node"]:
+			var sound = entry.get(key)
+			if is_instance_valid(sound):
+				sound.stop()
 
 func _update_night_ambience(delta: float) -> void:
 	if not is_instance_valid(_night_ambience):
