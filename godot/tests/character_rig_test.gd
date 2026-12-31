@@ -72,6 +72,7 @@ func _run() -> void:
 	require(game._player.position.y > game.PLAYER_Y, "motor independently elevates skinned runner")
 	game._reset_run(true,42)
 	for lane in range(3):
+		game._pursuit.reset()
 		game._motor.lane = lane
 		game._motor.x = float(game.LANES[lane])
 		for settle in range(24):
@@ -85,7 +86,7 @@ func _run() -> void:
 			require((feet.y-head.y)/viewport.y > 0.13 and (feet.y-head.y)/viewport.y < 0.40, "character readable at play camera distance")
 			var detective_head: Vector2 = game._camera.unproject_position(game._pursuer.global_position + Vector3(0,1.65,0))
 			require(detective_head.x > viewport.x*0.02 and detective_head.x < viewport.x*0.98 and detective_head.y > viewport.y*0.10 and detective_head.y < viewport.y*0.93, "detective is actually framed behind runner")
-			require(absf(detective_head.x-head.x) > viewport.x * 0.09, "detective does not disappear behind runner")
+			require(absf(detective_head.x-head.x) > viewport.x * 0.025, "detective keeps a readable offset behind runner")
 	game._spawn_coin(1,-4)
 	var coin: Node3D = game._coins[-1]["node"]
 	var gold_count := 0

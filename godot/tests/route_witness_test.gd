@@ -61,7 +61,7 @@ func _replay(waves: Array[Dictionary], speed: float, seed_value: int) -> void:
 					require(Roof.height_at(offset) > Profiles.TRAIN_TOP, "deck supports feet above actual measured model")
 		while hazard_index < waves.size():
 			var wave: Dictionary = waves[hazard_index]
-			if previous_distance > float(wave["center"]) + Profiles.half_depth(String(wave["kind"])) + 0.29:
+			if previous_distance > float(wave["center"]) + maxf(Profiles.half_depth(String(wave["kind"])),Profiles.TRAIN_HALF_DEPTH if int(wave["companion_lane"])>=0 else 0.0) + 0.29:
 				hazard_index += 1
 			else:
 				break
@@ -69,7 +69,7 @@ func _replay(waves: Array[Dictionary], speed: float, seed_value: int) -> void:
 			continue
 		var hazard: Dictionary = waves[hazard_index]
 		var center := float(hazard["center"])
-		if distance < center - Profiles.half_depth(String(hazard["kind"])) - 0.29:
+		if distance < center - maxf(Profiles.half_depth(String(hazard["kind"])),Profiles.TRAIN_HALF_DEPTH if int(hazard["companion_lane"])>=0 else 0.0) - 0.29:
 			continue
 		var obstacle_x: float = Motor.LANES[int(hazard["blocked_lane"])]
 		for shape in Profiles.volumes(String(hazard["kind"])):
@@ -79,6 +79,11 @@ func _replay(waves: Array[Dictionary], speed: float, seed_value: int) -> void:
 			var b := Vector3(motor.x - x, 0.0, (distance - center)*ratio)
 			require(Contacts.solid(a,b,float(shape["width"]),float(shape["depth"]),float(shape["bottom"]),float(shape["top"]),1.85) == INF,
 				"standing witness collided seed=%d wave=%d speed=%.1f" % [seed_value,hazard_index,speed])
+		if int(hazard["companion_lane"])>=0:
+			var companion_x: float = Motor.LANES[int(hazard["companion_lane"])]
+			var a2 := Vector3(previous_x-companion_x,0,(previous_distance-center)*1.18)
+			var b2 := Vector3(motor.x-companion_x,0,(distance-center)*1.18)
+			require(Contacts.solid(a2,b2,Profiles.TRAIN_HALF_WIDTH,Profiles.TRAIN_HALF_DEPTH,0,Profiles.TRAIN_TOP,1.85)==INF,"companion car avoids safe witness")
 	for course in waves:
 		if bool(course["roof"]):
 			roof_count += 1

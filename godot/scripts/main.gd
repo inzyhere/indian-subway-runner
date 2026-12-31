@@ -1,6 +1,8 @@
 extends Node3D
 
 const StoryVoice = preload("res://scripts/audio/story_voice.gd")
+const Pursuit = preload("res://scripts/player/chase_presentation.gd")
+const IntroCourse = preload("res://scripts/world/intro_course.gd")
 const RunnerMotor = preload("res://scripts/player/runner_motor.gd")
 const Contacts = preload("res://scripts/player/swept_contacts.gd")
 const GestureRouter = preload("res://scripts/input/gesture_router.gd")
@@ -64,7 +66,7 @@ var _player_anim: AnimationPlayer
 var _pursuer: Node3D
 var _pursuer_anim: AnimationPlayer
 var _camera: Camera3D
-var _camera_base := Vector3(0.0, 3.35, 6.6)
+var _camera_base := Vector3(0.0, 3.85, 6.6)
 var _dynamic: Node3D
 var _environment: Environment
 var _sky_material: ProceduralSkyMaterial
@@ -134,6 +136,11 @@ var _running: bool = false
 var _rng := RandomNumberGenerator.new()
 var _view_rng := RandomNumberGenerator.new()
 var _motor = RunnerMotor.new()
+var _pursuit = Pursuit.new()
+var _tutorial_spawned := false
+var _capture_low_cleared := false
+var _capture_high_cleared := false
+var _capture_pursuer_action := false
 var _gesture = GestureRouter.new()
 var _previous_feet := Vector3.ZERO
 var _previous_slide_ticks := 0
@@ -149,12 +156,12 @@ var _home_settings := false
 var _home_title: VBoxContainer
 var _pause_title: Label
 var _pause_resume: Button
-const OPENING_SECONDS := 3.6
+const OPENING_SECONDS := 2.4
 var _capture_requested := false
 var _capture_dir := ""
 var _capture_elapsed := 0.0
 var _capture_index := 0
-var _capture_times: Array[float] = [1.2, 2.6, 4.1, 6.3, 7.8, 11.0, 17.0, 18.0, 18.6, 23.0, 30.0, 39.0]
+var _capture_times: Array[float] = [0.85, 1.7, 2.8, 4.0, 5.45, 6.0, 8.6, 9.4, 17.0, 20.0, 30.0, 39.0]
 var _capture_witness_enabled := false
 var _capture_waves: Array[Dictionary] = []
 var _capture_demo_jump := false
@@ -205,10 +212,10 @@ func _physics_process(delta: float) -> void:
 	if absf(delta - dt) > 0.0001:
 		push_warning("Unexpected physics timestep; check project physics configuration.")
 	if _capture_witness_enabled:
-		if not _capture_demo_jump and _distance >= 16.0:
+		if not _capture_demo_jump and _distance + _speed*0.28 >= IntroCourse.LOW_CENTER:
 			_capture_demo_jump = true
 			_jump()
-		if not _capture_demo_slide and _distance >= 39.0:
+		if not _capture_demo_slide and _distance + _speed*0.23 >= IntroCourse.HIGH_CENTER:
 			_capture_demo_slide = true
 			_slide()
 		while not _capture_waves.is_empty() and _distance >= float(_capture_waves[0]["switch_after_m"]):
@@ -357,7 +364,7 @@ func _build_world() -> void:
 	_environment.sky = sky
 	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_environment.fog_enabled = true
-	_environment.fog_density = 0.0095
+	_environment.fog_density = 0.0055
 	environment.environment = _environment
 	world.add_child(environment)
 
@@ -437,7 +444,7 @@ func _build_world() -> void:
 	_pursuer.scale = Vector3.ONE * CHARACTER_SCALE
 	_pursuer.rotation.y = PI
 	_pursuer.name = "Pursuer"
-	_pursuer.position = Vector3(1.2, PLAYER_Y, 2.0)
+	_pursuer.position = Vector3(0.35, PLAYER_Y, 1.2)
 	add_child(_pursuer)
 	_pursuer_anim = _find_animation_player(_pursuer)
 	_configure_character_clips(_pursuer_anim)
@@ -448,7 +455,7 @@ func _build_world() -> void:
 	_camera.fov = 61.0
 	_camera.near = 0.25
 	add_child(_camera)
-	_camera.look_at(Vector3(0.0, 1.12, -6.8), Vector3.UP)
+	_camera.look_at(Vector3(0.0, 0.60, -5.5), Vector3.UP)
 
 	_dynamic = Node3D.new()
 	_dynamic.name = "Dynamic"
@@ -508,17 +515,17 @@ func _build_hud() -> void:
 	var score_panel := PanelContainer.new()
 	score_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	score_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	score_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025,0.045,0.065,0.88), Color.TRANSPARENT,0,18,12))
+	score_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025,0.045,0.065,0.68), Color.TRANSPARENT,0,13,8))
 	top.add_child(score_panel)
 	var score_stack := VBoxContainer.new()
 	score_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	score_stack.add_theme_constant_override("separation", 2)
 	score_panel.add_child(score_stack)
 	_chapter_label = _make_label("CASE 01 • PLATFORM 7", 15, Color(0.95,0.77,0.30))
-	_score_label = _make_label("SCORE 0", 28, Color.WHITE)
+	_score_label = _make_label("SCORE 0", 25, Color.WHITE)
 	score_stack.add_child(_chapter_label)
 	score_stack.add_child(_score_label)
-	_coin_label = _make_chip(top, "COINS 0", 140.0, 22)
+	_coin_label = _make_chip(top, "COINS 0", 122.0, 19)
 	_coin_label.add_theme_color_override("font_color", Color(1.0,0.82,0.34))
 	_coin_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pause_button = Button.new()
@@ -555,7 +562,7 @@ func _build_hud() -> void:
 	_gap_bar.step = 0.1
 	_gap_bar.value = 8.0
 	_gap_bar.show_percentage = false
-	_gap_bar.custom_minimum_size = Vector2(0.0, 11.0)
+	_gap_bar.custom_minimum_size = Vector2(0.0, 7.0)
 	_gap_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_gap_bar.add_theme_stylebox_override("background", _panel_style(Color(0.03, 0.06, 0.11, 0.75), Color.TRANSPARENT, 0, 7, 2))
 	var fill_style := _panel_style(Color(0.98, 0.69, 0.20, 0.98), Color.TRANSPARENT, 0, 7, 2)
@@ -894,12 +901,15 @@ func _configure_character_clips(player: AnimationPlayer) -> void:
 
 # Drive non-looping action clips by physics tick, not render delta or sprint speed.
 func _pose_action(clip: String, elapsed: float) -> void:
-	if _player_anim == null or not _player_anim.has_animation(clip):
+	_pose_actor_action(_player_anim,clip,elapsed)
+
+func _pose_actor_action(animator: AnimationPlayer,clip: String,elapsed: float) -> void:
+	if animator == null or not animator.has_animation(clip):
 		return
-	if _player_anim.assigned_animation != clip:
-		_player_anim.play(clip, 0.0)
-	_player_anim.pause()
-	_player_anim.seek(clampf(elapsed, 0.0, _player_anim.get_animation(clip).length), true)
+	if animator.assigned_animation != clip:
+		animator.play(clip,0.0)
+	animator.pause()
+	animator.seek(clampf(elapsed,0.0,animator.get_animation(clip).length),true)
 
 func _play_animation(player: AnimationPlayer, anim_name: String, speed: float) -> void:
 	if player == null or not player.has_animation(anim_name):
@@ -929,7 +939,7 @@ func _setup_capture() -> void:
 
 func _update_capture(delta: float) -> void:
 	_capture_elapsed += delta
-	if not _capture_started and _capture_elapsed >= 1.4:
+	if not _capture_started and _capture_elapsed >= 1.0:
 		_capture_started = true
 		_start_story_intro(421337)
 	if _capture_index >= _capture_times.size():
@@ -941,7 +951,7 @@ func _update_capture(delta: float) -> void:
 		_capture_frame(_capture_index)
 		_capture_index += 1
 		if _capture_index >= _capture_times.size():
-			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train, " roof=", _capture_seen_roof, " roof_ticks=", _capture_roof_ticks)
+			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train, " roof=", _capture_seen_roof, " roof_ticks=", _capture_roof_ticks, " low_clear=", _capture_low_cleared, " high_clear=", _capture_high_cleared, " pursuer_action=", _capture_pursuer_action)
 
 func _prepare_capture_shutdown() -> void:
 	# Movie Maker terminates at a fixed frame count. Drain active audio
@@ -974,13 +984,21 @@ func _capture_frame(index: int) -> void:
 	image.save_png(path)
 	print("captured gameplay frame: ", path)
 
-func _reset_run(auto_start: bool, seed_override: int = -1) -> void:
+func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio: bool = false) -> void:
 	_opening_active = false
 	_home_settings = false
-	_story_voice.reset()
+	if not preserve_intro_audio:
+		_story_voice.reset()
 	_stop_train_horns()
 	_sfx.stop()
 	_motor.reset()
+	_pursuit.reset()
+	_tutorial_spawned = false
+	_capture_low_cleared = false
+	_capture_high_cleared = false
+	_capture_pursuer_action = false
+	_capture_demo_jump = false
+	_capture_demo_slide = false
 	_gesture.cancel_all()
 	_entity_id = 0
 	_capture_waves.clear()
@@ -1037,9 +1055,9 @@ func _reset_run(auto_start: bool, seed_override: int = -1) -> void:
 	_route.reset(_run_seed)
 	_player.position = Vector3(LANES[_lane], PLAYER_Y, 0.0)
 	_player_body.scale = Vector3.ONE * CHARACTER_SCALE
-	_player_body.rotation.y = PI
-	_pursuer.rotation.y = PI
-	_pursuer.position = Vector3(1.2, PLAYER_Y, 2.0)
+	_player_body.rotation = Vector3(0.0,PI,0.0)
+	_pursuer.rotation = Vector3(0.0,PI,0.0)
+	_pursuer.position = Vector3(0.35, PLAYER_Y, 1.2)
 	if auto_start:
 		_play_animation(_player_anim, "run", 1.0)
 		_play_animation(_pursuer_anim, "run", 1.15)
@@ -1117,17 +1135,17 @@ func _update_opening(delta: float) -> void:
 		_play_animation(_player_anim, "run", 1.0)
 		_play_animation(_pursuer_anim, "run", 1.1)
 	_camera.position = Vector3(4.2, 2.25, 4.8).lerp(_camera_base, transition)
-	_camera.look_at(Vector3(0.3, 1.0, -0.3).lerp(Vector3(0.0,1.12,-6.8),transition),Vector3.UP)
+	_camera.look_at(Vector3(0.3, 1.0, -0.3).lerp(Vector3(0.0,0.60,-5.5),transition),Vector3.UP)
 	if t >= 1.0:
 		var phase := _track_segments[0].position.z + 144.0
-		_reset_run(true, _opening_seed)
+		_reset_run(true, _opening_seed, true)
 		for segment in _track_segments:
 			segment.position.z += phase
 		_crowd.update(0.0)
 		_player_body.rotation.y = PI
 		_pursuer.rotation.y = PI
 		_camera.position = _camera_base
-		_camera.look_at(Vector3(0.0,1.12,-6.8),Vector3.UP)
+		_camera.look_at(Vector3(0.0,0.60,-5.5),Vector3.UP)
 		if _capture_requested:
 			print("CAPTURE_INTRO completed")
 
@@ -1219,12 +1237,13 @@ func _update_player(delta: float) -> void:
 	var sliding: bool = _motor.slide_ticks > 0
 	_player.position = Vector3(_motor.x, PLAYER_Y + _motor.y + _roof_floor, 0.0)
 	_player_body.scale = Vector3.ONE * CHARACTER_SCALE
-	_pursuer.position.z = lerpf(0.8, 2.5, clampf(_gap / 12.0,0.0,1.0))
-	var side := -1.2 if _player.position.x > 0.75 else 1.2
-	if _roof_floor > 0.0:
-		side *= 0.42
-	_pursuer.position.y = PLAYER_Y + _pursuer_roof_height()
-	_pursuer.position.x = lerpf(_pursuer.position.x, _player.position.x + side, minf(1.0, delta * 8.0))
+	var cue: Dictionary = _pursuit.update(_motor.x,_motor.y,_roof_floor,_motor.slide_ticks,_motor.air_ticks,_motor.vx,_gap,_speed,delta)
+	_pursuer.position = Vector3(float(cue["x"]),PLAYER_Y+float(cue["y"])+float(cue["floor"]),float(cue["z"]))
+	# Velocity drives visual bank and yaw only; collision still uses the motor.
+	var bank := 0.0 if sliding else clampf(_motor.vx*0.020,-0.23,0.23)
+	_player_body.rotation.z = lerpf(_player_body.rotation.z,bank,1.0-exp(-delta*17.0))
+	_player_body.rotation.y = lerpf(_player_body.rotation.y,PI-clampf(_motor.vx*0.010,-0.16,0.16),1.0-exp(-delta*15.0))
+	_pursuer.rotation.z = lerpf(_pursuer.rotation.z,clampf(float(cue["vx"])*0.020,-0.20,0.20),1.0-exp(-delta*17.0))
 
 	if sliding:
 		_pose_action("slide", float(RunnerMotor.SLIDE_TICKS - _motor.slide_ticks) * RunnerMotor.STEP)
@@ -1232,17 +1251,24 @@ func _update_player(delta: float) -> void:
 		_pose_action("jump", float(_motor.air_ticks) * RunnerMotor.STEP)
 	else:
 		_play_animation(_player_anim, "run", clampf(_speed / START_SPEED, 0.85, 1.6))
-	_play_animation(_pursuer_anim, "run", clampf((_speed + 5.0) / START_SPEED, 1.0, 1.8))
+	if int(cue["slide"])>0:
+		_pose_actor_action(_pursuer_anim,"slide",float(RunnerMotor.SLIDE_TICKS-int(cue["slide"]))*RunnerMotor.STEP)
+		_capture_pursuer_action = true
+	elif int(cue["air"])>0:
+		_pose_actor_action(_pursuer_anim,"jump",float(cue["air"])*RunnerMotor.STEP)
+		_capture_pursuer_action = true
+	else:
+		_play_animation(_pursuer_anim, "run", clampf((_speed + 2.0) / START_SPEED, 0.9, 1.8))
 
 	_camera_lift = lerpf(_camera_lift, _roof_floor + minf(_motor.y,1.5)*0.35, minf(1.0,delta*10.0))
-	_camera.position = _camera_base + Vector3(_player.position.x * 0.65 + 0.95*clampf(_roof_floor/RoofCourse.HEIGHT,0.0,1.0), _camera_lift, 0.0)
+	_camera.position = _camera_base + Vector3(float(cue["camera_x"]) + 0.95*clampf(_roof_floor/RoofCourse.HEIGHT,0.0,1.0), _camera_lift, 0.0)
 	if _camera_shake > 0.0:
 		_camera.position += Vector3(
 			_view_rng.randf_range(-0.16, 0.16),
 			_view_rng.randf_range(-0.10, 0.10),
 			0.0
 		)
-	_camera.look_at(Vector3(_player.position.x * 0.85, 1.12 + _camera_lift, -6.8), Vector3.UP)
+	_camera.look_at(Vector3(_player.position.x * 0.85, 0.6 + _camera_lift, -5.5), Vector3.UP)
 
 func _update_roof_support() -> void:
 	var next_floor := 0.0
@@ -1311,7 +1337,7 @@ func _update_world(delta: float) -> void:
 	for i in range(_obstacles.size() - 1, -1, -1):
 		var node := _obstacles[i]["node"] as Node3D
 		node.position.z += _speed * delta * float(_obstacles[i].get("approach_ratio",1.0))
-		if not bool(_obstacles[i].get("roof",false)):
+		if not bool(_obstacles[i].get("roof",false)) and not bool(_obstacles[i].get("parked",false)):
 			_check_train_warning(_obstacles[i])
 		if node.position.z > float(_obstacles[i]["half_length"]) + 16.0:
 			node.queue_free()
@@ -1336,6 +1362,15 @@ func _update_world(delta: float) -> void:
 			node.queue_free()
 			_powerups.remove_at(i)
 
+	if not _tutorial_spawned and _running:
+		_tutorial_spawned = true
+		for event in IntroCourse.EVENTS:
+			var kind := String(event["kind"])
+			_spawn_obstacle(int(event["lane"]),kind,_distance-float(event["center"]),1.0)
+			_obstacles[-1]["tutorial"] = true
+			if HazardProfiles.is_train(kind):
+				_obstacles[-1]["parked"] = true
+
 	# Distance coordinates make route/pickups independent of frame rate or boost.
 	var wave: Dictionary = _route.pop_ready(_distance)
 	while not wave.is_empty():
@@ -1349,6 +1384,9 @@ func _spawn_wave(wave: Dictionary) -> void:
 	var safe_lane := int(wave["safe_lane"])
 	var ratio := float(wave.get("approach_ratio",1.0))
 	_spawn_obstacle(int(wave["blocked_lane"]), String(wave["kind"]), (_distance - center)*ratio, ratio)
+	var companion := int(wave.get("companion_lane",-1))
+	if companion>=0:
+		_spawn_obstacle(companion,"train",(_distance-center)*1.18,1.18)
 	var roof := bool(wave.get("roof",false))
 	if roof:
 		_spawn_obstacle(safe_lane,"train",_distance-center,1.0)
@@ -1587,6 +1625,11 @@ func _check_collisions() -> void:
 			3:
 				if not bool(e["passed"]) and not bool(e["hit"]):
 					e["passed"] = true
+					if bool(e.get("tutorial",false)):
+						if String(e["kind"])=="low":
+							_capture_low_cleared = true
+						elif String(e["kind"])=="high":
+							_capture_high_cleared = true
 					_score += 25.0
 
 func _collect_coin(index: int) -> void:
