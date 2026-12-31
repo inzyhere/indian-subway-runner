@@ -14,6 +14,8 @@ func _run()->void:
 	game.set_process(false)
 	game._capture_witness_enabled=true
 	game._begin_chase(421337)
+	require(game._camera_base.y < 4.0, "camera stays below measured 4.325m contact wires")
+	require(game._camera.near >= 0.25, "near clip avoids tiny wire/fixture intersections")
 	var trains_seen := 0
 	var max_train_id := -1
 	for tick in range(1800):

@@ -57,7 +57,7 @@ var _player_anim: AnimationPlayer
 var _pursuer: Node3D
 var _pursuer_anim: AnimationPlayer
 var _camera: Camera3D
-var _camera_base := Vector3(0.0, 4.45, 8.0)
+var _camera_base := Vector3(0.0, 3.15, 5.85)
 var _dynamic: Node3D
 var _environment: Environment
 var _sky_material: ProceduralSkyMaterial
@@ -253,7 +253,7 @@ func _build_world() -> void:
 	_environment.sky = sky
 	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_environment.fog_enabled = true
-	_environment.fog_density = 0.010
+	_environment.fog_density = 0.0038
 	environment.environment = _environment
 	world.add_child(environment)
 
@@ -265,7 +265,7 @@ func _build_world() -> void:
 
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-24.0, 152.0, 0.0)
-	fill.light_energy = 0.3
+	fill.light_energy = 0.16
 	fill.light_color = Color(0.72, 0.84, 1.0)
 	world.add_child(fill)
 
@@ -336,9 +336,10 @@ func _build_world() -> void:
 	_camera = Camera3D.new()
 	_camera.name = "Camera"
 	_camera.position = _camera_base
-	_camera.fov = 62.0
+	_camera.fov = 65.0
+	_camera.near = 0.25
 	add_child(_camera)
-	_camera.look_at(Vector3(0.0, 1.25, -10.0), Vector3.UP)
+	_camera.look_at(Vector3(0.0, 1.05, -6.8), Vector3.UP)
 
 	_dynamic = Node3D.new()
 	_dynamic.name = "Dynamic"
@@ -807,7 +808,7 @@ func _update_player(delta: float) -> void:
 			_view_rng.randf_range(-0.10, 0.10),
 			0.0
 		)
-	_camera.look_at(Vector3(_player.position.x * 0.22, 1.35, -10.0), Vector3.UP)
+	_camera.look_at(Vector3(_player.position.x * 0.32, 1.05, -6.8), Vector3.UP)
 
 func _update_world(delta: float) -> void:
 	for segment in _track_segments:
