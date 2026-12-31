@@ -1,6 +1,9 @@
 extends Node3D
 
 const StoryVoice = preload("res://scripts/audio/story_voice.gd")
+const RunnerMotor = preload("res://scripts/player/runner_motor.gd")
+const Contacts = preload("res://scripts/player/swept_contacts.gd")
+const GestureRouter = preload("res://scripts/input/gesture_router.gd")
 
 const LANES = [-2.5, 0.0, 2.5]
 const TRACK_LENGTH := 36.0
@@ -98,7 +101,14 @@ var _spawn_timer: float = 1.0
 var _pa_pending := false
 var _running: bool = false
 var _rng := RandomNumberGenerator.new()
-var _touch_start := Vector2.ZERO
+var _view_rng := RandomNumberGenerator.new()
+var _motor = RunnerMotor.new()
+var _gesture = GestureRouter.new()
+var _previous_feet := Vector3.ZERO
+var _previous_sliding := false
+var _tick_displacement := 0.0
+var _entity_id := 0
+var _paused := false
 var _capture_requested := false
 var _capture_dir := ""
 var _capture_elapsed := 0.0
@@ -108,22 +118,36 @@ var _capture_times: Array[float] = [1.0, 3.0, 5.0, 8.0, 11.0]
 func _ready() -> void:
 	randomize()
 	_rng.seed = randi()
+	_view_rng.seed = 8219
 	_build_world()
 	_build_hud()
 	_reset_run(false)
 	_show_story(1)
 	_setup_capture()
+	get_viewport().size_changed.connect(_configure_gestures)
+	_configure_gestures()
 
 func _process(delta: float) -> void:
-	if _story_voice != null:
+	if not _paused and _story_voice != null:
 		_story_voice.advance(delta)
 	if _capture_requested:
 		_update_capture(delta)
-	if not _running:
+
+func _physics_process(delta: float) -> void:
+	if not _running or _paused:
 		return
-	var dt: float = min(delta, 0.05)
+	var dt: float = RunnerMotor.STEP
+	if absf(delta - dt) > 0.0001:
+		push_warning("Unexpected physics timestep; check project physics configuration.")
+	for action in _gesture.drain():
+		match action:
+			"left": _move_lane(-1)
+			"right": _move_lane(1)
+			"jump": _jump()
+			"slide": _slide()
+	_previous_feet = Vector3(_motor.x, _motor.y, 0.0)
+	_previous_sliding = _motor.slide_ticks > 0
 	_invulnerability = max(0.0, _invulnerability - dt)
-	_slide_timer = max(0.0, _slide_timer - dt)
 	_magnet_timer = max(0.0, _magnet_timer - dt)
 	_boost_timer = max(0.0, _boost_timer - dt)
 	_camera_shake = max(0.0, _camera_shake - dt)
@@ -137,58 +161,70 @@ func _process(delta: float) -> void:
 		if _speed > MAX_SPEED:
 			_speed = max(MAX_SPEED, _speed - dt * 1.2)
 		else:
-			_speed = min(MAX_SPEED, _speed + dt * 0.35)
-	_score += dt * _speed * 0.55
+			_speed = min(MAX_SPEED, _speed + dt * 0.20)
+	_score += dt * _speed
 	_distance += dt * _speed
 	if _pa_pending and _distance >= 60.0:
 		_pa_pending = false
 		_story_voice.play_event("platform_seven")
 	_gap = min(12.0, _gap + dt * 0.18)
-	if _score >= _next_chapter_score:
+	if _distance >= _next_chapter_score:
 		_advance_chapter()
 	_update_player(dt)
+	_tick_displacement = _speed * dt
 	_update_world(dt)
 	_check_collisions()
 	_update_hud()
 	if _gap <= 0.0:
 		_end_run()
 
+func _configure_gestures() -> void:
+	_gesture.cancel_all()
+	var size := DisplayServer.window_get_size()
+	var short_edge := float(mini(size.x, size.y))
+	if short_edge <= 0.0:
+		short_edge = 720.0
+	_gesture.configure(short_edge, float(DisplayServer.screen_get_dpi()))
+
+func _input(event: InputEvent) -> void:
+	# Route press/drag only after UI; always release an already-owned touch
+	# even if a Control consumes its final event.
+	if event is InputEventScreenTouch:
+		var e := event as InputEventScreenTouch
+		if e.canceled:
+			_gesture.cancel_all()
+		elif not e.pressed:
+			_gesture.release(e.index)
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		if _gesture != null:
+			_gesture.cancel_all()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		var key_event := event as InputEventKey
-		match key_event.keycode:
-			KEY_LEFT, KEY_A:
-				_move_lane(-1)
-			KEY_RIGHT, KEY_D:
-				_move_lane(1)
-			KEY_SPACE, KEY_UP, KEY_W:
-				if _running:
-					_jump()
-				else:
-					_on_start_pressed()
-			KEY_SHIFT, KEY_DOWN, KEY_S:
-				_slide()
-			KEY_ENTER, KEY_R:
+		var key := (event as InputEventKey).keycode
+		if not _running:
+			if key in [KEY_ENTER, KEY_R, KEY_SPACE]:
 				_on_start_pressed()
-	elif event is InputEventMouseButton and event.pressed:
-		var mouse_event := event as InputEventMouseButton
-		if mouse_event.button_index == MOUSE_BUTTON_LEFT and not _running:
-			_on_start_pressed()
-	elif event is InputEventScreenTouch:
-		var touch_event := event as InputEventScreenTouch
-		if touch_event.pressed:
-			_touch_start = touch_event.position
-		else:
-			var delta := touch_event.position - _touch_start
-			if delta.length() > 30.0:
-				if absf(delta.x) > absf(delta.y):
-					_move_lane(1 if delta.x > 0.0 else -1)
-				elif delta.y < 0.0:
-					_jump()
-				else:
-					_slide()
-			elif not _running:
-				_on_start_pressed()
+			return
+		match key:
+			KEY_LEFT, KEY_A: _gesture.enqueue("left")
+			KEY_RIGHT, KEY_D: _gesture.enqueue("right")
+			KEY_SPACE, KEY_UP, KEY_W: _gesture.enqueue("jump")
+			KEY_SHIFT, KEY_DOWN, KEY_S: _gesture.enqueue("slide")
+		return
+	if not _running or _paused:
+		return
+	if event is InputEventScreenTouch:
+		var e := event as InputEventScreenTouch
+		if e.canceled:
+			_gesture.cancel_all()
+		elif e.pressed:
+			_gesture.press(e.index)
+	elif event is InputEventScreenDrag:
+		var e := event as InputEventScreenDrag
+		_gesture.drag(e.index, e.screen_relative)
 
 func _build_world() -> void:
 	var world := Node3D.new()
@@ -592,6 +628,12 @@ func _capture_frame(index: int) -> void:
 
 func _reset_run(auto_start: bool) -> void:
 	_story_voice.reset()
+	_motor.reset()
+	_gesture.cancel_all()
+	_entity_id = 0
+	_paused = false
+	_previous_feet = Vector3.ZERO
+	_previous_sliding = false
 	_pa_pending = auto_start
 	_chapter = 1
 	for child in _dynamic.get_children():
@@ -699,6 +741,7 @@ func _end_run() -> void:
 	if not _running:
 		return
 	_running = false
+	_gesture.cancel_all()
 	_gap = 0.0
 	_gap_label.text = "CHASE GAP 0.0 m"
 	_status_label.text = "Caught! Tap to try the chase again."
@@ -709,33 +752,25 @@ func _end_run() -> void:
 	_start_button.visible = true
 
 func _move_lane(direction: int) -> void:
-	if not _running:
-		return
-	_lane = clampi(_lane + direction, 0, LANES.size() - 1)
+	if _running:
+		_motor.move(direction)
 
 func _jump() -> void:
-	if not _running or _jump_y > 0.0 or _jump_velocity > 0.0:
-		return
-	_jump_velocity = 9.5
-	_play_sfx("res://assets/audio/sfx/ISR_SFX_Jump_001.wav")
+	if _running and _motor.jump():
+		_play_sfx("res://assets/audio/sfx/ISR_SFX_Jump_001.wav")
 
 func _slide() -> void:
-	if not _running:
-		return
-	_slide_timer = 0.75
-	_play_sfx("res://assets/audio/sfx/ISR_SFX_Slide_001.wav")
+	if _running and _motor.slide():
+		_play_sfx("res://assets/audio/sfx/ISR_SFX_Slide_001.wav")
 
 func _update_player(delta: float) -> void:
-	_player.position.x = lerpf(_player.position.x, LANES[_lane], min(1.0, delta * 14.0))
-	if _jump_y > 0.0 or _jump_velocity > 0.0:
-		_jump_velocity -= 34.0 * delta
-		_jump_y += _jump_velocity * delta
-		if _jump_y <= 0.0:
-			_jump_y = 0.0
-			_jump_velocity = 0.0
-
-	var sliding := _slide_timer > 0.0
-	_player.position.y = PLAYER_Y + _jump_y - (0.28 if sliding else 0.0)
+	_motor.step(delta)
+	_lane = _motor.lane
+	_jump_y = _motor.y
+	_jump_velocity = _motor.vy
+	_slide_timer = float(_motor.slide_ticks) / 60.0
+	var sliding: bool = _motor.slide_ticks > 0
+	_player.position = Vector3(_motor.x, PLAYER_Y + _motor.y, 0.0)
 	_player_body.scale = Vector3.ONE
 	_pursuer.position.z = maxf(0.8, _gap)
 	_pursuer.position.x = lerpf(_pursuer.position.x, _player.position.x, minf(1.0, delta * 2.5))
@@ -751,8 +786,8 @@ func _update_player(delta: float) -> void:
 	_camera.position = _camera_base
 	if _camera_shake > 0.0:
 		_camera.position += Vector3(
-			_rng.randf_range(-0.16, 0.16),
-			_rng.randf_range(-0.10, 0.10),
+			_view_rng.randf_range(-0.16, 0.16),
+			_view_rng.randf_range(-0.10, 0.10),
 			0.0
 		)
 	_camera.look_at(Vector3(_player.position.x * 0.16, 1.25, -10.0), Vector3.UP)
@@ -788,8 +823,8 @@ func _update_world(delta: float) -> void:
 
 	_spawn_timer -= delta
 	if _spawn_timer <= 0.0:
-		var interval: float = maxf(0.38, 0.98 - float(_chapter - 1) * 0.07 - _speed * 0.012)
-		_spawn_timer = _rng.randf_range(interval * 0.82, interval * 1.18)
+		# Conservative stationary single-obstacle waves until a full route witness exists.
+		_spawn_timer = 2.2 if _distance < 150.0 else 1.9
 		var roll := _rng.randf()
 		if roll < 0.08:
 			_spawn_powerup()
@@ -799,25 +834,19 @@ func _update_world(delta: float) -> void:
 			_spawn_wave()
 
 func _spawn_wave() -> void:
-	var safe_lane := _rng.randi_range(0, LANES.size() - 1)
-	var blocked: Array[int] = [0, 1, 2]
-	blocked.erase(safe_lane)
-	blocked.shuffle()
-
-	var block_count := 1
-	if _chapter >= 3 and _rng.randf() < 0.55:
-		block_count = 2
-
-	for i in range(block_count):
-		var kind := "low"
-		if _chapter >= 3 and _rng.randf() < 0.28:
-			kind = "train"
-		elif _rng.randf() < 0.5:
-			kind = "high"
-		_spawn_obstacle(blocked[i], kind, -72.0 - float(i) * 8.0)
-
+	var obstacle_lane := _rng.randi_range(0, LANES.size() - 1)
+	var safe_lane := (obstacle_lane + 1 + _rng.randi_range(0,1)) % LANES.size()
+	var kind := "low" if _rng.randf() < 0.5 else "high"
+	# No rolling car until the player has had the introductory approach.
+	if _distance >= 150.0 and _rng.randf() < 0.20:
+		kind = "train"
+	_spawn_obstacle(obstacle_lane, kind, -72.0)
 	if _rng.randf() < 0.45:
 		_spawn_coin_trail(safe_lane)
+
+func _next_entity_id() -> int:
+	_entity_id += 1
+	return _entity_id
 
 func _spawn_obstacle(lane: int, kind: String, z: float) -> void:
 	var node := Node3D.new()
@@ -829,7 +858,7 @@ func _spawn_obstacle(lane: int, kind: String, z: float) -> void:
 	var model_scale := 0.75
 	var visual_scale := 1.0
 	var visual_y := 0.43
-	var half_length := 1.25
+	var half_length := 0.5
 	var size := Vector3(1.9, 0.85, 0.7)
 	if kind == "high":
 		color = Color(0.85, 0.12, 0.45, 1.0)
@@ -843,7 +872,7 @@ func _spawn_obstacle(lane: int, kind: String, z: float) -> void:
 		model_scale = 0.6
 		visual_scale = 0.92
 		visual_y = 1.15
-		half_length = 3.2
+		half_length = 3.82
 		size = Vector3(2.2, 2.4, 8.0)
 		_play_sfx("res://assets/audio/sfx/ISR_SFX_TrainHorn_001.wav")
 		_story_voice.play_event("incoming_train")
@@ -867,7 +896,7 @@ func _spawn_obstacle(lane: int, kind: String, z: float) -> void:
 	node.add_child(visual)
 
 	_dynamic.add_child(node)
-	_obstacles.append({"node": node, "lane": lane, "kind": kind, "hit": false, "half_length": half_length})
+	_obstacles.append({"id": _next_entity_id(), "node": node, "lane": lane, "kind": kind, "hit": false, "passed": false, "half_length": half_length})
 
 func _spawn_coin(lane: int, z: float) -> void:
 	var node := Node3D.new()
@@ -898,7 +927,7 @@ func _spawn_coin(lane: int, z: float) -> void:
 			node.add_child(coin)
 
 	_dynamic.add_child(node)
-	_coins.append({"node": node, "lane": lane})
+	_coins.append({"id": _next_entity_id(), "node": node, "lane": lane})
 
 func _spawn_coin_trail(lane: int) -> void:
 	for i in range(4):
@@ -931,7 +960,7 @@ func _spawn_powerup() -> void:
 		node.add_child(visual)
 
 	_dynamic.add_child(node)
-	_powerups.append({"node": node, "lane": lane, "kind": kind})
+	_powerups.append({"id": _next_entity_id(), "node": node, "lane": lane, "kind": kind})
 
 func _powerup_color(kind: String) -> Color:
 	if kind == "shield":
@@ -940,46 +969,73 @@ func _powerup_color(kind: String) -> Color:
 		return Color(1.0, 0.35, 0.55, 1.0)
 	return Color(0.95, 0.75, 0.15, 1.0)
 
-func _check_collisions() -> void:
-	for i in range(_coins.size() - 1, -1, -1):
-		var entry := _coins[i]
-		var node := entry["node"] as Node3D
-		var magnet_catch := _magnet_timer > 0.0 and node.position.z > -20.0 and node.position.z < 8.0
-		if (entry["lane"] == _lane and absf(node.position.z) < 1.3) or magnet_catch:
-			_collect_coin(i)
+func _relative_feet(node: Node3D, previous: bool) -> Vector3:
+	var base: Vector3 = _previous_feet if previous else Vector3(_motor.x, _motor.y, 0.0)
+	return base - Vector3(node.position.x, 0.0, node.position.z - (_tick_displacement if previous else 0.0))
 
-	for i in range(_obstacles.size() - 1, -1, -1):
-		var entry := _obstacles[i]
+func _check_collisions() -> void:
+	var events: Array[Dictionary] = []
+	var height: float = 0.78 if _previous_sliding and _motor.slide_ticks > 0 else 1.72
+	for entry in _obstacles:
 		var node := entry["node"] as Node3D
-		if bool(entry["hit"]) or entry["lane"] != _lane:
-			continue
-		if absf(node.position.z) > float(entry["half_length"]):
+		if bool(entry["hit"]) or bool(entry["passed"]):
 			continue
 		var kind := String(entry["kind"])
-		var cleared := false
-		if kind == "low":
-			cleared = _jump_y > 0.75
-		elif kind == "high":
-			cleared = _slide_timer > 0.0
-		if cleared:
-			entry["hit"] = true
-			_score += 35.0
-			continue
-		entry["hit"] = true
-		_hit_obstacle()
-
-	for i in range(_powerups.size() - 1, -1, -1):
-		var entry := _powerups[i]
+		var low: float = 1.05 if kind == "high" else 0.0
+		var high: float = 2.4 if kind == "train" else (2.1 if kind == "high" else 0.82)
+		var half_width: float = 1.10 if kind == "train" else 0.95
+		var time := Contacts.solid(_relative_feet(node,true),_relative_feet(node,false),half_width,float(entry["half_length"]),low,high,height)
+		if time < INF:
+			events.append({"t": time, "rank": 0, "id": entry["id"], "entry": entry})
+		elif node.position.z > float(entry["half_length"]) + 0.29:
+			events.append({"t": 1.0, "rank": 3, "id": entry["id"], "entry": entry})
+	for entry in _coins:
 		var node := entry["node"] as Node3D
-		if entry["lane"] == _lane and absf(node.position.z) < 1.4:
-			_apply_powerup(String(entry["kind"]))
-			node.queue_free()
-			_powerups.remove_at(i)
+		var p0 := _relative_feet(node,true)
+		var p1 := _relative_feet(node,false)
+		var magnet := _magnet_timer > 0.0 and p1.length() < 6.0
+		var time := Contacts.interval(p0,p1,Vector3(-0.65,-0.9,-0.62),Vector3(.65,1.28,.62))
+		if time < INF or magnet:
+			events.append({"t": time if time < INF else 1.0, "rank": 1, "id": entry["id"], "entry": entry})
+	for entry in _powerups:
+		var node := entry["node"] as Node3D
+		var time := Contacts.interval(_relative_feet(node,true),_relative_feet(node,false),Vector3(-.78,-.8,-.76),Vector3(.78,1.55,.76))
+		if time < INF:
+			events.append({"t":time, "rank":2, "id":entry["id"], "entry":entry})
+	events.sort_custom(func(a:Dictionary,b:Dictionary):
+		if not is_equal_approx(float(a["t"]),float(b["t"])):
+			return float(a["t"]) < float(b["t"])
+		if int(a["rank"]) != int(b["rank"]):
+			return int(a["rank"]) < int(b["rank"])
+		return int(a["id"]) < int(b["id"]))
+	for event in events:
+		if not _running:
+			break
+		var e: Dictionary = event["entry"]
+		match int(event["rank"]):
+			0:
+				if not bool(e["hit"]):
+					e["hit"] = true
+					_hit_obstacle()
+			1:
+				var index := _coins.find(e)
+				if index >= 0:
+					_collect_coin(index)
+			2:
+				var index := _powerups.find(e)
+				if index >= 0:
+					_apply_powerup(String(e["kind"]))
+					(e["node"] as Node3D).queue_free()
+					_powerups.remove_at(index)
+			3:
+				if not bool(e["passed"]) and not bool(e["hit"]):
+					e["passed"] = true
+					_score += 25.0
 
 func _collect_coin(index: int) -> void:
 	var node := _coins[index]["node"] as Node3D
 	_coin_count += 1
-	_score += 75.0
+	_score += 10.0
 	_play_sfx("res://assets/audio/sfx/ISR_SFX_Coin_001.wav")
 	node.queue_free()
 	_coins.remove_at(index)
@@ -994,13 +1050,11 @@ func _apply_powerup(kind: String) -> void:
 	else:
 		_boost_timer = 5.0
 		_announce("POWER-UP: SPRINT BOOST", 1.6)
-	_score += 120.0
+	_score += 10.0
 	_play_sfx("res://assets/audio/sfx/ISR_SFX_PowerUp_001.wav")
 
 func _hit_obstacle() -> void:
 	if _invulnerability > 0.0:
-		return
-	if _capture_requested:
 		return
 	_invulnerability = 1.1
 	_camera_shake = 0.35

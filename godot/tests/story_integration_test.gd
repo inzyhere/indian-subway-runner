@@ -15,6 +15,7 @@ func _run() -> void:
 	root.add_child(game)
 	await process_frame
 	game.set_process(false)
+	game.set_physics_process(false)
 	require(game._story_panel.visible, "home shows story")
 	require(game.MODEL_PLAYER.contains("Suspect"), "runner is the fleeing youth")
 	require(game.MODEL_PURSUER.contains("PoliceRunner"), "detective chases from behind")
@@ -23,8 +24,8 @@ func _run() -> void:
 	require(game._voice_caption.text.begins_with("Detective:"), "intro routed through voice captions")
 	game._distance = 59.0
 	game._story_voice.advance(10.0)
-	game._process(0.1)
-	game._process(0.1)
+	for i in range(6):
+		game._physics_process(1.0/60.0)
 	require(game._voice_caption.text.begins_with("PA:"), "platform PA triggered on route")
 	game._gap = 0.0
 	game._end_run()

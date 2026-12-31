@@ -37,3 +37,7 @@ Current story implementation is a transitional adapter, not complete narrative s
 ## Tests
 
 Run the import then `godot --headless --max-fps 60 --path godot --script tests/story_voice_test.gd` and `godot --headless --max-fps 60 --path godot --script tests/story_integration_test.gd`. Integration disables presentation audio to avoid conflating headless dummy audio with gameplay. Test scripts are excluded from Android exports.
+
+### P2 movement and contacts (initial runtime integration)
+
+The runtime now advances movement, distance, effects and contact checks in a 60 Hz physics tick. Touch uses one primary pointer and DPI-normalized early drag recognition; later fingers do not enqueue actions. Releases and focus loss clear ownership. The motor uses damped lateral movement, ballistic jump, fixed-duration grounded slide and buffered fast fall. Contacts sweep actual previous/current feet positions versus moving hazard bounds; solids sort before rewards only at equal contact times, and a caught run stops subsequent rewards. Routes use conservative single-obstacle stationary waves with 2.2/1.9 s spacing; rewards no longer accelerate chapter difficulty. This is **not** a full multi-chunk reachability certificate: geometry profiles, complete deck/overhead side-post contacts, input edge guards, save/pause, moving trains, advanced powerups, safe prize routing, pooling, interpolation and visual validation remain to be implemented. No capture immunity remains. The physics test harness exercises the actual Main scene alongside independent motor/gesture/sweep tests.
