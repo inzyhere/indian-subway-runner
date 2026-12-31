@@ -12,6 +12,7 @@ func require(ok: bool, explanation: String) -> void:
 func _run() -> void:
 	var game: Node = (load("res://main.tscn") as PackedScene).instantiate()
 	game.presentation_audio_enabled = false
+	game.progress_persistence_enabled = false
 	root.add_child(game)
 	await process_frame
 	game.set_process(false)

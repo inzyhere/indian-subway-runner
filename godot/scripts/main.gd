@@ -8,6 +8,7 @@ const HazardProfiles = preload("res://scripts/world/hazard_profiles.gd")
 const RoutePlanner = preload("res://scripts/world/route_planner.gd")
 const AlignedTrack = preload("res://scripts/world/aligned_track.gd")
 const StationArt = preload("res://scripts/world/station_art.gd")
+const ProgressStore = preload("res://scripts/save/progress_store.gd")
 
 const LANES = [-2.5, 0.0, 2.5]
 const TRACK_LENGTH := 36.0
@@ -70,6 +71,19 @@ var _sfx: AudioStreamPlayer
 var _story_voice: Node
 var _voice_caption: Label
 var presentation_audio_enabled := true
+var progress_persistence_enabled := true
+var _progress = ProgressStore.new()
+var _progress_data := ProgressStore.defaults()
+var _pause_button: Button
+var _pause_panel: PanelContainer
+var _pause_music: CheckButton
+var _pause_effects: CheckButton
+var _best_label: Label
+var _progress_status: Label
+var _top_hud: HBoxContainer
+var _gap_hud: VBoxContainer
+var _bottom_hud: VBoxContainer
+var _button_hud: CenterContainer
 var _hud: CanvasLayer
 var _chapter_label: Label
 var _score_label: Label
@@ -130,6 +144,11 @@ var _capture_demo_jump := false
 var _capture_demo_slide := false
 
 func _ready() -> void:
+	# Capture/test sessions must never affect real progress.
+	if "--capture-gameplay" in OS.get_cmdline_user_args():
+		progress_persistence_enabled = false
+	if progress_persistence_enabled:
+		_progress_data = _progress.load_progress()
 	randomize()
 	_rng.seed = randi()
 	_view_rng.seed = 8219
@@ -209,6 +228,41 @@ func _configure_gestures() -> void:
 	if short_edge <= 0.0:
 		short_edge = 720.0
 	_gesture.configure(short_edge, float(DisplayServer.screen_get_dpi()))
+	_apply_safe_area()
+
+func _apply_safe_area() -> void:
+	if not is_instance_valid(_top_hud):
+		return
+	var insets := Vector4.ZERO
+	if DisplayServer.get_name() != "headless":
+		var window_size := Vector2(DisplayServer.window_get_size())
+		var viewport_size := get_viewport().get_visible_rect().size
+		if window_size.x > 0.0 and window_size.y > 0.0:
+			var safe := DisplayServer.get_display_safe_area()
+			# Get the display safe rect in window coordinates; ignore invalid
+			# rectangles rather than shifting the HUD outside a desktop window.
+			var window_rect := Rect2i(DisplayServer.window_get_position(), Vector2i(window_size))
+			var clipped := safe.intersection(window_rect)
+			if clipped.has_area():
+				var relative := Vector2(clipped.position - window_rect.position)
+				var last := Vector2(clipped.end - window_rect.position)
+				var factor := viewport_size / window_size
+				insets = Vector4(relative.x*factor.x, relative.y*factor.y,
+					(window_size.x-last.x)*factor.x, (window_size.y-last.y)*factor.y)
+	_top_hud.offset_left = 18.0 + insets.x
+	_top_hud.offset_right = -18.0 - insets.z
+	_top_hud.offset_top = 18.0 + insets.y
+	_top_hud.offset_bottom = 96.0 + insets.y
+	_gap_hud.offset_left = 18.0 + insets.x
+	_gap_hud.offset_right = -18.0 - insets.z
+	_gap_hud.offset_top = 104.0 + insets.y
+	_gap_hud.offset_bottom = 196.0 + insets.y
+	_bottom_hud.offset_left = 18.0 + insets.x
+	_bottom_hud.offset_right = -18.0 - insets.z
+	_bottom_hud.offset_top = -204.0 - insets.w
+	_bottom_hud.offset_bottom = -86.0 - insets.w
+	_button_hud.offset_top = -84.0 - insets.w
+	_button_hud.offset_bottom = -14.0 - insets.w
 
 func _input(event: InputEvent) -> void:
 	# Route press/drag only after UI; always release an already-owned touch
@@ -224,10 +278,17 @@ func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		if _gesture != null:
 			_gesture.cancel_all()
+		if _running and is_instance_valid(_pause_panel):
+			_set_paused(true)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := (event as InputEventKey).keycode
+		if _running and key == KEY_ESCAPE:
+			_set_paused(not _paused)
+			return
+		if _paused:
+			return
 		if not _running:
 			if key in [KEY_ENTER, KEY_R, KEY_SPACE]:
 				_on_start_pressed()
@@ -390,6 +451,7 @@ func _build_hud() -> void:
 	_hud.add_child(root)
 
 	var top := HBoxContainer.new()
+	_top_hud = top
 	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	top.offset_left = 18.0
 	top.offset_right = -18.0
@@ -401,9 +463,18 @@ func _build_hud() -> void:
 
 	_chapter_label = _make_chip(top, "CASE 01 — PLATFORM 7", 260.0, 17)
 	_score_label = _make_chip(top, "SCORE 0", 150.0, 19)
-	_coin_label = _make_chip(top, "COINS 0", 130.0, 19)
+	_coin_label = _make_chip(top, "COINS 0", 110.0, 19)
+	_pause_button = Button.new()
+	_pause_button.text = "Ⅱ"
+	_pause_button.tooltip_text = "Pause"
+	_pause_button.custom_minimum_size = Vector2(60, 54)
+	_style_button(_pause_button, Color(0.08, 0.14, 0.21, 0.95), Color.WHITE)
+	_pause_button.pressed.connect(func(): _set_paused(true))
+	top.add_child(_pause_button)
+	_pause_button.visible = false
 
 	var gap_row := VBoxContainer.new()
+	_gap_hud = gap_row
 	gap_row.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	gap_row.offset_left = 18.0
 	gap_row.offset_right = -18.0
@@ -433,6 +504,7 @@ func _build_hud() -> void:
 	gap_row.add_child(_gap_bar)
 
 	var bottom := VBoxContainer.new()
+	_bottom_hud = bottom
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.offset_left = 18.0
 	bottom.offset_right = -18.0
@@ -461,6 +533,7 @@ func _build_hud() -> void:
 	bottom.add_child(_voice_caption)
 
 	var button_row := CenterContainer.new()
+	_button_hud = button_row
 	button_row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	button_row.offset_top = -84.0
 	button_row.offset_bottom = -14.0
@@ -517,6 +590,92 @@ func _build_hud() -> void:
 	_style_button(_story_button, Color(0.92, 0.62, 0.12, 0.96), Color(0.12, 0.08, 0.03, 1.0))
 	story_box.add_child(_story_button)
 	_story_panel.visible = false
+	_best_label = _make_label("", 18, Color(0.72, 0.82, 0.92))
+	_best_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	story_box.add_child(_best_label)
+
+	# Overlay consumes touch input so swipes cannot move the runner behind a menu.
+	var pause_center := CenterContainer.new()
+	pause_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pause_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(pause_center)
+	_pause_panel = PanelContainer.new()
+	_pause_panel.custom_minimum_size = Vector2(500, 0)
+	_pause_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_pause_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.02,0.05,0.10,0.97), Color(0.93,0.70,0.22), 2, 20, 24))
+	pause_center.add_child(_pause_panel)
+	var menu := VBoxContainer.new()
+	menu.add_theme_constant_override("separation", 16)
+	_pause_panel.add_child(menu)
+	var title := _make_label("CHASE PAUSED", 30, Color.WHITE)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu.add_child(title)
+	_pause_music = CheckButton.new()
+	_pause_music.text = "Music"
+	_pause_music.button_pressed = bool(_progress_data["music"])
+	_pause_music.toggled.connect(func(enabled): _set_audio_setting("music", enabled))
+	menu.add_child(_pause_music)
+	_pause_effects = CheckButton.new()
+	_pause_effects.text = "Sound effects"
+	_pause_effects.button_pressed = bool(_progress_data["effects"])
+	_pause_effects.toggled.connect(func(enabled): _set_audio_setting("effects", enabled))
+	menu.add_child(_pause_effects)
+	_progress_status = _make_label("", 16, Color(1.0,0.8,0.55))
+	_progress_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	menu.add_child(_progress_status)
+	var resume := Button.new()
+	resume.text = "RESUME"
+	resume.custom_minimum_size.y = 64
+	_style_button(resume, Color(0.92,0.62,0.12), Color(0.12,0.08,0.03))
+	resume.pressed.connect(func(): _set_paused(false))
+	menu.add_child(resume)
+	_pause_panel.visible = false
+	_refresh_progress_status()
+
+func _refresh_progress_status() -> void:
+	if is_instance_valid(_best_label):
+		_best_label.text = "BEST %d  •  %d m" % [int(_progress_data["best_score"]), int(_progress_data["best_distance_m"])]
+	if is_instance_valid(_progress_status):
+		match _progress.recovery:
+			"newer_save": _progress_status.text = "Progress uses a newer game version. Existing save protected."
+			"both_unreadable": _progress_status.text = "Save could not be read. Existing files protected."
+			"backup_recovered": _progress_status.text = "Recovered progress from backup."
+			_: _progress_status.text = ""
+
+func _set_audio_setting(key: String, enabled: bool) -> void:
+	var updated := _progress_data.duplicate(true)
+	updated[key] = enabled
+	if progress_persistence_enabled and not _progress.commit(updated):
+		_progress_status.text = "Setting applied for this session; save unavailable."
+	_progress_data = updated
+	if key == "music" and not enabled:
+		_music.stop()
+	elif key == "music" and _running and not _paused and presentation_audio_enabled:
+		_music.play()
+	if key == "effects" and not enabled:
+		_sfx.stop()
+
+func _set_paused(value: bool) -> void:
+	if not _running or _paused == value:
+		return
+	_paused = value
+	_gesture.cancel_all()
+	_pause_panel.visible = value
+	_pause_button.visible = not value
+	if value:
+		_player_anim.pause()
+		_pursuer_anim.pause()
+	else:
+		# Locomotion will be restored by the next physics tick; action clips
+		# remain sampled by the motor, with no forward playback while paused.
+		if _motor.slide_ticks <= 0 and _motor.y <= 0.0 and _motor.vy <= 0.0:
+			_play_animation(_player_anim, "run", clampf(_speed/START_SPEED, 0.85, 1.6))
+		_play_animation(_pursuer_anim, "run", clampf((_speed+5.0)/START_SPEED, 1.0, 1.8))
+	_music.stream_paused = value
+	_sfx.stream_paused = value
+	_story_voice.set_audio_paused(value)
+	if not value and presentation_audio_enabled and bool(_progress_data["music"]) and _music.stream != null and not _music.playing:
+		_music.play()
 
 func _panel_style(bg: Color, border: Color, border_width: int = 2, radius: int = 10, margin: int = 12) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -683,6 +842,10 @@ func _reset_run(auto_start: bool, seed_override: int = -1) -> void:
 	_entity_id = 0
 	_capture_waves.clear()
 	_paused = false
+	_pause_panel.visible = false
+	_music.stream_paused = false
+	_sfx.stream_paused = false
+	_story_voice.set_audio_paused(false)
 	_previous_feet = Vector3.ZERO
 	_previous_slide_ticks = 0
 	_pa_pending = auto_start
@@ -727,12 +890,13 @@ func _reset_run(auto_start: bool, seed_override: int = -1) -> void:
 	_update_hud()
 
 	_running = auto_start
+	_pause_button.visible = auto_start
 	_start_button.text = "START CASE" if _chapter == 1 else "CONTINUE CASE"
 	_start_button.visible = not auto_start
 	_status_label.text = "Swipe left/right, swipe up to jump, swipe down to slide."
 	if auto_start:
 		_story_panel.visible = false
-		if presentation_audio_enabled and _music.stream != null and not _music.playing:
+		if presentation_audio_enabled and bool(_progress_data["music"]) and _music.stream != null and not _music.playing:
 			_music.play()
 	else:
 		_music.stop()
@@ -789,10 +953,23 @@ func _end_run() -> void:
 	if not _running:
 		return
 	_running = false
+	_paused = false
+	_pause_panel.visible = false
+	_pause_button.visible = false
 	_gesture.cancel_all()
+	# Finish event is guarded by _running; retries cannot credit it twice.
+	var saved := true
+	if progress_persistence_enabled:
+		if _progress.record_finished_run(int(_score), int(_distance), _coin_count, _progress_data):
+			_progress_data = _progress.data.duplicate(true)
+		else:
+			saved = false
+	_refresh_progress_status()
+	_play_animation(_player_anim, "idle", 1.0)
+	_play_animation(_pursuer_anim, "idle", 1.0)
 	_gap = 0.0
 	_gap_label.text = "CHASE GAP 0.0 m"
-	_status_label.text = "Caught! Tap to try the chase again."
+	_status_label.text = "Caught! Tap to try the chase again." if saved else "Caught! Progress could not be saved."
 	_story_voice.play_event("caught")
 	_music.stop()
 	_play_sfx("res://assets/audio/sfx/ISR_SFX_Crash_001.wav")
@@ -1145,7 +1322,7 @@ func _update_hud() -> void:
 	_power_label.text = "POWER %s" % power_text.to_upper()
 
 func _play_sfx(path: String) -> void:
-	if not presentation_audio_enabled:
+	if not presentation_audio_enabled or not bool(_progress_data["effects"]):
 		return
 	var stream := load(path) as AudioStream
 	if stream != null:

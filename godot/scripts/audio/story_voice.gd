@@ -56,6 +56,10 @@ func reset() -> void:
 		_music.volume_db = _music_base
 	caption_requested.emit("", 0.0)
 
+func set_audio_paused(value: bool) -> void:
+	if is_instance_valid(_voice):
+		_voice.stream_paused = value
+
 func advance(dt: float) -> void:
 	_now += maxf(0.0, dt)
 	var was_active := _remaining > 0.0
