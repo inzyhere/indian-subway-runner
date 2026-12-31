@@ -25,7 +25,7 @@ static func _material(role:String,slot:String,outfit:String,garment:String="")->
 	_cache[key]=m
 	return m
 static func apply_outfit(actor:Node3D,outfit:String,role:String="hero")->void:
-	if role=="hero" and outfit in ["aarav","meera","anaya"]:
+	if role=="hero" and outfit in ["aarav","meera","anaya","kabir","kavya"]:
 		role=outfit
 	elif outfit=="rohan":
 		role="tc"
@@ -50,3 +50,6 @@ static func apply_outfit(actor:Node3D,outfit:String,role:String="hero")->void:
 			mesh.set_surface_override_material(surface,_material(role,slot,outfit,garment))
 			if slot=="hair":
 				mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+static func clear_cache()->void:
+	_cache.clear()

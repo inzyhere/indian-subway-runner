@@ -23,6 +23,10 @@ func _run() -> void:
 	# Ground camera cannot intersect either overpass.
 	assert(Cutaway.update(nodes, Vector3(0,4.8,6.8),Vector3.ZERO)==0)
 	assert(drive.visible and station.visible)
+	# Elevated player remains visible, but the nearest overpass blocks the
+	# useful route ahead. Hide the render-only center, not the playable deck.
+	assert(Cutaway.update(nodes,Vector3(0,9.05,6.8),Vector3(0,4.26,0))>0)
+	assert(not drive.visible and drive_sides.visible and playable.visible)
 	# Roof/bridge camera sampled above span and looking through its deck.
 	assert(Cutaway.update(nodes,Vector3(0,10,2),Vector3(0,3.2,-6))>0)
 	assert(not drive.visible)

@@ -108,7 +108,7 @@ func _build_actor(parent:Node3D,actor_scale:float,visual_id:String,packed:Packed
 	for bone in ["Root","Body","Chest","Head","Wrist.L","Wrist.R","UpperLeg.L","UpperLeg.R","LowerLeg.L","LowerLeg.R","Foot.L","Foot.R","Sole.L","Sole.R"]:
 		if rig==null or rig.find_bone(bone)<0:
 			valid=false
-	if not valid or not StoryMotion.install(anim,rig):
+	if not valid or not StoryMotion.install(anim,rig,String(Catalog.skin(visual_id).character_id)):
 		instance.free()
 		return null
 	if _libraries.has(profile):

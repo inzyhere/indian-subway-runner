@@ -1,0 +1,22 @@
+[gd_resource type="Resource" load_steps=4 format=3]
+[ext_resource type="Script" path="res://scripts/world/character_skin_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/makehuman/runner_kavya.glb" id="2"]
+[ext_resource type="Texture2D" path="res://assets/skins/portraits/kavya.webp" id="3"]
+
+[resource]
+script = ExtResource("1")
+skin_id = "kavya"
+display_name = "Kavya"
+description = "Creative, expressive and determined; warm fusion blouse, dark leggings and braid"
+unlock_cost = 1200
+is_unlocked = false
+mesh_scene = ExtResource("2")
+accent_color = Color(0.87,0.48,0.20,1)
+portrait_icon = ExtResource("3")
+token_cost = 1
+character_id = "kavya"
+roles = PackedStringArray("runner", "owner")
+rig_profile = "kavya_v1"
+material_role = "kavya"
+voice_bank = "adult_female"
+appearance = "Original fictional adult: Creative, expressive and determined; warm fusion blouse, dark leggings and braid"

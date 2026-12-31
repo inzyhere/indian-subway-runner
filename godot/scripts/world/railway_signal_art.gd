@@ -113,3 +113,8 @@ static func _batch_signal(parent: Node3D) -> void:
 	result.visibility_range_end_margin = 12.0
 	parent.add_child(result)
 	parent.set_meta("detail_part_count",parts)
+
+
+# Release script-owned references when the scene exits; scene meshes keep their own references.
+static func clear_cache()->void:
+	_materials.clear()

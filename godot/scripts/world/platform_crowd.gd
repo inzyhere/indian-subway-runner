@@ -15,6 +15,7 @@ const WALK_SPAN := 1.44
 
 var actors: Array[Dictionary] = []
 var active_count := 0
+var visual_limit:=MAX_ACTIVE
 var elapsed := 0.0
 var vendor_cue_pending := false
 
@@ -82,7 +83,7 @@ func update(delta: float) -> void:
 	# at a fixed player/chunk state, independent of frame rate.
 	candidates.sort_custom(func(a,b): return float(a["distance"]) < float(b["distance"]))
 	var visible_items: Array[Node3D] = []
-	for i in range(mini(candidates.size(),MAX_ACTIVE)):
+	for i in range(mini(candidates.size(),visual_limit)):
 		visible_items.append(candidates[i]["item"]["actor"])
 	active_count = 0
 	for item in actors:

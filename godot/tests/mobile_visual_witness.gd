@@ -31,13 +31,19 @@ func _run()->void:
 	game.set_physics_process(false)
 	game._capture_witness_enabled=true
 	await _save(root,"mobile-home")
-	# Real storyboard and handoff before the full deterministic route.
-	game._start_story_intro(421337)
-	for t in range(36): game._physics_process(STEP)
-	assert(game._opening_active and game._phone.holder==game._phone.Holder.RUNNER)
-	await _save(root,"mobile-phone-handoff")
-	for t in range(108): game._physics_process(STEP)
-	assert(game._running)
+	# Six actual full-cinematic shots, then the same route handoff.
+	game._start_story_intro(421337,"full")
+	var phone_id:int=game._phone.get_instance_id()
+	var story_shots:Dictionary={
+		210:"mobile-story-establishing",540:"mobile-story-characters",
+		822:"mobile-story-incident",882:"mobile-phone-handoff",
+		1080:"mobile-story-chase",1350:"mobile-story-preparation",1542:"mobile-story-launch"}
+	for tick in range(1,1621):
+		game._physics_process(STEP)
+		if story_shots.has(tick): await _save(root,String(story_shots[tick]))
+	assert(game._running and game._phone.get_instance_id()==phone_id and game._phone.holder==game._phone.Holder.RUNNER and game._phone.transfer_count==1)
+	assert(game._progress_data.get("story_seen",false))
+	print("FULL_CINEMATIC_WITNESS seconds=27 transfers=",game._phone.transfer_count," receipt=",game._progress_run_id)
 	# Use existing fixed-step controller and route, not a synthetic scene.
 	var phase:=0
 	var transfer_frame:=false

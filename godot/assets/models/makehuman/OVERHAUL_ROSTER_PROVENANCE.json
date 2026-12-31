@@ -1,0 +1,145 @@
+{
+  "source": {
+    "listing": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+    "archive_sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+    "license": "CC0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercial_use": true,
+    "attribution_required": false,
+    "mpfb_source": "https://github.com/makehumancommunity/mpfb2",
+    "mpfb_revision": "d0a32e57a7f915cb2f2b95410e2117648c7bbb7e",
+    "mpfb_archive_sha256": "b50c69cea33cce250ca49d838079904da7fb84a21943f3cb7fc5a9bb3e0165f8",
+    "mpfb_usage": "GPL offline editor tooling only, not bundled"
+  },
+  "roles": {
+    "kabir": {
+      "triangles": 7912,
+      "parts": [
+        "base.obj",
+        "male_casualsuit02",
+        "shoes02",
+        "afro01",
+        "eyebrow003",
+        "middleage_asian_male",
+        "low-poly"
+      ],
+      "files": [
+        {
+          "path": "godot/assets/models/makehuman/runner_kabir.glb",
+          "sha256": "4f9f4c6746c94ea84d38a54b499a061b8f5c8f0f7f5f38d9690b7a230d791992",
+          "bytes": 919356
+        },
+        {
+          "path": "godot/assets/skins/kabir.tres",
+          "sha256": "cb4b2ad44a59b2c26116f0aad115f6e027a6a0399c425de84f24039c9351838d",
+          "bytes": 907
+        },
+        {
+          "path": "godot/assets/skins/portraits/kabir.webp",
+          "sha256": "b66cdf10634a010ac71a583be19b92f3202e43c75f86a811e5c2458687e9ef57",
+          "bytes": 9356,
+          "size": [
+            256,
+            256
+          ]
+        },
+        {
+          "path": "godot/assets/textures/characters/kabir_base.webp",
+          "sha256": "6ebf30295a72e3be2cc75c831cf31f059811126f181e26f6ab9b4c2f537fe8fb",
+          "bytes": 636930,
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "godot/assets/textures/characters/kabir_normal.webp",
+          "sha256": "6d88ca2b35f11768539d1d872c2e9eb7723e369eaabca20686ed29b7115ee21e",
+          "bytes": 1118004,
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "godot/assets/textures/characters/kabir_orm.webp",
+          "sha256": "b983f2fc2a80822e057cb5851cd2d174f35b18e53cf602ecea968ed17ceff795",
+          "bytes": 454520,
+          "size": [
+            2048,
+            2048
+          ]
+        }
+      ],
+      "bones": 56,
+      "license": "CC0 source graphical assets; original adaptation",
+      "creator": "MakeHuman Community (original systems assets), original local character adaptation",
+      "modification": "Proportions, UV-preserving low-poly decimation, material atlas, fitted garment pieces, hair, rig, original gait retarget; rendered portrait."
+    },
+    "kavya": {
+      "triangles": 7910,
+      "parts": [
+        "base.obj",
+        "female_elegantsuit01 blouse component",
+        "female_sportsuit01 leggings component",
+        "shoes05",
+        "braid01",
+        "eyebrow003",
+        "young_asian_female",
+        "low-poly"
+      ],
+      "files": [
+        {
+          "path": "godot/assets/models/makehuman/runner_kavya.glb",
+          "sha256": "315888a6a0a6b4f6b168ba163d2eb81b771e4151d190c78a90ab62a9551efdc9",
+          "bytes": 903652
+        },
+        {
+          "path": "godot/assets/skins/kavya.tres",
+          "sha256": "8063c14ceac735e7979bf829927e4314589a7aafb15d1b764dc6e49965b98a74",
+          "bytes": 918
+        },
+        {
+          "path": "godot/assets/skins/portraits/kavya.webp",
+          "sha256": "aa2fd9ab4de75943f0db679c7bb82cb92ec3d4044d1e98ef7ca19847cc9fd7ba",
+          "bytes": 10532,
+          "size": [
+            256,
+            256
+          ]
+        },
+        {
+          "path": "godot/assets/textures/characters/kavya_base.webp",
+          "sha256": "70df80625d5f0a1c2bcf84e493a10c248036af72c89992e35053b0453277ea9a",
+          "bytes": 247868,
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "godot/assets/textures/characters/kavya_normal.webp",
+          "sha256": "d2ff5b14c0eaef8f711c7311f8a851dc90a41bd529e93a801ffca2ca35707cc8",
+          "bytes": 763018,
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "godot/assets/textures/characters/kavya_orm.webp",
+          "sha256": "778a91871dda1ab255372b146e4644dd7a6cc8dd10a6200210eeab4b554aa61b",
+          "bytes": 365284,
+          "size": [
+            2048,
+            2048
+          ]
+        }
+      ],
+      "bones": 56,
+      "license": "CC0 source graphical assets; original adaptation",
+      "creator": "MakeHuman Community (original systems assets), original local character adaptation",
+      "modification": "Proportions, UV-preserving low-poly decimation, material atlas, fitted garment pieces, hair, rig, original gait retarget; rendered portrait."
+    }
+  }
+}

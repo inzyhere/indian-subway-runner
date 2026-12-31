@@ -25,15 +25,20 @@ spec={
  'aarav':(1.,.56,.54,.50,.59,.72,'male_casualsuit06','shoes05','short02','eyebrow001'),
  'meera':(0.,.48,.29,.42,.45,.64,'female_casualsuit01','shoes05','bob01','eyebrow002'),
  'anaya':(0.,.58,.44,.49,.58,.67,'female_sportsuit01','shoes05','ponytail01','eyebrow001'),
+ 'kabir':(1.,.48,.79,.54,.69,.65,'male_casualsuit02','shoes02','afro01','eyebrow003'),
+ 'kavya':(0.,.55,.36,.54,.67,.70,'female_elegantsuit01','shoes05','braid01','eyebrow003'),
 }
 gender,age,muscle,weight,proportions,height,cloth,shoes,hair,brow=spec[role]
 macro.update(gender=gender,age=age,muscle=muscle,weight=weight,proportions=proportions,height=height)
-macro['race']={'asian':.58,'caucasian':.16,'african':.26}
+macro['race']={'asian':.58,'caucasian':.16,'african':.26} if role not in ('kabir','kavya') else ({'asian':.54,'caucasian':.12,'african':.34} if role=='kabir' else {'asian':.68,'caucasian':.12,'african':.20})
 body=HumanService.create_human(macro_detail_dict=macro,scale=.1)
 rig=HumanService.add_builtin_rig(body,'game_engine')
 rig.name='HumanRig'
 items=[(body,'skin')]
-for folder,kind,slot in [(f'clothes/{cloth}','Clothes','cloth'),('clothes/'+shoes,'Clothes','shoes'),('hair/'+hair,'Hair','hair'),('eyebrows/'+brow,'Eyebrows','eyebrow'),('eyes/low-poly','Eyes','eyes')]:
+garments=[(f'clothes/{cloth}','Clothes','cloth')]
+if role=='kavya':
+ garments=[('clothes/female_elegantsuit01','Clothes','cloth_top'),('clothes/female_sportsuit01','Clothes','cloth_bottom')]
+for folder,kind,slot in garments+[('clothes/'+shoes,'Clothes','shoes'),('hair/'+hair,'Hair','hair'),('eyebrows/'+brow,'Eyebrows','eyebrow'),('eyes/low-poly','Eyes','eyes')]:
  f=next((assets/folder).glob('*.mhclo'))
  obj=HumanService.add_mhclo_asset(str(f),body,asset_type=kind,subdiv_levels=0,material_type='GAMEENGINE')
  items.append((obj,slot))
@@ -45,8 +50,45 @@ for obj,slot in items:
  if obj.data.shape_keys:
   bpy.ops.object.shape_key_remove(all=True,apply_mix=True)
  for mod in list(obj.modifiers):
+  # Kavya uses the elegant blouse, not the sports crop top. Keep the blouse
+  # delete mask but discard the unused crop-top mask: it would incorrectly
+  # hide the exposed V-neck surface when garments are combined.
+  if role=='kavya' and slot=='skin' and mod.name=='Delete.female_sportsuit01':
+   obj.modifiers.remove(mod);continue
   if mod.type in {'MASK','WELD'}:
    bpy.ops.object.modifier_apply(modifier=mod.name)
+ if slot in ('cloth_top','cloth_bottom'):
+  # Combine only the actual fitted blouse and leggings islands. These are
+  # distinct connected source components, not newly invented / traced mesh.
+  bm=bmesh.new();bm.from_mesh(obj.data)
+  unvisited=set(bm.verts);components=[]
+  while unvisited:
+   q=[unvisited.pop()];group=set(q)
+   while q:
+    v=q.pop()
+    for edge in v.link_edges:
+     n=edge.other_vert(v)
+     if n in unvisited:unvisited.remove(n);group.add(n);q.append(n)
+   components.append(group)
+  choose=(max if slot=='cloth_top' else min)(components,key=lambda vs:sum((obj.matrix_world@v.co).z for v in vs)/len(vs))
+  remove=[v for group in components if group is not choose for v in group]
+  bmesh.ops.delete(bm,geom=remove,context='VERTS')
+  bm.to_mesh(obj.data);bm.free();obj.data.update()
+  print('GARMENT_COMPONENT',role,slot,len(components),len(obj.data.vertices))
+ if role=='kabir' and slot=='cloth':
+  # Tailor the licensed lower garment into tapered jogger silhouette;
+  # only below the knee, preserve the original knee and hip fit and UVs.
+  for vertex in obj.data.vertices:
+   c=obj.matrix_world@vertex.co
+   side='l' if c.x>0 else 'r'
+   knee=rig.data.bones['calf_'+side].head_local
+   ankle=rig.data.bones['foot_'+side].head_local
+   if ankle.z-.02<=c.z<knee.z:
+    t=max(0,min(1,(knee.z-c.z)/max(.01,knee.z-ankle.z)))
+    center=knee.lerp(ankle,t)
+    scale=1.0-.18*t
+    c.x=center.x+(c.x-center.x)*scale;c.y=center.y+(c.y-center.y)*scale
+    vertex.co=obj.matrix_world.inverted()@c
  if slot=='skin':
   # After fitting, remove conservative covered remnants. The actual authored
   # clothes masks alone leave hidden lower-leg polygons which can show
@@ -69,8 +111,13 @@ for obj,slot in items:
   for face in bm.faces:
    c=obj.matrix_world@face.calc_center_median()
    keep=c.z>=neck-.14 and abs(c.x)<.20
+   if role=='kavya':keep=keep or (c.z>=neck-.26 and abs(c.x)<.13)
    for shoulder,elbow,wrist in limbs:
-    keep=keep or close_segment(c,shoulder,elbow,.27,1.22,.16) or close_segment(c,elbow,wrist,-.1,1.12,.15) or (c-wrist).length<.19
+    if role in ('kabir','kavya'):
+     direction=(wrist-elbow).normalized()
+     keep=keep or ((c-wrist).dot(direction)>=-.035 and (c-wrist).length<.23)
+    else:
+     keep=keep or close_segment(c,shoulder,elbow,.27,1.22,.16) or close_segment(c,elbow,wrist,-.1,1.12,.15) or (c-wrist).length<.19
    if role=='anaya':
     keep=keep or (pelvis-.04<c.z<chest+.09 and abs(c.x)<.24)
    elif role=='meera':
@@ -94,7 +141,7 @@ for obj,slot in items:
  # Respect the system asset's authored delete_verts mask: bare forearms,
  # exposed neck and any exposed midriff belong to the outfit silhouette.
  # Simplify visible surfaces by per-part budget, preserving UVs and weights.
- target={'skin':3000,'cloth':2400,'shoes':1100,'hair':1050,'eyebrow':192,'eyes':172}[slot]
+ target={'skin':2900 if role=='kavya' else 3000,'cloth':2400,'cloth_top':1550,'cloth_bottom':950,'shoes':1100,'hair':1050,'eyebrow':192,'eyes':172}[slot]
  triangles=sum(max(0,len(x.vertices)-2) for x in obj.data.polygons)
  if triangles>target:
   dec=obj.modifiers.new('story_roster_mobile_surface','DECIMATE')
@@ -154,7 +201,7 @@ for obj,slot in items:
   col.data[i].color=(shade,shade,shade,1)
  obj.data.color_attributes.active_color=col
  obj.data.materials.clear()
- obj.data.materials.append(mats['hair' if slot in ('hair','eyebrow') else 'cloth' if slot=='cloth' else 'skin'])
+ obj.data.materials.append(mats['hair' if slot in ('hair','eyebrow') else 'cloth' if slot.startswith('cloth') else 'skin'])
  for poly in obj.data.polygons:poly.material_index=0
  # collapse weights to 4 normalized influences; keep only deform vertex groups.
  bone_names={b.name for b in rig.data.bones}
@@ -258,6 +305,12 @@ def gait_rotations(clip,phase):
                 (f'UpperArm.{side}',Vector((m*(.12 if run else .08),-math.sin(arm),-math.cos(arm)))),
                 (f'LowerArm.{side}',Vector((m*.075,-math.sin(arm+elbow),-math.cos(arm+elbow))))]:
    gait[n]=direction_rotation(n,vec)
+  if role in ('kabir','kavya'):
+   # Preserve the fitted hand-to-forearm rest relation during locomotion.
+   # Avoid copying an older flexed wrist onto a distinct proportion rig.
+   # The action/finger tracks and actual story socket remain untouched.
+   fore=f'LowerArm.{side}';hand=f'Wrist.{side}'
+   gait[hand]=(gait[fore]@rests[fore].inverted()@rests[hand]).normalized()
   for n in (f'Foot.{side}',f'Toe.{side}'):
    # Mild pitch into toe-off, flatter during stance.
    angle=math.radians(0 if idle else ((-13*math.cos(ph)) if run else -8*math.cos(ph)))

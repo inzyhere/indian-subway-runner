@@ -1,9 +1,9 @@
 extends RefCounted
 const SkinData=preload("res://scripts/world/character_skin_data.gd")
 const LEGACY_IDS:Array[String]=["classic","metro","monsoon","sunset"]
-const _IDS:Array[String]=["classic","metro","monsoon","sunset","aarav","meera","anaya","rohan"]
-const _NAMES:Dictionary={"classic":"Inzy · Classic","metro":"Metro blue","monsoon":"Monsoon green","sunset":"Sunset stripes","aarav":"Aarav","meera":"Meera","anaya":"Anaya","rohan":"Rohan"}
-const _COSTS:Dictionary={"classic":0,"metro":100,"monsoon":250,"sunset":500}
+const _IDS:Array[String]=["classic","metro","monsoon","sunset","aarav","meera","anaya","kabir","kavya","rohan"]
+const _NAMES:Dictionary={"classic":"Inzy · Classic","metro":"Metro blue","monsoon":"Monsoon green","sunset":"Sunset stripes","aarav":"Aarav","meera":"Meera","anaya":"Anaya","kabir":"Kabir","kavya":"Kavya","rohan":"Rohan"}
+const _COSTS:Dictionary={"classic":0,"metro":100,"monsoon":250,"sunset":500,"kabir":800,"kavya":1200}
 static var _catalog:Dictionary={}
 
 ## Lazy resource access deliberately avoids a missing .glb causing a script
@@ -24,7 +24,7 @@ static func skin(id: String) -> Resource:
 		s.roles=PackedStringArray(["runner"]) if LEGACY_IDS.has(id) else (PackedStringArray(["owner"]) if id=="rohan" else PackedStringArray(["runner","owner"]))
 		s.rig_profile="inzy_v1" if LEGACY_IDS.has(id) else id+"_v1"
 		s.material_role="hero" if LEGACY_IDS.has(id) else ("tc" if id=="rohan" else id)
-		s.voice_bank="adult_female" if id in ["meera","anaya"] else "adult_male"
+		s.voice_bank="adult_female" if id in ["meera","anaya","kavya"] else "adult_male"
 		s.unlock_cost=int(_COSTS.get(id,0))
 		s.token_cost=1 if s.unlock_cost>0 else 0
 		s.is_unlocked=s.unlock_cost==0
@@ -60,3 +60,6 @@ static func rows(role:String="runner") -> Array[Dictionary]:
 			continue
 		out.append({"id":s.skin_id,"name":s.display_name,"desc":s.description,"color":s.accent_color,"cost":s.unlock_cost,"token_cost":s.token_cost,"portrait":s.portrait_icon,"character_id":s.character_id,"roles":s.roles,"rig_profile":s.rig_profile,"voice_bank":s.voice_bank,"is_unlocked":s.is_unlocked,"appearance":s.appearance})
 	return out
+
+static func clear_cache()->void:
+	_catalog.clear()

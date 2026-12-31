@@ -29,6 +29,11 @@ func _run() -> void:
 	require(game._capture_seen_metro and game._capture_seen_moving_train, "capture observes actual prewarmed Metro and approaching stock")
 	require(game._obstacles.size() == opening_stock_count, "capture observation never respawns stock")
 	game._capture_witness_enabled = false
+	# This regression covers the existing returning-player short story.
+	var returning:Dictionary=game._progress_data.duplicate(true)
+	returning["story_seen"]=true
+	require(game._progress.commit(returning),"returning-player preference fixture")
+	game._progress_data=game._progress.data
 	var before_camera: Vector3 = game._camera.position
 	var before_runner: Vector3 = game._player.position
 	var before_pursuer: Vector3 = game._pursuer.position

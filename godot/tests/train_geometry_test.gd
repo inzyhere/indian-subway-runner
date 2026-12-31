@@ -2,6 +2,7 @@ extends SceneTree
 
 const Consist = preload("res://scripts/world/rail_consist.gd")
 const Profiles = preload("res://scripts/world/hazard_profiles.gd")
+const Grounding = preload("res://scripts/world/train_grounding.gd")
 var failures := 0
 func _initialize() -> void:
 	call_deferred("_run")
@@ -49,9 +50,14 @@ func _run() -> void:
 	require(int(metro_result["count"]) == 8, "Metro uses eight explicit PBR groups")
 	require(absf(metro_bounds.size.x - Profiles.METRO_HALF_WIDTH*2.0) < 0.01, "Metro width")
 	require(absf(metro_bounds.size.z - Profiles.METRO_HALF_DEPTH*2.0) < 0.01, "Metro length")
-	require(absf(metro_bounds.size.y + Profiles.METRO_BASE_Y - Profiles.METRO_TOP) < 0.01, "Metro height")
+	require(absf(metro_bounds.position.y)<0.01,"Metro source wheel plane is zero-based")
 	require(absf(metro_bounds.get_center().z) < 0.01 and absf(metro_bounds.get_center().x) < 0.01, "Metro centered")
-	require(absf(Profiles.METRO_BASE_Y + 0.072106*0.68 - Profiles.TRAIN_RAIL_TOP) < 0.002, "measured Metro wheel tread meets rail top")
+	metro.position.y=Profiles.METRO_BASE_Y
+	Grounding.align_metro(metro)
+	var measured:Dictionary=Grounding.inspect_car(metro)
+	var grounded:AABB=measured["bounds"]
+	require(absf(grounded.position.y-Profiles.TRAIN_RAIL_TOP)<0.002 and measured["rail_hits"]==[true,true],"measured Metro wheel tread meets both rails")
+	require(absf(grounded.end.y-Profiles.METRO_TOP)<0.003,"Metro corrected visual top matches collision")
 	var red := metro.find_child("MetroCar_red",true,false) as MeshInstance3D
 	require(red != null, "Metro red stripe geometry exists")
 	if red != null:

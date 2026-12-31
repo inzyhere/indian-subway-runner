@@ -3,12 +3,31 @@ extends RefCounted
 ## Runs on actual Android Mobile renderer; never influences route or physics.
 var scale:=0.85
 var shadow_distance:=40.0
+var preset:="medium"
+var _ceiling:=0.85
+var _shadow_ceiling:=40.0
 var _window:=0.0
 var _frames:=0
 var _slow:=0
 var _bad_windows:=0
 var _good_windows:=0
 var _settle:=5.0
+func set_preset(value:String)->void:
+	preset=value if value in ["low","medium","high"] else "medium"
+	match preset:
+		"low":
+			_ceiling=.75
+			_shadow_ceiling=35.0
+		"high":
+			_ceiling=1.0
+			_shadow_ceiling=45.0
+		_:
+			_ceiling=.85
+			_shadow_ceiling=40.0
+	scale=_ceiling
+	shadow_distance=_shadow_ceiling
+	reset()
+
 func reset()->void:
 	_window=0
 	_frames=0
@@ -37,6 +56,9 @@ func observe(dt:float)->bool:
 	if _bad_windows>=2:
 		_bad_windows=0
 		_good_windows=0
+		if scale>.851:
+			scale=.85
+			return true
 		if scale>.751:
 			scale=.75
 			return true
@@ -51,10 +73,10 @@ func observe(dt:float)->bool:
 		if scale<.749:
 			scale=.75
 			return true
-		if shadow_distance<40.0:
-			shadow_distance=40.0
+		if shadow_distance<_shadow_ceiling:
+			shadow_distance=_shadow_ceiling
 			return true
-		if scale<.849:
-			scale=.85
+		if scale<_ceiling-.001:
+			scale=minf(_ceiling,scale+.10)
 			return true
 	return false

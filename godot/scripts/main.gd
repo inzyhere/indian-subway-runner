@@ -15,6 +15,8 @@ const SkinCatalog = preload("res://scripts/world/skin_catalog.gd")
 const SkinManager = preload("res://scripts/world/skin_manager.gd")
 const StoryVoice = preload("res://scripts/audio/story_voice.gd")
 const OpeningMotion = preload("res://scripts/player/chase_opening.gd")
+const StoryTimeline = preload("res://scripts/player/story_timeline.gd")
+const StoryOverlay = preload("res://scripts/ui/story_cinematic_overlay.gd")
 const PhoneStory = preload("res://scripts/player/phone_story.gd")
 const Cutaway = preload("res://scripts/world/decorative_overpass_visibility.gd")
 var _overhead_occluders:Array[Node]=[]
@@ -26,6 +28,7 @@ const Contacts = preload("res://scripts/player/swept_contacts.gd")
 const GestureRouter = preload("res://scripts/input/gesture_router.gd")
 const HazardProfiles = preload("res://scripts/world/hazard_profiles.gd")
 const RailFinish = preload("res://scripts/world/rail_finish.gd")
+const TrainGrounding = preload("res://scripts/world/train_grounding.gd")
 const RailConsist = preload("res://scripts/world/rail_consist.gd")
 const RoofCourse = preload("res://scripts/world/roof_course.gd")
 const ArcadeCoach = preload("res://scripts/world/arcade_coach.gd")
@@ -178,6 +181,8 @@ var _story_line: Label
 var _story_hint: Label
 var _story_button: Button
 var _track_segments: Array[Node3D] = []
+# Paired startup references; no recursive scene-tree discovery in a chase.
+var _track_wire_nodes: Array[Node3D] = []
 var _crowd = PlatformCrowd.new()
 var _territory = Territory.new()
 var _obstacles: Array[Dictionary] = []
@@ -241,6 +246,15 @@ func run_phase() -> RunPhase:
 	if _gap <= 0.0: return RunPhase.RESULTS
 	return RunPhase.HOME
 var _opening_elapsed := 0.0
+var _opening_full := false
+var _opening_total := OpeningMotion.DURATION
+var _opening_phase := StoryTimeline.Phase.HANDOFF
+var _opening_chase_started := false
+var _story_seen_for_session := false
+var _story_timeline := StoryTimeline.new()
+var _cinema_overlay: Control
+var _intro_hud_fade := 0.0
+const INTRO_HUD_FADE_SECONDS := 0.25
 var _opening_seed := -1
 var _capture_started := false
 var _capture_shutdown := false
@@ -304,6 +318,7 @@ func _ready() -> void:
 	_rng.seed = randi()
 	_view_rng.seed = 8219
 	_build_world()
+	_apply_graphics_preferences()
 	if not is_instance_valid(_player_body) or not is_instance_valid(_pursuer) or not is_instance_valid(_camera):
 		# Diagnosable title instead of running with invalid rig or null camera.
 		var layer:=CanvasLayer.new()
@@ -348,8 +363,9 @@ func _process(delta: float) -> void:
 		if _smoke_frames >= 75:
 			return
 	if is_instance_valid(_audio):
-		var pursuit_music:=(_running or (_opening_active and _opening_elapsed>=PhoneStory.TRANSFER_SECONDS)) and not _paused
-		_audio.advance(delta,pursuit_music,_magnet_timer>0.0,_territory.traffic,_crowd.actors)
+		var pursuit_music:=(_running or _opening_music_active()) and not _paused
+		var music_phase:="pause" if _paused else ("caught" if _caught_active else ("run" if pursuit_music else ("cinema" if _opening_active else ("results" if _gap<=0.0 else "home"))))
+		_audio.advance(delta,pursuit_music,_magnet_timer>0.0,_territory.traffic,_crowd.actors,music_phase,_speed)
 		if not _paused and not _app_backgrounded:
 			_update_night_ambience(delta)
 	if _capture_requested:
@@ -367,6 +383,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _running:
 		return
+	_tick_intro_hud_fade(dt)
 	if absf(delta - dt) > 0.0001:
 		push_warning("Unexpected physics timestep; check project physics configuration.")
 	if _capture_witness_enabled:
@@ -387,11 +404,15 @@ func _physics_process(delta: float) -> void:
 	_previous_feet = Vector3(_motor.x, _motor.y + _roof_floor, 0.0)
 	_previous_slide_ticks = _motor.slide_ticks
 	_invulnerability = max(0.0, _invulnerability - dt)
+	var magnet_was_active:=_magnet_timer>0.0
+	var boost_was_active:=_boost_timer>0.0
 	_magnet_timer = max(0.0, _magnet_timer - dt)
 	_coin_pitch_left = maxf(0.0, _coin_pitch_left - dt)
 	if _coin_pitch_left <= 0.0:
 		_coin_pitch_streak = 0
 	_boost_timer = max(0.0, _boost_timer - dt)
+	if (magnet_was_active and _magnet_timer<=0.0) or (boost_was_active and _boost_timer<=0.0):
+		_field_audio.feedback("powerup_expire")
 	_camera_shake = max(0.0, _camera_shake - dt)
 	if _status_timer > 0.0:
 		_status_timer -= dt
@@ -439,6 +460,7 @@ func _configure_gestures() -> void:
 	_gesture.configure(short_edge, float(DisplayServer.screen_get_dpi()))
 	_apply_safe_area()
 	_ui_flow.refresh_safe_area()
+	if is_instance_valid(_cinema_overlay): _cinema_overlay._layout_safe_area()
 
 func _apply_safe_area() -> void:
 	if not is_instance_valid(_top_hud):
@@ -541,6 +563,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if _paused or _caught_active:
 			return
+		if _opening_active:
+			if key in [KEY_ENTER,KEY_SPACE,KEY_S]:
+				_skip_story_intro()
+				get_viewport().set_input_as_handled()
+			return # no gameplay input leaks into cinematic or its handoff
 		if not _running:
 			if key in [KEY_ENTER, KEY_R, KEY_SPACE]:
 				_on_start_pressed()
@@ -575,6 +602,30 @@ func _warm_mobile_visuals() -> void:
 	cover.mouse_filter=Control.MOUSE_FILTER_STOP
 	layer.add_child(cover)
 	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var progress:=ProgressBar.new()
+	progress.name="ActualWarmupProgress"
+	progress.show_percentage=false
+	progress.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	layer.add_child(progress)
+	progress.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	progress.offset_left=42
+	progress.offset_right=-42
+	progress.offset_top=-85
+	progress.offset_bottom=-69
+	progress.max_value=1+_gameplay_pool.representatives().size()+SkinCatalog.ids().size()+SkinCatalog.ids("owner").size()
+	progress.value=0
+	var caption:=Label.new()
+	caption.name="LoadingLabel"
+	caption.text="Preparing the railway…"
+	caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	caption.add_theme_color_override("font_color",Color.WHITE)
+	caption.add_theme_color_override("font_outline_color",Color.BLACK)
+	caption.add_theme_constant_override("outline_size",6)
+	caption.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	layer.add_child(caption)
+	caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	caption.offset_top=-128
+	caption.offset_bottom=-92
 	var trim:=preload("res://scripts/world/trim_atlas.gd")
 	var samples:=Node3D.new()
 	add_child(samples)
@@ -582,6 +633,7 @@ func _warm_mobile_visuals() -> void:
 		trim.place(samples,"WarmMaterial%d"%i,Vector3((i-1)*.7,1.2,-3),Vector3(.65,.65,.65),["trim_arch","trim_stalls","prop_atlas"][i],0)
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
+	progress.value+=1
 	for sample in _gameplay_pool.representatives():
 		var old:=sample.position
 		sample.position=Vector3(0,0,-6)
@@ -590,18 +642,22 @@ func _warm_mobile_visuals() -> void:
 		await RenderingServer.frame_post_draw
 		sample.hide()
 		sample.position=old
+		progress.value+=1
+	caption.text="Preparing characters…"
 	# Warm each actual garment shader/material and rig once, before the chase.
 	var selected:=String(_progress_data.get("selected_outfit","classic"))
 	for id in SkinCatalog.ids():
 		if _activate_game_skin(id):
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw
+		progress.value+=1
 	_activate_game_skin(selected)
 	var old_owner:=_selected_owner
 	for id in SkinCatalog.ids("owner"):
 		if _activate_owner(id):
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw
+		progress.value+=1
 	_activate_owner(old_owner)
 	_show_story(1)
 	samples.queue_free()
@@ -743,6 +799,7 @@ func _build_world() -> void:
 			StationDetail.build(segment, i)
 			_crowd.build(segment, i)
 		_territory.cap_visibility(segment)
+		_track_wire_nodes.append(segment.find_child("AlignedContactWires",true,false) as Node3D)
 	_art_chunks=ModularArt.new()
 	_art_chunks.name="ForegroundArtChunks20m"
 	world.add_child(_art_chunks)
@@ -847,12 +904,12 @@ func _build_world() -> void:
 	_field_audio.set_enabled(_effects_enabled())
 	_story_voice.caption_requested.connect(_show_voice_caption)
 	_story_voice.cue_started.connect(_on_story_cue_started)
-	_story_voice.set_audio_enabled(_effects_enabled())
+	_story_voice.set_audio_enabled(_voices_enabled())
 	_audio=AudioManager.new()
 	_audio.name="AudioManager"
 	add_child(_audio)
 	_audio.configure(_music,_field_audio,_story_voice,_night_ambience,_player,_sfx)
-	_audio.apply_settings(presentation_audio_enabled and bool(_progress_data["music"]),_effects_enabled())
+	_apply_audio_preferences()
 
 func _build_hud() -> void:
 	_hud = CanvasLayer.new()
@@ -1144,15 +1201,25 @@ func _build_hud() -> void:
 	_arcade_menu.selection_requested.connect(_select_outfit)
 	_arcade_menu.clicked.connect(func(): _field_audio.action("ui"))
 	_ui_flow.configure(self,_hud,root,_arcade_menu)
+	_cinema_overlay=StoryOverlay.new()
+	_hud.add_child(_cinema_overlay)
+	_cinema_overlay.skip_requested.connect(_skip_story_intro)
+	_cinema_overlay.pause_requested.connect(func(): _set_paused(true))
 
 	_refresh_progress_status()
+
+func _current_preferences()->Dictionary:
+	var result:Dictionary={}
+	for key:String in ["music","effects"]+ProgressStore.PREFERENCE_DEFAULTS.keys():
+		if _progress_data.has(key): result[key]=_progress_data[key]
+	return result
 
 func _begin_progress_run() -> bool:
 	if not _retry_pending_save():
 		_status_label.text = "Previous run still saving. Try again."
 		return false
 	var use_headstart := _use_headstart_next_run
-	_progress_run_id = _progress.begin_run(use_headstart,{"music":_progress_data["music"],"effects":_progress_data["effects"]})
+	_progress_run_id = _progress.begin_run(use_headstart,_current_preferences())
 	if _progress_run_id <= 0:
 		_status_label.text = "Cannot start: progress save unavailable."
 		return false
@@ -1165,7 +1232,7 @@ func _save_finished_run() -> bool:
 	if _pending_run_save.is_empty():
 		if _progress_run_id <= 0:
 			return false
-		_pending_run_save={"score":int(_score),"distance":_distance,"coins":_coin_count,"gifts":_gift_count,"id":_progress_run_id,"settings":{"music":_progress_data["music"],"effects":_progress_data["effects"]}}
+		_pending_run_save={"score":int(_score),"distance":_distance,"coins":_coin_count,"gifts":_gift_count,"id":_progress_run_id,"settings":_current_preferences()}
 	return _retry_pending_save()
 
 func _retry_pending_save() -> bool:
@@ -1182,7 +1249,9 @@ func _retry_pending_save() -> bool:
 func _open_mystery_box() -> Dictionary:
 	if not _retry_pending_save():
 		return {}
+	var had_reveal:bool=not _progress_data["last_reveal"].is_empty()
 	var reveal: Dictionary = _progress.open_box()
+	if not had_reveal and not reveal.is_empty(): _field_audio.feedback("box_open")
 	_progress_data=_progress.data
 	_refresh_progress_status()
 	return reveal
@@ -1209,6 +1278,33 @@ func _refresh_progress_status() -> void:
 			"backup_recovered": _progress_status.text = "Recovered progress from backup."
 			_: _progress_status.text = ""
 
+func _apply_audio_preferences()->void:
+	if is_instance_valid(_audio):
+		_audio.apply_settings(presentation_audio_enabled and bool(_progress_data["music"]),_effects_enabled(),_voices_enabled(),int(_progress_data.get("music_volume",100)),int(_progress_data.get("effects_volume",100)),int(_progress_data.get("voice_volume",100)))
+
+func _apply_graphics_preferences()->void:
+	var preset:=String(_progress_data.get("graphics_quality","medium"))
+	_mobile_quality.set_preset(preset)
+	_crowd.visual_limit=4 if preset=="low" else (8 if preset=="high" else 6)
+	_crowd.update(0.0)
+	if is_instance_valid(_juice): _juice.set_quality(preset)
+	if _mobile_rendering and is_instance_valid(_sun):
+		get_viewport().scaling_3d_scale=_mobile_quality.scale
+		_sun.directional_shadow_max_distance=_mobile_quality.shadow_distance
+		if DisplayServer.get_name()!="headless": RenderingServer.directional_shadow_atlas_set_size(1024 if preset=="low" else 2048,true)
+
+func _set_preference(key:String,value:Variant)->void:
+	if not ProgressStore.valid_preference(key,value): return
+	var updated:=_progress_data.duplicate(true)
+	updated[key]=value
+	if _progress.commit(updated): _progress_data=_progress.data
+	else:
+		_progress_data=updated
+		_progress_status.text="Setting applied for this session; save unavailable."
+	_apply_audio_preferences()
+	if key=="graphics_quality": _apply_graphics_preferences()
+	if key=="subtitles": _ui_flow.set_caption("")
+
 func _set_audio_setting(key: String, enabled: bool) -> void:
 	var updated := _progress_data.duplicate(true)
 	updated[key] = enabled
@@ -1218,11 +1314,11 @@ func _set_audio_setting(key: String, enabled: bool) -> void:
 	else:
 		_progress_data = _progress.data
 	if is_instance_valid(_audio):
-		_audio.apply_settings(presentation_audio_enabled and bool(_progress_data["music"]),_effects_enabled())
+		_apply_audio_preferences()
 	if key == "music":
 		_sync_music()
 	if key == "effects":
-		_story_voice.set_audio_enabled(_effects_enabled())
+		_story_voice.set_audio_enabled(_voices_enabled())
 		_field_audio.set_enabled(_effects_enabled())
 		if not enabled:
 			_sfx.stop()
@@ -1244,6 +1340,22 @@ func _open_arcade(screen: String) -> void:
 
 func _close_arcade() -> void:
 	_go_home()
+
+func _restart_paused_run()->void:
+	if not _paused or _home_settings or not _ui_flow.can_leave(): return
+	# Bank the one active receipt before abandoning a paused opening. No
+	# new headstart or reward is granted until the prior save succeeds.
+	if _opening_active and not _running and _progress_run_id>0:
+		if not _save_finished_run():
+			_opening_active=false
+			_paused=false
+			_gap=0.0
+			_ui_flow.reset_projection()
+			_ui_flow.sync()
+			return
+	_go_home()
+	if not _pending_run_save.is_empty(): return
+	_start_story_intro()
 
 func _go_home() -> void:
 	if _caught_active:
@@ -1297,6 +1409,7 @@ func _buy_outfit(id: String) -> void:
 		push_error("Selected skin not prewarmed")
 		return
 	_refresh_progress_status()
+	_field_audio.feedback("skin_unlock")
 	_arcade_menu.refresh(_progress_data,"Unlocked and equipped!")
 
 func _select_outfit(id: String) -> void:
@@ -1519,6 +1632,7 @@ func _upgrade_magnet_from_store()->void:
 		return
 	_progress_data=_progress.data
 	_refresh_progress_status()
+	_field_audio.feedback("skin_unlock")
 	_arcade_menu.refresh(_progress_data,"Magnet upgraded to %d seconds."%(10+2*(level+1)))
 
 func _redeem_skin_from_store(id:String)->void:
@@ -1532,6 +1646,7 @@ func _redeem_skin_from_store(id:String)->void:
 		push_error("Purchased model not cached")
 		return
 	_refresh_progress_status()
+	_field_audio.feedback("skin_unlock")
 	_arcade_menu.refresh(_progress_data,"Unlocked with a skin token!")
 
 func _score_multiplier()->int:
@@ -1541,7 +1656,7 @@ func _start_headstart()->void:
 	if _running or _opening_active or _caught_active or not _ui_flow.can_leave() or int(_progress_data.get("headstarts",0))<=0:
 		return
 	_use_headstart_next_run=true
-	_replay_story()
+	_restart_story_intro()
 	_use_headstart_next_run=false
 	_ui_flow.sync()
 
@@ -1626,7 +1741,7 @@ func _update_capture(delta: float) -> void:
 	_capture_elapsed += delta
 	if not _capture_started and _capture_elapsed >= 1.0:
 		_capture_started = true
-		_start_story_intro(421337)
+		_start_story_intro(421337,"short")
 	if _capture_index >= _capture_times.size():
 		if _capture_elapsed >= 39.55 and not _capture_shutdown:
 			_capture_shutdown = true
@@ -1687,6 +1802,14 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	if auto_start and is_instance_valid(_arcade_menu):
 		_arcade_menu.hide_screen(true)
 	_opening_active = false
+	_opening_elapsed=0.0
+	_opening_full=false
+	_opening_total=OPENING_SECONDS
+	_opening_phase=StoryTimeline.Phase.HANDOFF
+	_opening_chase_started=false
+	_intro_hud_fade=0.0
+	if is_instance_valid(_ui_flow.hud): _ui_flow.hud.modulate.a=1.0
+	_sync_cinematic_overlay()
 	_caught_active = false
 	_caught_elapsed = 0.0
 	_phone_recovered = false
@@ -1734,7 +1857,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_music.stream_paused = _app_backgrounded
 	_sfx.stream_paused = false
 	_story_voice.set_audio_paused(false)
-	_story_voice.set_audio_enabled(_effects_enabled())
+	_story_voice.set_audio_enabled(_voices_enabled())
 	_night_ambience.stop()
 	_night_ambience.stream_paused = false
 	_night_ambience.volume_db = -50.0
@@ -1763,7 +1886,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 
 	for i in range(_track_segments.size()):
 		_track_segments[i].position.z = TRACK_LENGTH - float(TRACK_COUNT-1-i) * TRACK_LENGTH
-		var wires := _track_segments[i].find_child("AlignedContactWires",true,false) as Node3D
+		var wires := _track_wire_nodes[i]
 		if wires != null:
 			wires.visible = true
 	_run_seed = int(randi()) if seed_override < 0 else seed_override
@@ -1837,7 +1960,7 @@ func _on_start_pressed() -> void:
 	if not _ui_flow.can_leave() or _running or _opening_active or _caught_active or _home_settings:
 		return
 	if _gap <= 0.0:
-		_replay_story()
+		_restart_story_intro()
 		return
 	_field_audio.action("ui")
 	if _story_panel.visible:
@@ -1855,13 +1978,16 @@ func _begin_chase(seed_override: int = -1) -> void:
 	_ui_flow.sync()
 
 func _replay_story() -> void:
-	if _warming_visuals or not _ui_flow.can_leave() or _running or _opening_active or _caught_active:
+	_restart_story_intro("full")
+
+func _restart_story_intro(story_mode:String="auto") -> void:
+	if _warming_visuals or not _ui_flow.can_leave() or _running or _opening_active or _caught_active or _home_settings:
 		return
 	_reset_run(false)
 	_show_story(1)
-	_start_story_intro()
+	_start_story_intro(-1,story_mode)
 
-func _start_story_intro(seed_override: int = -1) -> void:
+func _start_story_intro(seed_override: int = -1,story_mode:String="auto") -> void:
 	if _warming_visuals or not _ui_flow.can_leave() or _running or _opening_active or _caught_active or _home_settings:
 		return
 	if is_instance_valid(_arcade_menu):
@@ -1878,8 +2004,12 @@ func _start_story_intro(seed_override: int = -1) -> void:
 		_show_story(1)
 		return
 	_opening_seed = _run_seed
-	# Earned headstart keeps the introductory route free of hazards. The
-	# complete short intro still occurs; no impact immunity is granted.
+	_opening_full=story_mode=="full" or (story_mode!="short" and not _story_seen_for_session and not bool(_progress_data.get("story_seen",false)))
+	_opening_total=StoryTimeline.TOTAL_SECONDS if _opening_full else OPENING_SECONDS
+	_opening_phase=StoryTimeline.Phase.ESTABLISHING if _opening_full else StoryTimeline.Phase.HANDOFF
+	_opening_chase_started=false
+	# Earned headstart keeps the introductory route free of hazards. Both
+	# story lengths use the same one already committed run receipt.
 	if bool(_progress_data.get("active_headstart",false)):
 		for i in range(_obstacles.size()-1,-1,-1):
 			if bool(_obstacles[i].get("tutorial",false)):
@@ -1899,12 +2029,52 @@ func _start_story_intro(seed_override: int = -1) -> void:
 	_start_button.visible = false
 	_bottom_hud.visible = true
 	_status_label.text = "CHAPTER 01 • PLATFORM 7"
-	_story_voice.play_event("case_intro")
+	if not _opening_full:
+		_story_voice.play_event("case_intro")
 	_play_animation(_player_anim, "idle", 1.0)
 	_play_animation(_pursuer_anim, "idle", 1.0)
 	_update_opening(0.0)
+	_sync_cinematic_overlay()
 	if _capture_requested:
 		print("CAPTURE_INTRO started")
+
+func _opening_music_active()->bool:
+	return _opening_active and _opening_elapsed>=(StoryTimeline.CHASE_BEGIN if _opening_full else PhoneStory.TRANSFER_SECONDS)
+
+func _sync_cinematic_overlay()->void:
+	if is_instance_valid(_cinema_overlay):
+		_cinema_overlay.project(_opening_active and not _paused and not _home_settings and not _app_backgrounded)
+
+func _skip_story_intro()->bool:
+	if not _opening_active or _paused or _home_settings or _app_backgrounded:
+		return false
+	_gesture.cancel_all()
+	_motor.cancel_pending_input()
+	_story_voice.reset() # discard any in-flight optional story caption/cue
+	# Fast forward the same receipt, actors and route. No elapsed-world
+	# update, second start, headstart spend, or skipped audio cue playback.
+	_update_opening(maxf(0.0,_opening_total-_opening_elapsed),true)
+	return _running and not _opening_active
+
+func _tick_intro_hud_fade(dt:float)->void:
+	if _intro_hud_fade<=0.0:return
+	_intro_hud_fade=maxf(0.0,_intro_hud_fade-dt)
+	if is_instance_valid(_ui_flow.hud):
+		_ui_flow.hud.modulate.a=1.0-_intro_hud_fade/INTRO_HUD_FADE_SECONDS
+
+func _mark_story_seen()->void:
+	_story_seen_for_session=true
+	if bool(_progress_data.get("story_seen",false)):return
+	# Save the preference only; active_run, wallet and the already consumed
+	# headstart are copied from the exact durable receipt, never recomputed.
+	var candidate:Dictionary=_progress.data.duplicate(true)
+	candidate["story_seen"]=true
+	if _progress.commit(candidate):
+		_progress_data=_progress.data
+	else:
+		# Continue the valid active run even if optional preference save fails.
+		# Session remembers it; next process safely allows a fresh full story.
+		_refresh_progress_status()
 
 func _opening_actor(node: Node3D, visual: Node3D, animator: AnimationPlayer, state: Dictionary) -> void:
 	var point: Vector3 = state["position"]
@@ -1912,48 +2082,108 @@ func _opening_actor(node: Node3D, visual: Node3D, animator: AnimationPlayer, sta
 	visual.rotation = Vector3(float(state["pitch"]),float(state["yaw"]),0.0)
 	_play_animation(animator,String(state["animation"]),float(state["rate"]))
 
-func _update_opening(delta: float) -> void:
-	_opening_elapsed = minf(OPENING_SECONDS,_opening_elapsed+maxf(delta,0.0))
-	if OPENING_SECONDS-_opening_elapsed<0.000001:
-		_opening_elapsed = OPENING_SECONDS
-	var sample: Dictionary = OpeningMotion.sample(_opening_elapsed,_camera_base)
-	var runner_state: Dictionary = sample["player"]
-	var detective_state: Dictionary = sample["detective"]
-	_opening_actor(_player,_player_body,_player_anim,runner_state)
+func _pose_cinematic_actor(node:Node3D,visual:Node3D,animator:AnimationPlayer,state:Dictionary)->void:
+	var point:Vector3=state["position"]
+	node.position=point+Vector3(0,PLAYER_Y,0)
+	visual.rotation=Vector3(float(state["pitch"]),float(state["yaw"]),0.0)
+	var clip:=String(state["animation"])
+	if not animator.has_animation(clip):return
+	var animation:=animator.get_animation(clip)
+	var phase:=float(state.get("pose_time",0.0))
+	var position:=clampf(phase,0.0,animation.length) if animation.loop_mode==Animation.LOOP_NONE else fposmod(phase,maxf(animation.length,0.001))
+	if animator.assigned_animation!=clip:
+		animator.play(clip,0.0)
+	animator.pause()
+	animator.seek(position,true)
+
+func _resume_cinematic_gait(animator:AnimationPlayer)->void:
+	if not is_instance_valid(animator) or animator.assigned_animation!="run":return
+	var phase:=animator.current_animation_position
+	# Resume the exact fixed-step sampled gait on the first gameplay frame.
+	animator.play("run",0.0)
+	animator.seek(phase,true)
+
+func _cinematic_crowd_attention()->void:
+	if not _opening_full:return
+	var amount:=smoothstep(14.5,16.4,_opening_elapsed)*(1.0-smoothstep(20.0,24.0,_opening_elapsed))
+	for row in _crowd.actors:
+		if String(row["clip"])!="idle":continue
+		var actor:=row["actor"] as Node3D
+		# Existing stationary commuters and vendors glance toward the fictional
+		# scene. No new rig, motion trajectory, sound or crowd spawn.
+		var toward:Vector3=-actor.global_position
+		var yaw:=atan2(toward.x,toward.z)
+		actor.rotation.y=lerp_angle(float(row["yaw"]),yaw,0.32*amount if actor.visible else 0.0)
+
+func _update_opening(delta: float,skipping:bool=false) -> void:
+	if not _opening_active:return
+	_opening_elapsed=minf(_opening_total,_opening_elapsed+maxf(delta,0.0))
+	if _opening_total-_opening_elapsed<0.000001:
+		_opening_elapsed=_opening_total
+	var game_fov:float=_juice.target_fov(START_SPEED)
+	var sample:Dictionary=_story_timeline.full_sample(_opening_elapsed,_camera_base,game_fov) if _opening_full else _story_timeline.short_sample(_opening_elapsed,_camera_base,game_fov)
+	_opening_phase=int(sample["phase"])
+	var runner_state:Dictionary=sample["player"]
+	var detective_state:Dictionary=sample["detective"]
+	var launch_elapsed:float=sample["launch_elapsed"]
 	if is_instance_valid(_inzy_expression):
-		# Brief nervous reaction, followed by a defiant glance over the shoulder.
-		var glance_phase := clampf((_opening_elapsed-0.68)/1.54,0.0,1.0)
-		_inzy_expression.set_glance(0.53*sin(PI*glance_phase))
-	_opening_actor(_pursuer,_pursuer,_pursuer_anim,detective_state)
-	# Bind short original acting poses over stationary narrative beat; the
-	# deterministic gait and independent world-scroll take over immediately.
-	if _opening_elapsed>=0.22 and _opening_elapsed<0.48:
-		_pose_actor_action(_player_anim,"phone_handoff",_opening_elapsed-0.22)
-	if _opening_elapsed>=PhoneStory.TRANSFER_SECONDS and _opening_elapsed<0.78:
-		_pose_actor_action(_pursuer_anim,"owner_react",_opening_elapsed-PhoneStory.TRANSFER_SECONDS)
+		var glance_phase:=clampf((launch_elapsed-.68)/1.54,0.0,1.0)
+		var glance:=0.53*sin(PI*glance_phase)
+		if _opening_full and _opening_elapsed<StoryTimeline.LAUNCH_START:
+			glance=0.44*sin(PI*clampf((_opening_elapsed-15.8)/5.2,0.0,1.0))
+		_inzy_expression.set_glance(glance)
+	# The short original acting beat stays for returning players. The full
+	# cinematic deliberately cuts away at its one abstract holder change;
+	# the final launch must not repeat that event or gesture.
+	if not _opening_full and launch_elapsed>=0.22 and launch_elapsed<0.48:
+		runner_state["animation"]="phone_handoff"
+		runner_state["pose_time"]=launch_elapsed-0.22
+	if not _opening_full and launch_elapsed>=PhoneStory.TRANSFER_SECONDS and launch_elapsed<0.78:
+		detective_state["animation"]="owner_react"
+		detective_state["pose_time"]=launch_elapsed-PhoneStory.TRANSFER_SECONDS
+	elif _opening_full and _opening_elapsed>=14.55 and _opening_elapsed<14.90:
+		detective_state["animation"]="owner_react"
+		detective_state["pose_time"]=_opening_elapsed-14.55
+	_pose_cinematic_actor(_player,_player_body,_player_anim,runner_state)
+	_pose_cinematic_actor(_pursuer,_pursuer,_pursuer_anim,detective_state)
 	ContactShadow.update(_player_shadow,_player.position,0.128,0.0)
 	ContactShadow.update(_pursuer_shadow,_pursuer.position,0.128,0.0)
-	_speed = float(runner_state["speed"])
-	_field_audio.sync_anim(_player_anim, false, false)
-	if _opening_elapsed >= PhoneStory.TRANSFER_SECONDS and not _opening_reaction_played:
-		_opening_reaction_played = true
+	_speed=float(runner_state["speed"])
+	if not skipping: _field_audio.sync_anim(_player_anim,false,false)
+	var transfer_time:=StoryTimeline.TRANSFER_AT if _opening_full else PhoneStory.TRANSFER_SECONDS
+	if _opening_elapsed>=transfer_time and not _opening_reaction_played:
+		_opening_reaction_played=true
 		_phone.transfer()
-		_field_audio.reaction()
+		if not skipping:
+			if _opening_full:
+				if not _story_voice.play_event("phone_owner_reacts"): _story_voice.play_event("case_intro")
+				if is_instance_valid(_audio): _audio.request_duck(0.7)
+				# No dubbed dialogue; original captions and existing nonverbal foley only.
+			_field_audio.reaction()
+	if _opening_full and _opening_elapsed>=StoryTimeline.CHASE_BEGIN and not _opening_chase_started:
+		_opening_chase_started=true
+		if not skipping: _story_voice.play_event("chase_start")
 	_update_story_phone()
-	_camera.position = sample["camera"]
-	var target: Vector3 = sample["target"]
+	_camera.position=sample["camera"]
+	_camera.fov=float(sample["fov"])
+	var target:Vector3=sample["target"]
 	_camera.look_at(target,Vector3.UP)
-	# Environment stays in world coordinates while the characters take
-	# real steps and the camera tracks their travel.
-	_crowd.update(delta)
-	_territory.update(delta)
-	_field_audio.mix_territory(_territory.active_kind,delta)
+	# Camera/actors move in stationary prewarmed geometry. Skip doesn't
+	# fast-forward environmental motion or trigger out-of-time sound cues.
+	var environment_dt:=0.0 if skipping else delta
+	_crowd.update(environment_dt)
+	_cinematic_crowd_attention()
+	_territory.update(environment_dt)
+	if not skipping: _field_audio.mix_territory(_territory.active_kind,environment_dt)
 	_update_wire_visibility()
 	_update_camera_cutaway()
-	if _opening_elapsed >= OPENING_SECONDS:
+	if _opening_elapsed>=_opening_total:
 		_finish_opening(target)
+	else:
+		_sync_cinematic_overlay()
 
 func _finish_opening(target: Vector3) -> void:
+	if not _opening_active:return
 	# Recenter the floating-origin gameplay coordinates without changing
 	# any actor-to-camera or scenery-to-camera displacement.
 	var player_world := _player.position
@@ -1973,15 +2203,24 @@ func _finish_opening(target: Vector3) -> void:
 	# The opening and first gameplay frame retain the same gait,
 	# animation phase, orientation, chase distance, and velocity.
 	_opening_active = false
+	if _opening_full: _mark_story_seen()
+	_sync_cinematic_overlay()
+	_resume_cinematic_gait(_player_anim)
+	_resume_cinematic_gait(_pursuer_anim)
 	if is_instance_valid(_inzy_expression):
 		_inzy_expression.set_glance(0.0)
 	_running = true
+	_intro_hud_fade=INTRO_HUD_FADE_SECONDS
+	if is_instance_valid(_ui_flow.hud): _ui_flow.hud.modulate.a=0.0
+	if _opening_full: _story_voice.play_event("run_start")
 	_pa_pending = true
 	_speed = OpeningMotion.ENTRY_SPEED
 	if bool(_progress_data.get("active_headstart",false)):
 		_headstart_timer=2.6
 	_pursuit.follow_x = _pursuer.position.x
 	_pursuit.follow_z = _pursuer.position.z
+	_gesture.cancel_all()
+	_motor.cancel_pending_input()
 	_top_hud.visible = true
 	_gap_hud.visible = true
 	_pause_button.visible = true
@@ -2007,6 +2246,8 @@ func _show_story(chapter: int) -> void:
 	var sample: Dictionary = OpeningMotion.sample(0.0,_camera_base)
 	_opening_actor(_player,_player_body,_player_anim,sample["player"])
 	_opening_actor(_pursuer,_pursuer,_pursuer_anim,sample["detective"])
+	_play_animation(_player_anim,"idle_character" if _player_anim.has_animation("idle_character") else "idle",1.0)
+	_play_animation(_pursuer_anim,"idle_character" if _pursuer_anim.has_animation("idle_character") else "idle",1.0)
 	ContactShadow.update(_player_shadow,_player.position,0.128,0.0)
 	ContactShadow.update(_pursuer_shadow,_pursuer.position,0.128,0.0)
 	_camera.position = sample["camera"]
@@ -2032,6 +2273,8 @@ func _chapter_entry(chapter: int) -> Dictionary:
 func _show_voice_caption(text: String, _duration: float) -> void:
 	if is_instance_valid(_voice_caption):
 		_voice_caption.text = text
+	if is_instance_valid(_story_voice):
+		_ui_flow.set_caption(_story_voice.caption_text(String(_progress_data.get("subtitles","off")),text))
 
 func _announce(text: String, duration: float) -> void:
 	_status_label.text = text
@@ -2052,11 +2295,16 @@ func _update_story_phone() -> void:
 	if is_instance_valid(_phone):
 		_phone.update_pose(_player_body,_pursuer,_runner_skeleton,_owner_rig)
 
+func _haptic_feedback(milliseconds:int)->void:
+	if OS.has_feature("android") and bool(_progress_data.get("haptics",true)):
+		Input.vibrate_handheld(milliseconds)
+
 func _begin_caught() -> void:
 	if not _running or _caught_active:
 		return
 	_running=false
 	_caught_active=true
+	_haptic_feedback(70)
 	_caught_elapsed=0.0
 	_caught_owner_start=_pursuer.position
 	_caught_runner_start=_player.position
@@ -2137,6 +2385,7 @@ func _end_run() -> void:
 	_story_voice.play_event("caught")
 	_field_audio.set_active(false)
 	_field_audio.set_menu_ambience(true)
+	if _run_new_best and saved: _field_audio.feedback("new_record")
 	if is_instance_valid(_audio): _audio.reset_sources()
 	_night_ambience.stop()
 	_stop_train_horns()
@@ -2403,6 +2652,8 @@ func _coach_sample(row:Dictionary,old_distance:float,dt:float,previous_x:float)-
 	var lane_x:=float(LANES[int(row["lane"])])
 	var low:float=-ArcadeCoach.HALF-(ArcadeCoach.RAMP_RUN if ramp else 0.0)
 	var high:float=ArcadeCoach.HALF+(ArcadeCoach.COUPLER_GAP if bool(row.get("link_next",false)) else 0.0)
+	if maxf(old_offset,offset)<low or minf(old_offset,offset)>high:
+		return {}
 	var z_window:=_support_interval(old_offset,offset,low,high)
 	var x_window:=_support_interval(previous_x,_motor.x,lane_x-ArcadeCoach.SUPPORT_HALF_WIDTH,lane_x+ArcadeCoach.SUPPORT_HALF_WIDTH)
 	var enter:=maxf(z_window.x,x_window.x)
@@ -2434,6 +2685,8 @@ func _update_roof_support(dt:float=RunnerMotor.STEP,previous_x:float=0.0,jump_re
 		var center:=float(row["center"])
 		var old_offset:=old_distance-center
 		var offset:=_distance-center
+		if maxf(old_offset,offset)<-RoofCourse.COURSE_HALF or minf(old_offset,offset)>RoofCourse.COURSE_HALF:
+			continue
 		var lane_x:=float(LANES[int(row["lane"])])
 		var id:=int(row["support_id"])
 		var z_interval:=_support_interval(old_offset,offset,-RoofCourse.COURSE_HALF,RoofCourse.COURSE_HALF)
@@ -2513,7 +2766,8 @@ func _update_camera_cutaway() -> void:
 		Cutaway.update(_overhead_occluders,_camera.global_position,_player.global_position)
 
 func _update_wire_visibility() -> void:
-	for segment in _track_segments:
+	for i in range(_track_segments.size()):
+		var segment:=_track_segments[i]
 		var in_arcade:=false
 		for row in _roof_courses:
 			var mode:=String(row.get("mode","bridge"))
@@ -2524,7 +2778,7 @@ func _update_wire_visibility() -> void:
 			if absf(segment.position.z-center_z)<=TRACK_LENGTH*0.5+extent:
 				in_arcade=true
 				break
-		var wires:=segment.find_child("AlignedContactWires",true,false) as Node3D
+		var wires:=_track_wire_nodes[i]
 		if wires!=null:
 			var near_view:=absf(segment.position.z-_camera.position.z)<TRACK_LENGTH*0.5+3.0
 			wires.visible=not in_arcade and not near_view
@@ -2660,6 +2914,10 @@ func _spawn_wave(wave:Dictionary)->void:
 			_capture_waves.append({"action":"roof_jump","lane":int(path["to_lane"]),"at":float(path["launch"])})
 			_capture_waves.append({"action":"switch","lane":1,"at":float(path["exit_after"])})
 			_capture_waves.append({"action":"switch","lane":int(path["exit_lane"]),"at":float(path["exit_after"])+4.0})
+		elif int(wave["index"])==1 and wave.has("bridge_demo"):
+			var demo:Dictionary=wave["bridge_demo"]
+			_capture_waves.append({"action":"switch","lane":int(demo["lane"]),"at":float(demo["enter"])})
+			_capture_waves.append({"action":"switch","lane":int(demo["exit_lane"]),"at":float(demo["exit"])})
 		else:
 			for command in wave["witness"]:
 				_capture_waves.append(command)
@@ -2726,6 +2984,7 @@ func _create_obstacle(kind: String, coach_path: String, roof: bool) -> Node3D:
 		RailFinish.apply(coach.get_node("NormalizedImport"))
 		for item in coach.find_children("*","GeometryInstance3D",true,false):
 			(item as GeometryInstance3D).layers=2
+		TrainGrounding.attach(node,coach.get_node("NormalizedImport"),kind)
 		_prepare_train_audio(node)
 		return node
 
@@ -2758,6 +3017,7 @@ func _create_obstacle(kind: String, coach_path: String, roof: bool) -> Node3D:
 		if HazardProfiles.is_train(kind):
 			visual.position.y = visual_y
 			visual.rotation_degrees.y = 180.0
+			if kind=="metro": TrainGrounding.align_metro(visual)
 	elif HazardProfiles.is_train(kind):
 		push_error("Required measured train asset missing: " + glb_path)
 		node.free()
@@ -2790,6 +3050,7 @@ func _create_obstacle(kind: String, coach_path: String, roof: bool) -> Node3D:
 		RailFinish.apply(visual)
 		for item in visual.find_children("*","GeometryInstance3D",true,false):
 			(item as GeometryInstance3D).layers=2
+		TrainGrounding.attach(node,visual,kind)
 		_prepare_train_audio(node)
 	return node
 
@@ -3016,6 +3277,17 @@ func _check_collisions() -> void:
 		var kind := String(entry["kind"])
 		var time := INF
 		var previous_z:=float(entry.get("previous_z",node.position.z-_tick_displacement*float(entry.get("approach_ratio",1.0))))
+		# Longitudinal broadphase: retain both real sweep endpoints and
+		# every support/ramp/bridge extent before invoking shape tests.
+		var extent:=float(entry["half_length"])+0.31
+		if kind=="ramp_coach":
+			extent+=ArcadeCoach.RAMP_RUN
+		if maxf(previous_z,node.position.z)<-extent:
+			continue
+		if minf(previous_z,node.position.z)>extent:
+			if node.position.z>float(entry["half_length"])+0.29:
+				events.append({"t":1.0,"rank":3,"id":entry["id"],"entry":entry})
+			continue
 		var p0:=_previous_feet-Vector3(node.position.x,0,previous_z)
 		var p1:=_relative_feet(node,false)
 		if kind=="ramp_coach" and p1.z>=ArcadeCoach.HALF and p1.z<=ArcadeCoach.HALF+ArcadeCoach.RAMP_RUN:
@@ -3048,6 +3320,8 @@ func _check_collisions() -> void:
 		# The coin itself moves during magnetic attraction, so both actual
 		# endpoints include its vertical and lateral displacement.
 		var previous: Vector3 = entry.get("previous_position",node.position-Vector3(0,0,_tick_displacement))
+		if maxf(previous.z,node.position.z)<-0.62 or minf(previous.z,node.position.z)>0.62:
+			continue
 		var p0 := _previous_feet - (previous-Vector3.UP*0.95)
 		var p1 := Vector3(_motor.x,_motor.y+_roof_floor,0.0) - (node.position-Vector3.UP*0.95)
 		var time := Contacts.interval(p0,p1,Vector3(-0.65,-0.9,-0.62),Vector3(.65,1.28,.62))
@@ -3055,15 +3329,18 @@ func _check_collisions() -> void:
 			events.append({"t":time,"rank":1,"id":entry["id"],"entry":entry})
 	for entry in _powerups:
 		var node := entry["node"] as Node3D
+		if maxf(node.position.z-_tick_displacement,node.position.z)<-0.76 or minf(node.position.z-_tick_displacement,node.position.z)>0.76:
+			continue
 		var time := Contacts.interval(_relative_feet(node,true),_relative_feet(node,false),Vector3(-.78,-.8,-.76),Vector3(.78,1.55,.76))
 		if time < INF:
 			events.append({"t":time, "rank":2, "id":entry["id"], "entry":entry})
-	events.sort_custom(func(a:Dictionary,b:Dictionary):
-		if not is_equal_approx(float(a["t"]),float(b["t"])):
-			return float(a["t"]) < float(b["t"])
-		if int(a["rank"]) != int(b["rank"]):
-			return int(a["rank"]) < int(b["rank"])
-		return int(a["id"]) < int(b["id"]))
+	if events.size()>1:
+		events.sort_custom(func(a:Dictionary,b:Dictionary):
+			if not is_equal_approx(float(a["t"]),float(b["t"])):
+				return float(a["t"]) < float(b["t"])
+			if int(a["rank"]) != int(b["rank"]):
+				return int(a["rank"]) < int(b["rank"])
+			return int(a["id"]) < int(b["id"]))
 	for event in events:
 		if not _running:
 			break
@@ -3092,6 +3369,9 @@ func _check_collisions() -> void:
 						elif String(e["kind"])=="high":
 							_capture_high_cleared = true
 					_score += 25.0
+					var cleared:Node3D=e["node"]
+					if String(e["kind"]) in ["low","high"] and absf(_motor.x-cleared.position.x)<0.50:
+						if _field_audio.feedback("near_miss"): _story_voice.play_event("near_miss")
 
 func _collect_coin(index: int) -> void:
 	var entry: Dictionary = _coins[index]
@@ -3138,7 +3418,9 @@ func _apply_powerup(kind: String) -> void:
 		_:
 			return
 	_score += 10.0 * float(_score_multiplier())
-	_field_audio.action("reward")
+	_field_audio.feedback("magnet_activate" if kind=="magnet" else "powerup_activate")
+	_story_voice.play_event("powerup")
+	_haptic_feedback(25)
 
 func _sync_magnet_visual() -> void:
 	if not is_instance_valid(_magnet_visual):
@@ -3218,6 +3500,9 @@ func _update_hud() -> void:
 	_power_label.get_parent().visible = not parts.is_empty()
 	_ui_flow.sync()
 
+func _voices_enabled()->bool:
+	return presentation_audio_enabled and bool(_progress_data.get("voices",_progress_data.get("effects",true))) and int(_progress_data.get("voice_volume",100))>0
+
 func _effects_enabled() -> bool:
 	return presentation_audio_enabled and bool(_progress_data["effects"])
 
@@ -3274,7 +3559,20 @@ func _sync_music() -> void:
 		return
 	_audio.set_lifecycle(_paused,_app_backgrounded)
 
+func _release_art_caches()->void:
+	SkinCatalog.clear_cache()
+	CharacterFinish.clear_cache()
+	RailFinish.clear_cache()
+	Surfaces.clear_cache()
+	AlignedTrack.clear_cache()
+	SignalArt.clear_cache()
+	TrainGrounding.clear_cache()
+	StationDetail.clear_cache()
+	RupeeCoin.clear_cache()
+	preload("res://scripts/world/trim_atlas.gd").clear_cache()
+
 func _exit_tree() -> void:
+	_release_art_caches()
 	if is_instance_valid(_audio): _audio.shutdown()
 	if is_instance_valid(_music):
 		_music.stop()

@@ -14,17 +14,26 @@ func _rig(actor:Node3D)->Skeleton3D:
 	var matches:=actor.find_children("*","Skeleton3D",true,false)
 	return matches[0] as Skeleton3D if not matches.is_empty() else null
 func _run()->void:
-	require(Catalog.ids("runner").size()==7 and Catalog.ids("owner").size()==4 and Catalog.ids("all").size()==8,"launch roster sizes")
+	require(Catalog.ids("runner").size()==9 and Catalog.ids("owner").size()==6 and Catalog.ids("all").size()==10,"launch roster sizes")
 	for id in Catalog.LEGACY_IDS:
 		require(Catalog.eligible(id,"runner") and not Catalog.eligible(id,"owner"),"legacy outfit role preserved "+id)
 	require(not Catalog.eligible("rohan","runner") and Catalog.eligible("rohan","owner"),"rohan owner-only")
 	require(Catalog.valid_pair("classic","rohan") and not Catalog.valid_pair("meera","meera") and not Catalog.valid_pair("rohan","meera"),"independent actor role validity")
+	var playable_identities:Dictionary={}
+	for id in Catalog.ids("runner"):
+		playable_identities[Catalog.skin(id).character_id]=true
+	require(playable_identities.size()==6,"six actual playable identities separate from costume IDs")
+	for id in ["kabir","kavya"]:
+		require(Catalog.eligible(id,"runner") and Catalog.eligible(id,"owner") and not Catalog.valid_pair(id,id),"new role identity cannot pair with self")
 	var world:=Node3D.new()
 	root.add_child(world)
 	var bind_profiles:Dictionary={}
-	for id in ["aarav","meera","anaya","rohan"]:
+	for id in ["aarav","meera","anaya","kabir","kavya","rohan"]:
 		var meta:=Catalog.skin(id)
-		require(meta.is_unlocked and meta.unlock_cost==0 and meta.token_cost==0,"new free roster base "+id)
+		if id in ["kabir","kavya"]:
+			require(not meta.is_unlocked and meta.unlock_cost==(800 if id=="kabir" else 1200) and meta.token_cost==1,"earned unlock cost "+id)
+		else:
+			require(meta.is_unlocked and meta.unlock_cost==0 and meta.token_cost==0,"existing free roster base "+id)
 		var actor:=Catalog.model(id).instantiate() as Node3D
 		world.add_child(actor)
 		Finish.apply_outfit(actor,id)
@@ -40,8 +49,9 @@ func _run()->void:
 		# Test installation creates new authored tracks without editing base clips.
 		var old_idle:=anim.get_animation(&"idle")
 		var count:=old_idle.get_track_count()
-		require(StoryMotion.install(anim,rig),"story animation install "+id)
+		require(StoryMotion.install(anim,rig,meta.character_id),"story animation install "+id)
 		require(anim.get_animation(&"idle")==old_idle and old_idle.get_track_count()==count,"old motion unchanged")
+		require(anim.has_animation(&"sprint") and anim.has_animation(&"reaction") and anim.get_animation(&"idle_character").loop_mode==Animation.LOOP_LINEAR,"complete presentation and named sprint/reaction "+id)
 		for clip in StoryMotion.CLIPS:
 			require(anim.has_animation(clip),"authored local reaction/recovery "+id+" "+String(clip))
 			anim.play(clip)
@@ -75,6 +85,7 @@ func _run()->void:
 		require(tris>7000 and tris<8000 if id!="rohan" else tris>10000 and tris<12000,"measured triangle tier "+id)
 		print("STORY_ACTOR ",id," triangles=",tris," bones=",rig.get_bone_count())
 	require(not bind_profiles["meera"].is_equal_approx(bind_profiles["anaya"]) and not bind_profiles["meera"].is_equal_approx(bind_profiles["aarav"]),"distinct actual body rig rest profiles")
+	require(not bind_profiles["kabir"].is_equal_approx(bind_profiles["aarav"]) and not bind_profiles["kavya"].is_equal_approx(bind_profiles["meera"]) and not bind_profiles["kavya"].is_equal_approx(bind_profiles["anaya"]),"new genuine body proportions")
 	var runners:=Node3D.new()
 	var owners:=Node3D.new()
 	world.add_child(runners)
@@ -82,7 +93,7 @@ func _run()->void:
 	var rm:=Skins.new()
 	var om:=Skins.new()
 	require(rm.prewarm(runners,1.0,"runner") and om.prewarm(owners,1.0,"owner"),"independent role caches prewarmed")
-	require(runners.get_child_count()==7 and owners.get_child_count()==4,"finite independent actor pools")
+	require(runners.get_child_count()==9 and owners.get_child_count()==6,"finite independent actor pools")
 	var runner:=rm.activate("meera")
 	var owner:=om.activate("aarav")
 	require(runner!=null and owner!=null and runner!=owner and runner.visible and owner.visible,"independent selected actors")
@@ -90,7 +101,7 @@ func _run()->void:
 		require(Skins.animator(runner).get_animation_library(&"")!=Skins.animator(owner).get_animation_library(&""),"different bind profiles use independent motion libraries")
 		require(Skins.animator(runner).has_animation(&"phone_handoff") and Skins.animator(owner).has_animation(&"owner_recover"),"actual story clips in warmed actors")
 	require(rm.activate("rohan")==null and om.activate("classic")==null,"reject wrong role")
-	require(om.activate("anaya")!=null and runners.get_child_count()==7 and owners.get_child_count()==4,"owner swaps without allocation")
+	require(om.activate("anaya")!=null and runners.get_child_count()==9 and owners.get_child_count()==6,"owner swaps without allocation")
 	rm.set_running(true)
 	om.set_running(true)
 	require(rm.activate("classic")==null and om.activate("rohan")==null,"no swap during run")

@@ -63,7 +63,16 @@ func _ready() -> void:
 	_magnet_panel.add_child(magnet_col)
 	_magnet_label = Style.label("MAGNET  10s", 14,Style.PAPER)
 	_magnet_label.name = "MagnetLabel"
-	magnet_col.add_child(_magnet_label)
+	var magnet_row:=HBoxContainer.new()
+	magnet_col.add_child(magnet_row)
+	var magnet_icon:=TextureRect.new()
+	magnet_icon.texture=preload("res://assets/ui/arcade/magnet.png")
+	magnet_icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	magnet_icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	magnet_icon.custom_minimum_size=Style.v(25,25)
+	magnet_icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	magnet_row.add_child(magnet_icon)
+	magnet_row.add_child(_magnet_label)
 	_magnet_bar = ProgressBar.new()
 	_magnet_bar.name = "Timer"
 	_magnet_bar.custom_minimum_size = Style.v(100, 8)
@@ -71,8 +80,8 @@ func _ready() -> void:
 	_magnet_bar.max_value = 10.0
 	_magnet_bar.step = 0.0
 	_magnet_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_magnet_bar.add_theme_stylebox_override("background", Style.box(Style.NAVY_LIGHT, 4, 0))
-	_magnet_bar.add_theme_stylebox_override("fill", Style.box(Style.SKY, 4, 0))
+	_magnet_bar.add_theme_stylebox_override("background", Style.arcade_box("stat-frame",0))
+	_magnet_bar.add_theme_stylebox_override("fill", Style.arcade_box("stat-fill",0))
 	magnet_col.add_child(_magnet_bar)
 	_magnet_panel.hide()
 	_bonus_panel = Style.panel("OtherPowers",Style.INK,13,7)
@@ -102,26 +111,26 @@ func _ready() -> void:
 	score_col.add_theme_constant_override("separation", 0)
 	score_row.add_child(score_col)
 	score_col.add_child(Style.label("SCORE", 11, Style.GOLD))
-	_score_label = Style.label("0", 24,Style.PAPER)
+	_score_label = Style.display_label("0", 24,Style.WHITE)
 	_score_label.name = "ScoreValue"
 	score_col.add_child(_score_label)
 	var badge := Style.panel("MultiplierBadge", Style.SKY, 12, 7)
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	score_row.add_child(badge)
-	_mult_label = Style.label("×1", 18)
+	_mult_label = Style.display_label("×1", 18)
 	_mult_label.name = "MultiplierValue"
 	badge.add_child(_mult_label)
 
 	var coin_panel := Style.panel("CoinPill", Style.GOLD, 18, 9)
 	coin_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 	right.add_child(coin_panel)
-	_coins_label = Style.label("₹ 0", 20, Style.INK, HORIZONTAL_ALIGNMENT_RIGHT)
+	_coins_label = Style.display_label("₹ 0", 20, Style.INK, HORIZONTAL_ALIGNMENT_RIGHT)
 	_coins_label.name = "CoinValue"
 	coin_panel.add_child(_coins_label)
 	var distance_panel := Style.panel("DistancePill",Style.INK,14,7)
 	distance_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	distance_panel.size_flags_vertical = Control.SIZE_SHRINK_END
-	_distance_label = Style.label("0 m",15,Style.PAPER)
+	_distance_label = Style.display_label("0 m",16,Style.WHITE)
 	_distance_label.name = "DistanceValue"
 	distance_panel.add_child(_distance_label)
 	_safe.add_child(distance_panel)
@@ -135,13 +144,15 @@ func _layout_safe_area() -> void:
 func update_run(score: int, mult: int, coins: int) -> void:
 	if _cached_score != score:
 		_cached_score = score
-		_score_label.text = str(maxi(0, score))
+		_score_label.text = str(maxi(0,score))
+		_score_label.add_theme_font_size_override("font_size",Style.u(21 if _score_label.text.length()>7 else 24))
 	if _cached_multiplier != mult:
 		_cached_multiplier = mult
 		_mult_label.text = "×%d" % maxi(1, mult)
 	if _cached_coins != coins:
 		_cached_coins = coins
-		_coins_label.text = "₹ %d" % maxi(0, coins)
+		_coins_label.text = "₹ %d" % maxi(0,coins)
+		_coins_label.add_theme_font_size_override("font_size",Style.u(18 if _coins_label.text.length()>9 else 20))
 
 func update_magnet(remaining: float, duration: float) -> void:
 	var active := remaining > 0.0 and duration > 0.0

@@ -1,0 +1,139 @@
+{
+  "pack": "Gumdrop UI",
+  "license": "CC0-1.0",
+  "creator": "GDevelop",
+  "source": "https://gdevelop.io/asset-store/free/gumdrop-ui-gumdrop-ui",
+  "originals": [
+    {
+      "file": "Gumdrop Grape Button_Idle.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Character selectors/Gumdrop UI/295e52b0db953af41617778d628786dcddfe70c88798f29aa57772d444180b8d_Gumdrop Grape Button_Idle.png",
+      "sha256": "17d25dc9a6bf860a03c224fb1113eae2fbf8b2b58ef4ac4c56b552f3e4d194b7"
+    },
+    {
+      "file": "Gumdrop Lime Button_Idle.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Pause dialogs/Gumdrop UI/bbb7e788153c2f8c323c8ad03b1bb47f6d450484d8fe02dad6d1c5a2790152e9_Gumdrop Lime Button_Idle.png",
+      "sha256": "4d17072bcfa0b20b443ac8a85c7a8ee5e0d3bbac48168ac3c29150e298635152"
+    },
+    {
+      "file": "Gumdrop Grape Button_Pressed.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Character selectors/Gumdrop UI/17d01082f18ed5310e69c3f27d16a1192a852c084bcbc6cf64863d2b9aaf271e_Gumdrop Grape Button_Pressed.png",
+      "sha256": "93b2f7a9478eabe9b6c03d8134139bd94261169293a672ecd329cbd9f84ff815"
+    },
+    {
+      "file": "Gumdrop Lime Button_Pressed.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Pause dialogs/Gumdrop UI/a12b68d6982bcc97ea8015d0759231201af268e60a70f5b8548a87691a41f3e4_Gumdrop Lime Button_Pressed.png",
+      "sha256": "c37c720ef8ceaefb404dcc6d07d1578213435957868f13aa6081aa08f93694f7"
+    },
+    {
+      "file": "Gumdrop Small Panel.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Upgrade pickers/Gumdrop UI/a9250bb942c5c05ed268758eaf5a7a837430cb4596b7eac70447827be0ad81e7_Gumdrop Small Panel.png",
+      "sha256": "606f681715d07bb7cab9ef8abc85f8ed314d2ff4b42231def4c89d66926b1c02"
+    },
+    {
+      "file": "Gumdrop Header Panel.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Pause dialogs/Gumdrop UI/ed7fbd0e012204474e994ec8cb0096f24fbe7c28fed650cecdc3a3aa2df323c5_Gumdrop Header Panel.png",
+      "sha256": "d9924899ea68d0dfbb9976e1c6597eacf4df763cea4157934ee5b172d2a7d1fa"
+    },
+    {
+      "file": "Gumdrop Coin Icon.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Objectives/Gumdrop UI/a8094e7e7f7f02aa4c8f23fe02f57e97f719ae455e752bcb2590e5b54cd037eb_Gumdrop Coin Icon.png",
+      "sha256": "2a751d8540a8ad300044f2774b63f8aeffdd0a1200831530dca0e9f59ce1be34"
+    },
+    {
+      "file": "Gumdrop Shop Icon Magnet.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Objectives/Gumdrop UI/f35c3451f356dee0bce48c9dc1ff555cf65d39ec25d07d887f244117c60b3b13_Gumdrop Shop Icon Magnet.png",
+      "sha256": "6feebfcbaa3845b38a46922837f596c3549a4d5a4a735ab9b357bb391c7359a6"
+    },
+    {
+      "file": "Gumdrop Shop Icon Chest.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Objectives/Gumdrop UI/7ecd198f9b5750770c5546894fd42e3153a5c9b45c19e0a9ff9a1561d2e0f21a_Gumdrop Shop Icon Chest.png",
+      "sha256": "88ba23c7db9851b370f3531e481373e7ee14408cea7cd25bd4f3c103d9572bb9"
+    },
+    {
+      "file": "Gumdrop Shop Icon Shirt.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Objectives/Gumdrop UI/0add7293b1e5e076d75a49772a44d6539014a484bc2121c5e9687f61d19d3ecf_Gumdrop Shop Icon Shirt.png",
+      "sha256": "ec6efb55890d1e7c0a4cd016de2eb49f1f819d9e50f23341ccd45cea16a98a22"
+    },
+    {
+      "file": "Gumdrop Shop Icon Star.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Objectives/Gumdrop UI/591ffa9aef7010cb773c1a60b7964921f4a028e494da38c804c5a0b6ecbe1fb3_Gumdrop Shop Icon Star.png",
+      "sha256": "6a40c4ba3fc416ae1d03ed70cf44ebe7dfebdfa3d7c5d0392492571173542224"
+    },
+    {
+      "file": "Gumdrop Shop Icon Map.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Objectives/Gumdrop UI/bc225fcef4df522b7740dc902a201d8dcb4efcb751a5bfac6d34b3c2bf435aec_Gumdrop Shop Icon Map.png",
+      "sha256": "4c87ea3ef917234ee73115149d2354dc37cc6b3dadf7810daca5fff6aaa32acf"
+    },
+    {
+      "file": "Gumdrop Shop Icon Coins.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Objectives/Gumdrop UI/21adef21124b89cfd777ffc6da4fbfe26da6d00f2236c6e8893a14e36cdd84db_Gumdrop Shop Icon Coins.png",
+      "sha256": "0c4446681613fe094c657234658d4a82e83b3448d7c47a41ff34a81c0379f305"
+    },
+    {
+      "file": "Gumdrop Stat Frame.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Objectives/Gumdrop UI/f1fc5f84498ca9a1af4504f6fc021ebc7727672edfbf1df599ed0ba16f83dc80_Gumdrop Stat Frame.png",
+      "sha256": "3fd69ea5cdbaf9b29521e47e19e72ff49964792c01f6862240b8b1aebe465b38"
+    },
+    {
+      "file": "Gumdrop Stat Fill.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Objectives/Gumdrop UI/445d284667e10ec174161e12f2f074ca86320a6c7ec0514878c9b7bb9c55c8f5_Gumdrop Stat Fill.png",
+      "sha256": "95c445ae2febb35e53b9125c684e9d73429a0628e66952b376667083f4ab7516"
+    },
+    {
+      "file": "Gumdrop Settings Slider Track.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Settings dialogs/Gumdrop UI/64974a4c3d64e4bfca27460f4823c30bc87807be6789d8f2245f3042140c3bdf_Gumdrop Settings Slider Track.png",
+      "sha256": "03c835dd37c713962fef6a331f244a1d5697100c91967825835c9db6c865d931"
+    },
+    {
+      "file": "Gumdrop Settings Slider Fill.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Settings dialogs/Gumdrop UI/ba7e6ad95aa1643eb8b0340887274009b372667f6657e5fdd11fa8e8e37d54fc_Gumdrop Settings Slider Fill.png",
+      "sha256": "5e1e749cc5fafadba2e086340ec21f77604d0c1ab170c282f33b6cfa9ca145db"
+    },
+    {
+      "file": "Gumdrop Settings Slider Thumb.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Settings dialogs/Gumdrop UI/0c09d76aee8d920bec226bd09a2e91a36ce0e4daf809d1491768c091ace84f4e_Gumdrop Settings Slider Thumb.png",
+      "sha256": "d5dd8bd71ba4df61e47d395e6d251d9ce0c6f9f5b3cd0c78ef65240e6111a528"
+    },
+    {
+      "file": "Gumdrop Toggle_0.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Settings dialogs/Gumdrop UI/5b3f8c6100d3ea8bc18b995c219c0c6de4f109d4cb5a91285f849684ce71a44f_Gumdrop Toggle_0.png",
+      "sha256": "5afaabd17437f499781087cc815e5274a414eaf03f6ef946afecda9443b786d6"
+    },
+    {
+      "file": "Gumdrop Toggle_4.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Settings dialogs/Gumdrop UI/5591de77faa3fde1d6420b801eb803304382fdfa55eb71d27e92ad948025854d_Gumdrop Toggle_4.png",
+      "sha256": "3b1d868c1d98b3dd4ae98d535de9be71f8dafcfec35252a34aa466c4b524be1d"
+    },
+    {
+      "file": "Gumdrop Sky Button_Idle.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Menu buttons/Gumdrop UI/e697b2170ce888c3cb96342cda834c53bae7d9fdd908df7e06196a6d6e16196e_Gumdrop Sky Button_Idle.png",
+      "sha256": "00aec388a4dcc0b47456ad2bac8165dae9a32ed3067a99f9502e30b05e0fb393"
+    },
+    {
+      "file": "Gumdrop Sky Button_Pressed.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Menu buttons/Gumdrop UI/022f2993a86de9f4670d6e08124cfa349647e8988c06b8f0ccbbc8267f8c4922_Gumdrop Sky Button_Pressed.png",
+      "sha256": "d80c8488562ba6537cc9b14c1de54500e19fec1d207e4582fe754ec3275d0c83"
+    },
+    {
+      "file": "Gumdrop Berry Button_Idle.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Menu buttons/Gumdrop UI/1222ccb478f8bead865a66d25e1b86b8b1705257bf90ce80253e9de32da639e5_Gumdrop Berry Button_Idle.png",
+      "sha256": "23878a703464a0a013621fe11fa44658429597dbddbd93991f7b30cd1d258ea9"
+    },
+    {
+      "file": "Gumdrop Berry Button_Pressed.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Menu buttons/Gumdrop UI/e084b2466ff8d2d8dcf88e2b9c8d25cf2f887d9f3c9e9d6e169f983692b1d9d0_Gumdrop Berry Button_Pressed.png",
+      "sha256": "2b359abbb25d97e7495bf7cc1524daa875cc744d4ee8388570f09c90dc9cd11e"
+    },
+    {
+      "file": "Gumdrop Medal.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/Game over dialogs/Gumdrop UI/e317c4c6e6249ba431579be3d3e49bbc8ff38b944268e3dec46aba2047303c72_Gumdrop Medal.png",
+      "sha256": "9de7541d56c24dc84aaf27f3c9e713a427d8f36006abf00fec00389c7ee486cc"
+    },
+    {
+      "file": "Gumdrop Score Icon.png",
+      "url": "https://asset-resources.gdevelop.io/public-resources/HUD bars/Gumdrop UI/aae4f064d65fe63ae8cc5ac9786b8c70cd462fd43c7fb02dbad736499794be7b_Gumdrop Score Icon.png",
+      "sha256": "af957393e858f2358ba8dffdc368a438cd4e361e80ef862b1231018f14e414ff"
+    }
+  ],
+  "adaptation": "Resample, recolor only saturated face pixels, crop original blank header, trim as 9-slices; no screenshot UI rasterization or copied commercial game art."
+}

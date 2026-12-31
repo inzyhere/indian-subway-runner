@@ -4,6 +4,7 @@ extends RefCounted
 var game: Node
 var hud: Control
 var shell: Control
+var captions: Label
 var _mode := ""
 var _last_coin := -1
 var _last_home := ""
@@ -19,9 +20,28 @@ func configure(owner: Node, canvas: CanvasLayer, legacy: Control, pages: Control
 	shell = (load("res://scenes/ui/arcade_shell.tscn") as PackedScene).instantiate() as Control
 	canvas.add_child(hud)
 	canvas.add_child(shell)
+	captions=Label.new()
+	captions.name="OptionalCaptions"
+	captions.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(captions)
+	captions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	captions.offset_left=24
+	captions.offset_right=-24
+	captions.offset_top=-136
+	captions.offset_bottom=-70
+	captions.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	captions.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	captions.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	captions.add_theme_font_override("font",preload("res://scripts/world/station_art.gd").HINDI_FONT)
+	captions.add_theme_color_override("font_color",Color.WHITE)
+	captions.add_theme_color_override("font_outline_color",Color.BLACK)
+	captions.add_theme_constant_override("outline_size",6)
+	captions.add_theme_font_size_override("font_size",24)
+	captions.hide()
 	hud.pause_requested.connect(func(): game._set_paused(true))
 	shell.start_requested.connect(func(): game._on_start_pressed())
-	shell.play_again_requested.connect(func(): game._replay_story())
+	shell.play_again_requested.connect(func(): game._restart_story_intro())
+	shell.replay_story_requested.connect(func(): game._replay_story())
 	shell.headstart_requested.connect(func(): game._start_headstart())
 	shell.characters_requested.connect(func(): game._open_arcade("characters"))
 	shell.shop_requested.connect(func(): game._open_arcade("store"))
@@ -29,9 +49,11 @@ func configure(owner: Node, canvas: CanvasLayer, legacy: Control, pages: Control
 	shell.records_requested.connect(func(): game._open_arcade("records"))
 	shell.settings_requested.connect(func(): game._open_home_settings())
 	shell.resume_requested.connect(func(): game._close_menu())
+	shell.restart_requested.connect(func(): game._restart_paused_run())
 	shell.home_requested.connect(func():
 		if shell.can_leave(): game._go_home())
 	shell.audio_setting_changed.connect(func(key:String,enabled:bool): game._set_audio_setting(key,enabled))
+	shell.preference_changed.connect(func(key:String,value:Variant): game._set_preference(key,value))
 	shell.gifts_requested.connect(_show_saved_gifts)
 	shell.open_box_requested.connect(_open_reward)
 	shell.reward_acknowledged.connect(_ack_reward)
@@ -65,9 +87,15 @@ func reset_projection() -> void:
 	_last_coin=-1
 	_last_home=""
 
+func set_caption(text:String)->void:
+	if is_instance_valid(captions):
+		captions.text=text
+		captions.visible=not text.is_empty() and _mode in ["run","opening","caught"]
+
 func sync() -> void:
 	if shell==null or hud==null:
 		return
+	game._sync_cinematic_overlay()
 	var next: String
 	if game._home_settings:
 		next="settings"
@@ -87,6 +115,8 @@ func sync() -> void:
 		next="gifts"
 	else:
 		next="home"
+	if is_instance_valid(captions):
+		captions.visible=not captions.text.is_empty() and next in ["run","opening","caught"]
 	if next==_mode:
 		if next=="run":
 			_run_projection()
@@ -105,6 +135,7 @@ func sync() -> void:
 		"pause":
 			shell.show_pause(bool(game._progress_data["music"]),bool(game._progress_data["effects"]),"")
 		"settings":
+			shell.refresh_preferences(game._progress_data)
 			shell.show_settings(bool(game._progress_data["music"]),bool(game._progress_data["effects"]),"",game._paused)
 		"results":
 			_show_results()

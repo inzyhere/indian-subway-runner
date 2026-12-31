@@ -7,6 +7,7 @@ const HINDI_FONT=preload("res://assets/fonts/NotoSansDevanagari-Bold.ttf")
 const PROP_ROOT="res://assets/models/mobile_props/"
 const SCOOTER=preload("res://assets/models/mobile_props/scooter.glb")
 const TEA=preload("res://assets/models/mint/indian-tea-stall-mobile.glb")
+const PLATFORM_Y:=.52
 const LENGTH:=20.0
 const HALF_WIDTH:=8.0
 const ACTIVE:=6
@@ -20,9 +21,12 @@ var recycled:=0
 var _random:=RandomNumberGenerator.new()
 var _anchor_ids:Dictionary={}
 var _assignments:Dictionary={}
+var _grid_origins:Dictionary={}
 var _prop_meshes:Dictionary={}
 func configure(territory:RefCounted)->void:
 	_territory=territory
+	for segment in _territory.segments:
+		_grid_origins[segment.get_instance_id()]=segment.get_node("GridOrigin") as Marker3D
 	for kind in KINDS:
 		_free[kind]=[]
 		for i in range(ACTIVE if kind=="connector" else 3):
@@ -37,7 +41,7 @@ func _acquire(segment:Node3D)->Node3D:
 	assert(not list.is_empty(),"art capacity for "+key)
 	var index:=_random.randi_range(0,list.size()-1)
 	var node:Node3D=list.pop_at(index)
-	node.position=to_local((segment.get_node("GridOrigin") as Marker3D).global_position)
+	node.position=to_local((_grid_origins[segment.get_instance_id()] as Marker3D).global_position)
 	node.visible=true
 	node.process_mode=Node.PROCESS_MODE_INHERIT
 	return node
@@ -60,11 +64,25 @@ func reset(seed_value:int)->void:
 func advance(_delta:float,_speed:float)->void:
 	if _active.is_empty():
 		return
+	# Normal fixed-step scroll keeps the same logical order and cartridge
+	# assignment. Avoid sorting and rebuilding the active array every tick.
+	# If a recycle or a far shuffle moves a grid anchor by >15m, preserve
+	# the previous sorted reassignment/RNG order exactly.
+	for segment in _territory.segments:
+		var id:int=segment.get_instance_id()
+		var n:Node3D=_assignments[id]
+		var front:Vector3=to_local((_grid_origins[id] as Marker3D).global_position)
+		if absf(n.position.z-front.z)>LENGTH*.75:
+			_advance_recycled()
+			return
+		n.position=front
+
+func _advance_recycled()->void:
 	_active.clear()
 	for segment in _territory.ordered_segments():
 		var id:int=segment.get_instance_id()
 		var n:Node3D=_assignments[id]
-		var front:Vector3=to_local((segment.get_node("GridOrigin") as Marker3D).global_position)
+		var front:Vector3=to_local((_grid_origins[id] as Marker3D).global_position)
 		if absf(n.position.z-front.z)>LENGTH*.75:
 			_release(n)
 			n=_acquire(segment)
@@ -112,10 +130,15 @@ func _build(kind:String,variant:int)->Node3D:
 	# Modules are view-layer only. Existing analytic contact system owns
 	# virtual obstacle boxes; no moving-world trimesh or double collisions.
 	var side:=1.0 if variant%2==0 else -1.0
+	# Station cartridges overlay an elevated imported platform. Ground-level
+	# placement buried the lower halves of real props in platform geometry.
+	if kind=="station":
+		static_geo.position.y=PLATFORM_Y
+		clutter.position.y=PLATFORM_Y
 	match kind:
 		"station","road_overpass":
 			var x:=side*6.75
-			var z:=-7.5-variant*1.8
+			var z:=-6.6-variant*2.0
 			Trim.place(static_geo,"StallWall",Vector3(x,1.25,z),Vector3(.18,2.5,3.4),"trim_arch",0,true,true)
 			Trim.place(static_geo,"StallPlinth",Vector3(x,0.15,z),Vector3(1.7,.3,3.65),"trim_arch",2,true)
 			Trim.place(static_geo,"WeatheredCounter",Vector3(x-side*.60,.87,z),Vector3(.55,.80,2.8),"trim_stalls",2,true)
@@ -129,7 +152,21 @@ func _build(kind:String,variant:int)->Node3D:
 				Trim.place(static_geo,"WeatheredShutter%d"%k,Vector3(x-side*.14,1.50,z+(-.85+1.7*k)),Vector3(.12,1.38,1.54),"trim_stalls",3,true)
 			var skirt:=Trim.place(static_geo,"MarqueeValance",Vector3(x-side*1.07,2.21,z),Vector3(.06,.25,3.5),"trim_stalls",1)
 			skirt.rotation.z=side*.12
-			_sign(static_geo,"चाय • CHAI" if variant%2==0 else "नाश्ता • SNACKS",Vector3(x-side*1.13,2.35,z),-side*PI/2)
+			var captions:=["चाय • CHAI","नाश्ता • SNACKS","फूल • FLOWERS"]
+			_sign(static_geo,captions[variant%3],Vector3(x-side*1.13,2.35,z),-side*PI/2)
+			# Three recognizable storefront silhouettes using the existing
+			# licensed trimmed shop kit; no new asset provenance required.
+			var display_rows:Array[Transform3D]=[]
+			if variant%3==0:
+				display_rows.append(Transform3D(Basis.from_scale(Vector3(.60,.12,2.3)),Vector3(x-side*.72,1.26,z)))
+				display_rows.append(Transform3D(Basis.from_scale(Vector3(.42,.29,1.05)),Vector3(x-side*.76,1.46,z+.52)))
+			elif variant%3==1:
+				for shelf in range(3):
+					display_rows.append(Transform3D(Basis.from_scale(Vector3(.44,.08,1.45)),Vector3(x-side*.53,.80+shelf*.29,z+.59)))
+			else:
+				for basket in range(3):
+					display_rows.append(Transform3D(Basis.from_scale(Vector3(.59,.13,.50)),Vector3(x-side*.83,1.18,z-1.0+basket*.85)))
+			Trim.batch_boxes(clutter,"DistrictDisplay", "trim_stalls",2,display_rows)
 			if kind=="road_overpass":
 				# Genuine existing licensed Indian tea-stall model; not a block substitute.
 				var tea:=TEA.instantiate() as Node3D
@@ -142,7 +179,11 @@ func _build(kind:String,variant:int)->Node3D:
 			_batch_prop(clutter,"ImportedCrates","crate",[Vector3(x-side*.78,.04,z-1.1),Vector3(x-side*.78,.04,z-.45),Vector3(x-side*.78,.04,z+.35)],.36,0.0)
 			_batch_prop(clutter,"ImportedChairs","chair",[Vector3(-side*6.55,.05,-4.5),Vector3(-side*6.55,.05,-6.5)],.78,-side*PI/2)
 			_batch_prop(clutter,"ImportedPropCylinder","cylinder",[Vector3(x+side*.12,.03,z+1.65)],.58,0.0)
-			_batch_prop(clutter,"ImportedMarigold","marigold",[Vector3(x-side*.95,.04,z-2.1),Vector3(x-side*.95,.04,z+2.1)],.46,0.0)
+			var flowers:Array=[Vector3(x-side*.95,.04,z-2.1),Vector3(x-side*.95,.04,z+2.1)]
+			if variant%3==2:
+				for basket in range(3):
+					flowers.append(Vector3(x-side*.83,1.25,z-1.0+basket*.85))
+			_batch_prop(clutter,"ImportedMarigold","marigold",flowers,.46,0.0)
 			if kind=="road_overpass":
 				var scooter:=SCOOTER.instantiate() as Node3D
 				scooter.name="ImportedParkedScooter"
@@ -166,10 +207,28 @@ func _build(kind:String,variant:int)->Node3D:
 			for y in [.12,.49]:
 				rows.append(Transform3D(Basis.from_scale(Vector3(.12,.12,15.0)),Vector3(side*6.6,y,-10.0)))
 			Trim.batch_boxes(clutter,"RuralFence","prop_atlas",1,rows)
+			# Near vegetation is contextual. Farm flowers, forest stone
+			# shoulders, nothing encroaches into the central game lane.
+			if kind=="farmland":
+				_batch_prop(clutter,"RuralFlowers","marigold",[Vector3(side*7.0,.10,-3.8),Vector3(side*7.2,.11,-10.4),Vector3(-side*6.1,.07,-15.3)],.48,.3)
+			else:
+				var stones:Array[Transform3D]=[]
+				for i in range(7):
+					var px:=side*(5.7+.18*sin(i*1.9+variant))
+					var sz:=Vector3(.32+.08*cos(i*2.2),.15+.06*sin(i),.50+.1*cos(i))
+					stones.append(Transform3D(Basis(Vector3.UP,i*.67).scaled_local(sz),Vector3(px,.06,-1.3-i*2.5)))
+				Trim.batch_boxes(clutter,"ForestRockShoulder","trim_arch",0,stones)
 		_:
 			# Quiet, terrain-neutral seam shoulders, not a misplaced stall.
 			for x in [-6.4,6.4]:
 				Trim.place(static_geo,"SeamRetaining",Vector3(x,.05,-10),Vector3(.28,.33,15.0),"trim_arch",0,true)
+			# Recycled connector cartridges alternate an offset retaining
+			# shoulder, narrow masonry layer and small low-grade verge.
+			var shoulder:Array[Transform3D]=[]
+			for i in range(5):
+				var x:=side*(5.48+.17*sin(float(i+variant)))
+				shoulder.append(Transform3D(Basis.from_scale(Vector3(.32,.09,1.85)),Vector3(x,.016,-2.4-3.5*i)))
+			Trim.batch_boxes(clutter,"WeatheredSeamVerge","trim_arch",2,shoulder)
 	for g in node.find_children("*","GeometryInstance3D",true,false):
 		var visual:=g as GeometryInstance3D
 		visual.visibility_range_end=68.0

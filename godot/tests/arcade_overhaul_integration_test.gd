@@ -20,13 +20,14 @@ func _run()->void:
 	var player_id:int=game._player.get_instance_id()
 	var ui_id:int=game._ui_flow.shell.get_instance_id()
 	var model_count:int=game._skin_bindings.size()
-	require(model_count==7 and game._player_body==game._skin_manager.actor("classic"),"actual seven cached real runner GLB actors")
+	require(model_count==9 and game._player_body==game._skin_manager.actor("classic"),"actual nine cached real runner GLB actors")
 	require(game._ui_flow.shell.current_screen()=="home" and game._ui_flow.shell.is_visible_in_tree() and not game._story_panel.is_visible_in_tree(),"live title visible, old dark box gone")
 	var starter:Dictionary=game._progress_data.duplicate(true)
 	starter["coins_total"]=1200
 	starter["coins_wallet"]=1200
 	starter["skin_tokens"]=1
 	starter["headstarts"]=1
+	starter["story_seen"]=true # existing returning-player earned headstart flow
 	require(game._progress.commit(starter),"test-only earned wallet fixture")
 	game._progress_data=game._progress.data
 	game._open_arcade("store")

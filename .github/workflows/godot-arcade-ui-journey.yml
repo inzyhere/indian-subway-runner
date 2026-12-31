@@ -30,24 +30,24 @@ jobs:
         run: |
           cp tools/test/arcade_full_journey_capture.gd godot/tests/arcade_full_journey_capture.gd
           "$RUNNER_TEMP/godot/godot" --headless --path godot --editor --quit
-      - name: Verify all 25 real UI and gameplay stages
+      - name: Verify all 37 real UI and gameplay stages
         run: |
           set -o pipefail
-          timeout 120 "$RUNNER_TEMP/godot/godot" --headless --verbose --fixed-fps 30 --path godot --script tests/arcade_full_journey_capture.gd 2>&1 | tee journey-headless.log
+          timeout 240 "$RUNNER_TEMP/godot/godot" --headless --verbose --fixed-fps 30 --path godot --script tests/arcade_full_journey_capture.gd 2>&1 | tee journey-headless.log
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" journey-headless.log; then exit 1; fi
-          grep -F "ARCADE_FULL_JOURNEY_PASS 25 stages real game and UI" journey-headless.log
+          grep -F "ARCADE_FULL_JOURNEY_PASS 37 stages real game and UI" journey-headless.log
       - name: Record actual complete game and menu journey
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/journey"
           timeout 1800 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --windowed --resolution 480x854 --audio-driver Dummy --rendering-method gl_compatibility --rendering-driver opengl3 --fixed-fps 30 --verbose --write-movie "$RUNNER_TEMP/journey/walkthrough.avi" --script tests/arcade_full_journey_capture.gd -- --journey-dir="$RUNNER_TEMP/journey" 2>&1 | tee journey-render.log
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" journey-render.log; then exit 1; fi
-          grep -F "ARCADE_FULL_JOURNEY_PASS 25 stages real game and UI" journey-render.log
-          test "$(grep -c '^JOURNEY ' journey-render.log)" -eq 25
-          test "$(find "$RUNNER_TEMP/journey" -name 'journey_*.png' -type f -size +0c | wc -l)" -eq 25
+          grep -F "ARCADE_FULL_JOURNEY_PASS 37 stages real game and UI" journey-render.log
+          test "$(grep -c '^JOURNEY ' journey-render.log)" -eq 37
+          test "$(find "$RUNNER_TEMP/journey" -name 'journey_*.png' -type f -size +0c | wc -l)" -eq 37
           ffmpeg -v error -y -i "$RUNNER_TEMP/journey/walkthrough.avi" -map 0:v:0 -map 0:a:0 -c:a aac -b:a 96k -c:v libx264 -preset fast -crf 26 -pix_fmt yuv420p -movflags +faststart "$RUNNER_TEMP/journey/complete-ui-journey.mp4"
           duration="$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$RUNNER_TEMP/journey/complete-ui-journey.mp4")"
-          awk -v seconds="$duration" 'BEGIN {exit !(seconds>=35 && seconds<=85)}'
+          awk -v seconds="$duration" 'BEGIN {exit !(seconds>=35 && seconds<=145)}'
           ffmpeg -hide_banner -i "$RUNNER_TEMP/journey/complete-ui-journey.mp4" -vn -af volumedetect -f null - 2> "$RUNNER_TEMP/journey/audio-levels.log"
           awk '/mean_volume:/ { if ($(NF-1)>-65) ok=1 } END {exit !ok}' "$RUNNER_TEMP/journey/audio-levels.log"
           rm "$RUNNER_TEMP/journey/walkthrough.avi"

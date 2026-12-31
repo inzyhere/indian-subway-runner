@@ -24,6 +24,13 @@ func _run()->void:
 	var a:=Route.plan_pattern(0,0.0,36.0,1,42)
 	require(a["hazards"].size()==5 and a["hazards"][0]["kind"]=="ramp_coach","center ramp and both long roof paths")
 	require(bool(a["hazards"][0]["link_next"]) and bool(a["hazards"][1]["link_next"]),"chain links explicitly authored")
+	var bridge:=Route.plan_pattern(1,0.0,36.0,2,42)
+	require(bridge["hazards"][0]["kind"]=="bridge_consist" and bridge["hazards"][0]["lane"]!=bridge["entry_lane"] and bridge["entry_lane"]==bridge["exit_lane"],"every repeated bridge leaves a standing ground witness")
+	bridge["hazards"][0]["lane"]=bridge["entry_lane"]
+	require(not Route.certify(bridge),"rejects forced bridge that would strike overhead")
+	var ramp:Dictionary=a["hazards"][0]
+	var ramp_window:=Route.encounter(ramp)
+	require(ramp_window.x<float(ramp["at"])-12.5 and ramp_window.x>1.0+Route.SWITCH_DISTANCE,"ramp toe certified with reaction room")
 	var moving:=Route.plan_pattern(2,0.0,36.0,1,42)["hazards"][0] as Dictionary
 	require(float(moving["move_speed"])>=12.0 and float(moving["move_speed"])<=18.0,"actual approaching speed")
 	var window:=Route.encounter(moving)

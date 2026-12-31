@@ -62,3 +62,9 @@ static func batch_boxes(parent:Node3D,label:String,sheet:String,slot:int,transfo
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
 	parent.add_child(node)
+
+
+# Release script-owned references when the scene exits; scene meshes keep their own references.
+static func clear_cache()->void:
+	_materials.clear()
+	_meshes.clear()
