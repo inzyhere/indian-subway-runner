@@ -1,0 +1,50 @@
+extends SceneTree
+var failures := 0
+func _initialize() -> void:
+	call_deferred("_run")
+func require(ok: bool, message: String) -> void:
+	if not ok:
+		failures += 1
+		printerr("FAIL: ", message)
+func _run() -> void:
+	var game: Node = (load("res://main.tscn") as PackedScene).instantiate()
+	game.presentation_audio_enabled = false
+	root.add_child(game)
+	game.set_physics_process(false)
+	game.set_process(false)
+	game._begin_chase()
+	# A lateral command changes the target, not physical position.
+	game._spawn_obstacle(1, "low", -0.2)
+	game._motor.move(1)
+	require(game._motor.x == 0 and game._motor.lane == 2, "test reproduces lane mismatch")
+	game._tick_displacement = 0.5
+	game._previous_feet = Vector3.ZERO
+	game._check_collisions()
+	require(game._gap == 5.0, "actual position collides even though target lane is different")
+	game._reset_run(true)
+	game._spawn_obstacle(1,"low",0)
+	game._spawn_coin(1,0)
+	game._gap = 3.0
+	game._tick_displacement = 0.5
+	game._previous_feet = Vector3.ZERO
+	game._check_collisions()
+	require(not game._running and game._coin_count == 0,"terminal solid takes priority over simultaneous coin")
+	game._reset_run(true)
+	game._motor.y = 1.3
+	game._previous_feet = Vector3(0,1.3,0)
+	game._tick_displacement = 0.6
+	game._spawn_obstacle(1, "low", 0)
+	game._check_collisions()
+	require(game._gap == 8.0,"actual lifted feet clear low barrier")
+	game._reset_run(true)
+	game._motor.slide_ticks = 30
+	game._previous_sliding = true
+	game._previous_feet = Vector3.ZERO
+	game._tick_displacement = 0.5
+	game._spawn_obstacle(1,"high", 0)
+	game._check_collisions()
+	require(game._gap == 8.0,"ground slide clears overhead volume")
+	game.queue_free()
+	await process_frame
+	print("runtime_contact_test failures=",failures)
+	quit(0 if failures == 0 else 1)
