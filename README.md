@@ -6,9 +6,9 @@
 
 ## Vision
 
-**INDIAN SUBWAY RUNNER** is an original, offline-capable, genuine 3D Android endless-chase game. An ACP Pradyuman-inspired pursuer chases a criminal through Indian railway stations and trains. The criminal is always ahead and is **never permanently caught in v1**; chapters, clues, records, and near-captures carry the story forward.
+**INDIAN SUBWAY RUNNER** is an original, offline-capable, genuine 3D Android endless-chase game. A boy caught travelling without a ticket runs away from a ticket collector (TC), beginning an original fictional chase through Indian railway stations and trains. The chase ends in a catch-and-retry state; chapters and records carry repeated runs forward.
 
-The player runs through three lanes with swipe left/right, jump, and slide. Runs include trains, obstacles, coins, power-ups, score and distance, increasing difficulty, procedural chunks, game over/restart, a story intro with chapters, contextual Hindi dialogue, and railway announcements. Identity comes from original Indian environments, humour, dialogue, trains, and station life.
+The player runs through three lanes with swipe left/right, jump, and slide. Runs include trains, obstacles, coins, power-ups, score and distance, increasing difficulty, procedural chunks, game over/restart, a story intro with chapters, contextual Hindi story captions, real recorded station sounds, and railway announcements. Identity comes from original Indian environments, humour, trains, and station life. Footsteps follow actual animation contacts on gravel and metal roofs, and field recordings replace generated dialogue. See [audio credits](godot/assets/audio/environment/real/README.md).
 
 ## Active technology decision
 

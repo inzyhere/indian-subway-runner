@@ -16,7 +16,7 @@ func _run() -> void:
 	game.set_process(false)
 	game._reset_run(true,42)
 	game._story_voice.reset()
-	game._spawn_obstacle(1,"train",-60.0)
+	game._spawn_obstacle(1,"train",-60.0,1.18)
 	var e: Dictionary = game._obstacles[-1]
 	var train := e["node"] as Node3D
 	game._check_train_warning(e)
@@ -26,16 +26,18 @@ func _run() -> void:
 	require(bool(e["warned"]) and game._story_voice.active_id=="incoming_train","actual approach fires warning once")
 	var horn := e.get("horn_node") as AudioStreamPlayer3D
 	require(horn != null and horn.get_parent()==train and horn.playing,"spatial horn attached to actual car")
+	var wheels := e.get("wheel_node") as AudioStreamPlayer3D
+	require(wheels != null and wheels.get_parent()==train and wheels.playing,"real moving train audio attached to car")
 	game._check_train_warning(e)
-	require(e["horn_node"] == horn,"no duplicate horn")
+	require(e["horn_node"] == horn and e["wheel_node"] == wheels,"no duplicate train audio")
 	await process_frame
 	await process_frame
 	game._set_paused(true)
 	await process_frame
-	require(horn.stream_paused and game._story_voice._voice.stream_paused,"pause freezes spatial and story audio")
+	require(horn.stream_paused and wheels.stream_paused and game._field_audio._station.stream_paused,"pause freezes spatial and real ambient audio")
 	game._set_paused(false)
 	game._set_audio_setting("effects",false)
-	require(not horn.playing and not game._story_voice._voice.playing,"effects toggle stops both")
+	require(not horn.playing and not wheels.playing and not game._story_voice._voice.playing,"effects toggle stops both")
 	game._set_audio_setting("effects",true)
 	require(not horn.playing,"stale warning not replayed")
 	game._chapter = 4
@@ -64,7 +66,7 @@ func _run() -> void:
 	game._story_voice.reset()
 	segment.position.z = -5.0
 	game._update_world(1.0/60.0)
-	require(game._story_voice.active_id=="vendor_chai" and game._story_voice._voice.playing,"nearby actual vendor triggers the original spoken call through the game")
+	require(game._story_voice.active_id=="vendor_chai" and not game._story_voice._voice.playing,"vendor context remains caption-only without verified human call")
 	game._reset_run(false,42)
 	require(not game._night_ambience.playing,"reset ends ambient audio")
 	game._story_voice.reset()

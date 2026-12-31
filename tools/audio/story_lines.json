@@ -1,72 +1,10 @@
-[
-  {
-    "id": "case_intro",
-    "role": "detective",
-    "voice": "satvik",
-    "lang": "hi",
-    "line": "अरे! वो टिकट लेकर भाग रहा है!"
-  },
-  {
-    "id": "express_coach",
-    "role": "detective",
-    "voice": "satvik",
-    "lang": "hi",
-    "line": "टिकट मिल गया। अब उस पर नज़र रखो!"
-  },
-  {
-    "id": "gained_ground",
-    "role": "detective",
-    "voice": "satvik",
-    "lang": "hi",
-    "line": "बस, अब ज़्यादा दूर नहीं!"
-  },
-  {
-    "id": "caught",
-    "role": "detective",
-    "voice": "satvik",
-    "lang": "hi",
-    "line": "इस बार पकड़ लिया। फिर कोशिश करोगे?"
-  },
-  {
-    "id": "platform_seven",
-    "role": "pa",
-    "voice": "charvi",
-    "lang": "hi",
-    "line": "यात्रियों कृपया ध्यान दें। अगली ट्रेन प्लेटफॉर्म सात पर आएगी।"
-  },
-  {
-    "id": "next_station",
-    "role": "pa",
-    "voice": "charvi",
-    "lang": "hi",
-    "line": "अगला स्टेशन चाय चौक है।"
-  },
-  {
-    "id": "night_yard",
-    "role": "pa",
-    "voice": "charvi",
-    "lang": "hi",
-    "line": "सावधान, आगे रेल यार्ड है।"
-  },
-  {
-    "id": "bridge_ahead",
-    "role": "pa",
-    "voice": "charvi",
-    "lang": "hi",
-    "line": "सावधान, आगे पुल है।"
-  },
-  {
-    "id": "incoming_train",
-    "role": "pa",
-    "voice": "charvi",
-    "lang": "hi",
-    "line": "सावधान! सामने ट्रेन है!"
-  },
-  {
-    "id": "vendor_chai",
-    "role": "vendor",
-    "voice": "vasant",
-    "lang": "hi",
-    "line": "चाय गरम! गरम चाय!"
-  }
-]
+{
+  "recording_policy": "Human performance only; record or license matching spoken lines before mapping them to the cue. Not input for a speech synthesizer.",
+  "lines": [
+    {"id":"case_intro","role":"ticket_collector","line":"टिकट दिखाओ!"},
+    {"id":"express_coach","role":"ticket_collector","line":"अरे, रुको!"},
+    {"id":"gained_ground","role":"ticket_collector","line":"रुको, कहाँ जा रहे हो?"},
+    {"id":"caught","role":"ticket_collector","line":"पकड़ लिया! टिकट कहाँ है?"},
+    {"id":"vendor_chai","role":"vendor","line":"चाय गरम! गरम चाय!"}
+  ]
+}

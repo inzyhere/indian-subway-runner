@@ -80,9 +80,10 @@ jobs:
           grep -F "CAPTURE_INTRO completed" godot-capture.log
           grep -F "CAPTURE_HANDOFF speed=3.8" godot-capture.log
           grep -F "CAPTURE_SHUTDOWN drained" godot-capture.log
+          grep -E "CAPTURE_FIELD gravel=[1-9][0-9]* metal=[1-9][0-9]* landings=[1-9][0-9]* moving_train_audio=[1-9][0-9]*" godot-capture.log
           grep -F "CAPTURE_VOICE id=platform_seven audio=true" godot-capture.log
-          grep -F "CAPTURE_VOICE id=case_intro audio=true" godot-capture.log
-          grep -F "CAPTURE_VOICE id=incoming_train audio=true" godot-capture.log
+          grep -F "CAPTURE_VOICE id=case_intro audio=false" godot-capture.log
+          grep -F "CAPTURE_VOICE id=incoming_train audio=false" godot-capture.log
           ffmpeg -v error -y -i "$RUNNER_TEMP/gameplay-captures/route.avi" \
             -map 0:v:0 -map 0:a:0 -c:a aac -b:a 96k -c:v libx264 -preset fast -crf 24 -pix_fmt yuv420p \
             "$RUNNER_TEMP/gameplay-captures/route-preview.mp4"

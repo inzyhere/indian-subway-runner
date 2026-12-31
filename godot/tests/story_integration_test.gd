@@ -19,7 +19,7 @@ func _run() -> void:
 	game.set_physics_process(false)
 	require(game._story_panel.visible, "home shows story")
 	require(game.MODEL_PLAYER.resource_path.ends_with("/quaternius/runner.glb"), "runner is the fleeing youth")
-	require(game.MODEL_PURSUER.resource_path.ends_with("/quaternius/detective.glb"), "detective chases from behind")
+	require(game.MODEL_PURSUER.resource_path.ends_with("/quaternius/detective.glb"), "ticket collector chases from behind")
 	var before_camera: Vector3 = game._camera.position
 	var before_runner: Vector3 = game._player.position
 	var before_pursuer: Vector3 = game._pursuer.position
@@ -29,7 +29,7 @@ func _run() -> void:
 	game._on_start_pressed()
 	require(game._camera.position.is_equal_approx(before_camera) and game._player.position.is_equal_approx(before_runner) and game._pursuer.position.is_equal_approx(before_pursuer),"play keeps the exact home scene without a teleport")
 	require(game._opening_active and not game._running and not game._story_panel.visible, "home starts animated opening once")
-	require(game._voice_caption.text.begins_with("जासूस:"), "intro routed through voice captions")
+	require(game._voice_caption.text.begins_with("टीसी:"), "intro routed through voice captions")
 	var start_segment: Vector3 = game._track_segments[0].position
 	for tick in range(143):
 		game._physics_process(1.0/60.0)
@@ -57,7 +57,7 @@ func _run() -> void:
 	game._gap = 0.0
 	game._end_run()
 	require(not game._running and game._start_button.visible, "caught state exposes retry")
-	require(game._voice_caption.text.begins_with("जासूस:"), "catch preempts platform speech")
+	require(game._voice_caption.text.begins_with("टीसी ने"), "catch preempts platform speech")
 	game._chapter = 5
 	game._on_start_pressed()
 	require(game._opening_active and game._chapter == 1 and game._distance == 0.0, "retry resets run and chapter")
