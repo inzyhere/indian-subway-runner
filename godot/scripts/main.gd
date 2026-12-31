@@ -233,7 +233,7 @@ var _capture_voice_events: Array[String] = []
 func _ready() -> void:
 	if OS.has_feature("android"):
 		Engine.max_fps=60
-	_frame_budget.enabled = "--perf-log" in OS.get_cmdline_user_args()
+	_frame_budget.enabled = "--perf-log" in OS.get_cmdline_user_args() or (OS.has_feature("android") and OS.is_debug_build())
 	_smoke_shutdown = "--smoke-shutdown" in OS.get_cmdline_user_args()
 	if _smoke_shutdown:
 		progress_persistence_enabled = false
@@ -466,11 +466,11 @@ func _warm_mobile_visuals() -> void:
 	add_child(layer)
 	var cover:=TextureRect.new()
 	cover.texture=preload("res://assets/ui/runner_splash.png")
-	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cover.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	cover.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	cover.mouse_filter=Control.MOUSE_FILTER_STOP
 	layer.add_child(cover)
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var trim:=preload("res://scripts/world/trim_atlas.gd")
 	var samples:=Node3D.new()
 	add_child(samples)
@@ -522,6 +522,9 @@ func _build_world() -> void:
 	var driver := RenderingServer.get_current_rendering_driver_name()
 	print("MOBILE_RENDERER method=",method," driver=",driver)
 	_mobile_rendering = method == "mobile"
+	if _mobile_rendering and _frame_budget.enabled and DisplayServer.get_name()!="headless":
+		_frame_budget.measured_viewport=get_viewport().get_viewport_rid()
+		RenderingServer.viewport_set_measure_render_time(_frame_budget.measured_viewport,true)
 	if _mobile_rendering:
 		_mobile_probe=ReflectionProbe.new()
 		_mobile_probe.name="FixedStationReflection"

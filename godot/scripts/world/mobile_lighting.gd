@@ -2,7 +2,7 @@ extends RefCounted
 ## Call in the loading scene once. Pass the existing scene nodes.
 static func apply(sun: DirectionalLight3D, world: WorldEnvironment, probe: ReflectionProbe) -> void:
 	sun.rotation_degrees = Vector3(-42, -51, 0)
-	sun.light_energy = 1.20
+	sun.light_energy = 1.12
 	sun.light_color = Color(1.0, 0.92, 0.80)
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -17,7 +17,9 @@ static func apply(sun: DirectionalLight3D, world: WorldEnvironment, probe: Refle
 	var sky_mat := PhysicalSkyMaterial.new()
 	sky_mat.rayleigh_coefficient = 2.0
 	sky_mat.mie_coefficient = 0.006
-	sky_mat.ground_color = Color(0.20, 0.18, 0.16)
+	sky_mat.turbidity = 4.5
+	sky_mat.energy_multiplier = 2.0
+	sky_mat.ground_color = Color(0.26, 0.24, 0.20)
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_128
@@ -26,13 +28,15 @@ static func apply(sun: DirectionalLight3D, world: WorldEnvironment, probe: Refle
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.65
+	env.ambient_light_sky_contribution = 0.55
+	env.ambient_light_color = Color(0.57,0.65,0.74)
+	env.ambient_light_energy = 0.85
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.90
 	env.tonemap_white = 1.8
 	env.fog_enabled = true
-	env.fog_density = 0.004
+	env.fog_density = 0.0055
 	env.fog_aerial_perspective = 1.0
 	env.fog_sky_affect = 0.0
 	env.volumetric_fog_enabled = false

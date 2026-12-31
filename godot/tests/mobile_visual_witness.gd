@@ -52,6 +52,14 @@ func _run()->void:
 	assert(game._juice.dust_events>0)
 	print("MOBILE_VISUAL_WITNESS distance=",game._distance," bridge_phase=",game._bridge_phase," coins=",game._bridge_coins," pool=",game._gameplay_pool.capacity()," dust=",game._juice.dust_events," art_recycles=",game._art_chunks.recycled," captures=",captures)
 	game._prepare_capture_shutdown()
+	game._juice.reset()
+	if DisplayServer.get_name()!="headless":
+		# Drain visible and compute/shadow/probe work before freeing the scene.
+		game.hide()
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		RenderingServer.force_sync()
 	game.queue_free()
 	await process_frame
+	print("MOBILE_TEARDOWN_COMPLETED")
 	quit()
