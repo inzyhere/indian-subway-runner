@@ -11,6 +11,7 @@ var y := 0.0
 var vy := 0.0
 var lane := 1
 var slide_ticks := 0
+var air_ticks := 0
 var fast_fall_slide := false
 const LANES := [-2.5, 0.0, 2.5]
 
@@ -21,6 +22,7 @@ func reset() -> void:
 	vy = 0.0
 	lane = 1
 	slide_ticks = 0
+	air_ticks = 0
 	fast_fall_slide = false
 
 func move(direction: int) -> void:
@@ -35,6 +37,7 @@ func jump() -> bool:
 	if y > 0.0 or vy > 0.0 or slide_ticks > 0:
 		return false
 	vy = LAUNCH
+	air_ticks = 0
 	return true
 
 func slide() -> bool:
@@ -62,11 +65,13 @@ func step(h: float = STEP) -> void:
 		x = target
 		vx = 0.0
 	if y > 0.0 or vy > 0.0:
+		air_ticks += 1
 		y += vy * h - 0.5 * GRAVITY * h * h
 		vy -= GRAVITY * h
 		if y <= 0.0:
 			y = 0.0
 			vy = 0.0
+			air_ticks = 0
 			if fast_fall_slide:
 				slide_ticks = SLIDE_TICKS
 				fast_fall_slide = false

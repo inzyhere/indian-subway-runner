@@ -14,7 +14,10 @@ const TRACK_LENGTH := 36.0
 const TRACK_COUNT := 6
 const START_SPEED := 15.0
 const MAX_SPEED := 28.0
-const PLAYER_Y := 0.65
+const PLAYER_Y := 0.11
+const CHARACTER_SCALE := 0.93
+const CHARACTER_HEIGHT := 1.85
+const SLIDE_HEIGHT := 1.10
 const CHAPTER_SCORE_STEP := 450.0
 const CHAPTERS = [
 	{"title": "PLATFORM 7", "line": "Detective: Arre! Woh ticket lekar bhaag raha hai!", "hint": "Dodge obstacles and stay ahead of the detective."},
@@ -24,8 +27,8 @@ const CHAPTERS = [
 	{"title": "BRIDGE JUNCTION", "line": "PA: Caution. Bridge ahead.", "hint": "Stay sharp. The gap is closing fast."}
 ]
 const POWERUP_TYPES = ["shield", "magnet", "boost"]
-const MODEL_PLAYER := "res://assets/models/SM_Character_Suspect_Animated.glb"
-const MODEL_PURSUER := "res://assets/models/SM_Character_PoliceRunner_Animated.glb"
+const MODEL_PLAYER = preload("res://assets/models/quaternius/runner.glb")
+const MODEL_PURSUER = preload("res://assets/models/quaternius/detective.glb")
 const MODEL_TRAIN := HazardProfiles.TRAIN_MODEL
 const MODEL_LOW_BARRIER := "res://assets/models/SM_Obstacle_PlatformBarrier_Low.glb"
 const MODEL_HIGH_BARRIER := "res://assets/models/SM_Obstacle_LuggageStack_High.glb"
@@ -112,7 +115,7 @@ var _view_rng := RandomNumberGenerator.new()
 var _motor = RunnerMotor.new()
 var _gesture = GestureRouter.new()
 var _previous_feet := Vector3.ZERO
-var _previous_sliding := false
+var _previous_slide_ticks := 0
 var _tick_displacement := 0.0
 var _entity_id := 0
 var _paused := false
@@ -120,9 +123,11 @@ var _capture_requested := false
 var _capture_dir := ""
 var _capture_elapsed := 0.0
 var _capture_index := 0
-var _capture_times: Array[float] = [1.0, 6.0, 9.0, 15.0, 23.0, 29.0]
+var _capture_times: Array[float] = [1.25, 2.8, 6.0, 9.0, 15.0, 23.0, 29.0]
 var _capture_witness_enabled := false
 var _capture_waves: Array[Dictionary] = []
+var _capture_demo_jump := false
+var _capture_demo_slide := false
 
 func _ready() -> void:
 	randomize()
@@ -149,6 +154,12 @@ func _physics_process(delta: float) -> void:
 	if absf(delta - dt) > 0.0001:
 		push_warning("Unexpected physics timestep; check project physics configuration.")
 	if _capture_witness_enabled:
+		if not _capture_demo_jump and _distance >= 16.0:
+			_capture_demo_jump = true
+			_jump()
+		if not _capture_demo_slide and _distance >= 39.0:
+			_capture_demo_slide = true
+			_slide()
 		while not _capture_waves.is_empty() and _distance >= float(_capture_waves[0]["switch_after_m"]):
 			var cue: Dictionary = _capture_waves.pop_front()
 			_move_lane(int(cue["safe_lane"]) - _motor.lane)
@@ -159,7 +170,7 @@ func _physics_process(delta: float) -> void:
 			"jump": _jump()
 			"slide": _slide()
 	_previous_feet = Vector3(_motor.x, _motor.y, 0.0)
-	_previous_sliding = _motor.slide_ticks > 0
+	_previous_slide_ticks = _motor.slide_ticks
 	_invulnerability = max(0.0, _invulnerability - dt)
 	_magnet_timer = max(0.0, _magnet_timer - dt)
 	_boost_timer = max(0.0, _boost_timer - dt)
@@ -319,19 +330,21 @@ func _build_world() -> void:
 	_player.name = "Player"
 	_player.position = Vector3(0.0, PLAYER_Y, 0.0)
 	add_child(_player)
-	_player_body = _instance_model(MODEL_PLAYER)
-	if _player_body == null:
-		_player_body = _build_character(String(FALLBACK_MODELS["pursuer"]), Color(0.95, 0.15, 0.12, 1.0))
+	_player_body = MODEL_PLAYER.instantiate() as Node3D
+	_player_body.scale = Vector3.ONE * CHARACTER_SCALE
+	_player_body.rotation.y = PI
 	_player.add_child(_player_body)
 	_player_anim = _find_animation_player(_player_body)
+	_configure_character_clips(_player_anim)
 
-	_pursuer = _instance_model(MODEL_PURSUER)
-	if _pursuer == null:
-		_pursuer = _build_character(String(FALLBACK_MODELS["player"]), Color(0.10, 0.35, 0.95, 1.0))
+	_pursuer = MODEL_PURSUER.instantiate() as Node3D
+	_pursuer.scale = Vector3.ONE * CHARACTER_SCALE
+	_pursuer.rotation.y = PI
 	_pursuer.name = "Pursuer"
 	_pursuer.position = Vector3(0.0, PLAYER_Y, 8.0)
 	add_child(_pursuer)
 	_pursuer_anim = _find_animation_player(_pursuer)
+	_configure_character_clips(_pursuer_anim)
 
 	_camera = Camera3D.new()
 	_camera.name = "Camera"
@@ -595,6 +608,23 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 			return found
 	return null
 
+func _configure_character_clips(player: AnimationPlayer) -> void:
+	if player == null:
+		push_error("Missing rig animation player")
+		return
+	for clip in ["idle", "run", "walk"]:
+		if player.has_animation(clip):
+			player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+
+# Drive non-looping action clips by physics tick, not render delta or sprint speed.
+func _pose_action(clip: String, elapsed: float) -> void:
+	if _player_anim == null or not _player_anim.has_animation(clip):
+		return
+	if _player_anim.assigned_animation != clip:
+		_player_anim.play(clip, 0.0)
+	_player_anim.pause()
+	_player_anim.seek(clampf(elapsed, 0.0, _player_anim.get_animation(clip).length), true)
+
 func _play_animation(player: AnimationPlayer, anim_name: String, speed: float) -> void:
 	if player == null or not player.has_animation(anim_name):
 		return
@@ -632,7 +662,7 @@ func _update_capture(delta: float) -> void:
 		_capture_index += 1
 		if _capture_index >= _capture_times.size():
 			_capture_requested = false
-			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed)
+			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide)
 
 func _capture_frame(index: int) -> void:
 	await RenderingServer.frame_post_draw
@@ -654,7 +684,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1) -> void:
 	_capture_waves.clear()
 	_paused = false
 	_previous_feet = Vector3.ZERO
-	_previous_sliding = false
+	_previous_slide_ticks = 0
 	_pa_pending = auto_start
 	_chapter = 1
 	StationArt.apply_light(_environment, _sky_material, _sun, 0)
@@ -686,7 +716,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1) -> void:
 	_run_seed = int(randi()) if seed_override < 0 else seed_override
 	_route.reset(_run_seed)
 	_player.position = Vector3(LANES[_lane], PLAYER_Y, 0.0)
-	_player_body.scale = Vector3.ONE
+	_player_body.scale = Vector3.ONE * CHARACTER_SCALE
 	_pursuer.position = Vector3(0.0, PLAYER_Y, 8.0)
 	if auto_start:
 		_play_animation(_player_anim, "run", 1.0)
@@ -789,16 +819,16 @@ func _update_player(delta: float) -> void:
 	_slide_timer = float(_motor.slide_ticks) / 60.0
 	var sliding: bool = _motor.slide_ticks > 0
 	_player.position = Vector3(_motor.x, PLAYER_Y + _motor.y, 0.0)
-	_player_body.scale = Vector3.ONE
+	_player_body.scale = Vector3.ONE * CHARACTER_SCALE
 	_pursuer.position.z = maxf(0.8, _gap)
 	_pursuer.position.x = lerpf(_pursuer.position.x, _player.position.x, minf(1.0, delta * 2.5))
 
-	var anim_name := "run"
 	if sliding:
-		anim_name = "slide"
+		_pose_action("slide", float(RunnerMotor.SLIDE_TICKS - _motor.slide_ticks) * RunnerMotor.STEP)
 	elif _jump_y > 0.0 or _jump_velocity > 0.0:
-		anim_name = "jump"
-	_play_animation(_player_anim, anim_name, clampf(_speed / START_SPEED, 0.85, 1.6))
+		_pose_action("jump", float(_motor.air_ticks) * RunnerMotor.STEP)
+	else:
+		_play_animation(_player_anim, "run", clampf(_speed / START_SPEED, 0.85, 1.6))
 	_play_animation(_pursuer_anim, "run", clampf((_speed + 5.0) / START_SPEED, 1.0, 1.8))
 
 	_camera.position = _camera_base + Vector3(_player.position.x * 0.65, 0.0, 0.0)
@@ -985,9 +1015,14 @@ func _relative_feet(node: Node3D, previous: bool) -> Vector3:
 	var base: Vector3 = _previous_feet if previous else Vector3(_motor.x, _motor.y, 0.0)
 	return base - Vector3(node.position.x, 0.0, node.position.z - (_tick_displacement if previous else 0.0))
 
+# At ticks 5–32 the measured low pose lies below the 1.145m beam.
+# Swept contacts require both endpoints low; transition remains standing height.
+static func _low_slide_pose(remaining: int) -> bool:
+	return remaining >= 6 and remaining <= 33
+
 func _check_collisions() -> void:
 	var events: Array[Dictionary] = []
-	var height: float = 0.78 if _previous_sliding and _motor.slide_ticks > 0 else 1.72
+	var height: float = SLIDE_HEIGHT if _low_slide_pose(_previous_slide_ticks) and _low_slide_pose(_motor.slide_ticks) else CHARACTER_HEIGHT
 	for entry in _obstacles:
 		var node := entry["node"] as Node3D
 		if bool(entry["hit"]) or bool(entry["passed"]):
