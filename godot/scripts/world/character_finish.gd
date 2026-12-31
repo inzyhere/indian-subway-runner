@@ -3,6 +3,10 @@ extends RefCounted
 const CLOTH = preload("res://assets/textures/railway_detail/cloth_weave.png")
 static var _cache: Dictionary = {}
 static func apply(actor: Node3D) -> void:
+	apply_outfit(actor,"classic")
+
+static func apply_outfit(actor: Node3D, outfit: String) -> void:
+	var shirts := {"metro":Color(0.06,0.27,0.52),"monsoon":Color(0.09,0.34,0.19),"sunset":Color(0.58,0.29,0.04)}
 	for item in actor.find_children("*","MeshInstance3D",true,false):
 		var mesh := item as MeshInstance3D
 		if mesh.mesh == null:
@@ -16,10 +20,12 @@ static func apply(actor: Node3D) -> void:
 			# eyes, lashes or hair with a fabric texture.
 			if not ("purple" in label or "denim" in label or "suit" in label or "jacket" in label or "pants" in label):
 				continue
-			var key := original.get_instance_id()
+			var key := "%d:%s" % [original.get_instance_id(),outfit]
 			if not _cache.has(key):
 				var mat := original.duplicate() as StandardMaterial3D
 				mat.albedo_texture = CLOTH
+				if "purple" in label and shirts.has(outfit):
+					mat.albedo_color = shirts[outfit]
 				mat.roughness = 0.86
 				mat.uv1_scale = Vector3(2.0,2.0,1.0)
 				mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC

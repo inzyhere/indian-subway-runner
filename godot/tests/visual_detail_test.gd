@@ -25,7 +25,7 @@ func _run() -> void:
 	var signals := track.get_node("DecorativeIndianSignals")
 	require(signals.get_child_count()==2,"two original detailed platform signals per segment")
 	for prop in signals.get_children():
-		require(absf((prop as Node3D).position.x)>4.2 and prop.get_child_count()>=20,"decorative signal outside playable corridor with housing, lamps and ladder")
+		require(absf((prop as Node3D).position.x)>4.2 and int(prop.get_meta("detail_part_count"))>=20 and prop.get_child_count()==1 and (prop.get_child(0) as MeshInstance3D).mesh.get_surface_count()<=6,"decorative signal outside playable corridor with housing, lamps and ladder")
 	var platform := (load("res://assets/models/SM_Platform_Kit.glb") as PackedScene).instantiate() as Node3D
 	segment.add_child(platform)
 	Surfaces.decorate_platform(platform)

@@ -56,6 +56,7 @@ static func replace(kit: Node3D, variant: int) -> void:
 		prop.position = Vector3(side*4.38,0.09,-9.5+float(i)*19.0)
 		root.add_child(prop)
 		_build(prop,(variant+i)%3)
+		_batch_signal(prop)
 
 static func _build(parent: Node3D, active: int) -> void:
 	var steel := _mat("steel",Color(0.63,0.66,0.66))
@@ -76,3 +77,39 @@ static func _build(parent: Node3D, active: int) -> void:
 		_box(parent,"LadderRung",Vector3(0.24,0.035,0.045),Vector3(0,y,-0.16),steel)
 	for x in [-0.12,0.12]:
 		_box(parent,"LadderUpright",Vector3(0.035,2.65,0.035),Vector3(x,1.90,-0.16),steel)
+
+# Fuse static parts sharing a material into one surface. Keeps the original
+# detailed silhouette while avoiding hundreds of mobile draw submissions.
+static func _batch_signal(parent: Node3D) -> void:
+	var groups: Dictionary = {}
+	var mats: Dictionary = {}
+	var parts := 0
+	for child in parent.get_children():
+		var item := child as MeshInstance3D
+		if item == null or item.mesh == null:
+			continue
+		var mat := item.material_override
+		var key := mat.get_instance_id()
+		if not groups.has(key):
+			var tool := SurfaceTool.new()
+			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+			groups[key] = tool
+			mats[key] = mat
+		var tool := groups[key] as SurfaceTool
+		for i in range(item.mesh.get_surface_count()):
+			tool.append_from(item.mesh,i,item.transform)
+		parts += 1
+		parent.remove_child(item)
+		item.free()
+	var combined := ArrayMesh.new()
+	for key in groups:
+		var tool := groups[key] as SurfaceTool
+		tool.set_material(mats[key])
+		tool.commit(combined)
+	var result := MeshInstance3D.new()
+	result.name = "BatchedSignalHousing"
+	result.mesh = combined
+	result.visibility_range_end = 110.0
+	result.visibility_range_end_margin = 12.0
+	parent.add_child(result)
+	parent.set_meta("detail_part_count",parts)
