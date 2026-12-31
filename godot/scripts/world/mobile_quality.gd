@@ -1,10 +1,10 @@
 extends RefCounted
 ## Conservative thermal/frame-pressure fallback, visual quality only.
 ## Runs on actual Android Mobile renderer; never influences route or physics.
-var scale:=0.85
+var scale:=0.90
 var shadow_distance:=40.0
 var preset:="medium"
-var _ceiling:=0.85
+var _ceiling:=0.90
 var _shadow_ceiling:=40.0
 var _window:=0.0
 var _frames:=0
@@ -22,7 +22,7 @@ func set_preset(value:String)->void:
 			_ceiling=1.0
 			_shadow_ceiling=45.0
 		_:
-			_ceiling=.85
+			_ceiling=.90
 			_shadow_ceiling=40.0
 	scale=_ceiling
 	shadow_distance=_shadow_ceiling
@@ -56,6 +56,9 @@ func observe(dt:float)->bool:
 	if _bad_windows>=2:
 		_bad_windows=0
 		_good_windows=0
+		if scale>.901:
+			scale=.90
+			return true
 		if scale>.851:
 			scale=.85
 			return true

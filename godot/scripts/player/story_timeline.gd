@@ -5,9 +5,13 @@ extends RefCounted
 const Opening=preload("res://scripts/player/chase_opening.gd")
 const HomeStage=preload("res://scripts/player/home_stage.gd")
 const STEP:=1.0/60.0
-const TOTAL_SECONDS:=8.4
-const LAUNCH_START:=6.0
-const TRANSFER_AT:=2.8
+const TOTAL_SECONDS:=11.4
+const LAUNCH_START:=9.0
+const INTRO_START:=2.2
+const CUT_START:=3.6
+const TRANSFER_AT:=4.10
+const REACTION_START:=4.60
+const PREP_START:=7.1
 const CHASE_BEGIN:=LAUNCH_START
 const SHORT_CUT_AT:=0.48
 const SHORT_TRANSFER_AT:=0.48
@@ -22,10 +26,10 @@ func _init()->void:
 	_launch_owner=_build_clock(false)
 
 static func phase_at(t:float)->Phase:
-	if t<1.4:return Phase.ESTABLISHING
-	if t<2.5:return Phase.INTRODUCTION
-	if t<3.1:return Phase.INCIDENT
-	if t<5.2:return Phase.CHASE
+	if t<INTRO_START:return Phase.ESTABLISHING
+	if t<CUT_START:return Phase.INTRODUCTION
+	if t<REACTION_START:return Phase.INCIDENT
+	if t<PREP_START:return Phase.CHASE
 	if t<LAUNCH_START:return Phase.PREPARATION
 	return Phase.HANDOFF
 
@@ -94,29 +98,34 @@ func full_sample(t:float,game_camera:Vector3,base_fov:float=60.0)->Dictionary:
 	result["launch_elapsed"]=0.0
 	# Beginning and introduction: preserve both faces in a portrait two-shot.
 	# A subtle dolly emphasizes the waiting owner's ordinary attention.
-	var dolly:=_ease((t-1.4)/1.1)
+	var dolly:=_ease((t-INTRO_START)/(CUT_START-INTRO_START))
 	result["camera"]=HomeStage.CAMERA.lerp(Vector3(-5.32,2.31,8.35),dolly)
 	result["target"]=HomeStage.TARGET.lerp(Vector3(-5.36,1.78,4.35),dolly)
-	if t>=2.5 and t<3.1:
+	if t>=CUT_START and t<REACTION_START:
 		# Environmental cutaway: station roof/sign/sky, no hand or phone action.
-		var u:=_ease((t-2.5)/0.18)*(1.0-_ease((t-2.92)/0.18))
+		var u:=_ease((t-CUT_START)/0.22)*(1.0-_ease((t-(REACTION_START-0.22))/0.22))
 		result["target"]=(result["target"] as Vector3).lerp(Vector3(-5.4,3.85,0.0),u)
-		result["fade"]=_fade_near(t,TRANSFER_AT,0.14)
-	elif t>=3.1:
+		result["fade"]=_fade_near(t,TRANSFER_AT,0.28)
+	elif t>=REACTION_START:
 		# The next shot is a readable reaction, then a wider platform view.
 		var owner:Dictionary=result["detective"]
 		var runner:Dictionary=result["player"]
-		owner["animation"]="owner_react" if t<3.45 else "idle_character"
-		owner["pose_time"]=t-3.1 if t<3.45 else (t-3.45)*0.6
-		owner["yaw"]=-0.14-0.28*_ease((t-3.1)/0.8)
+		var reaction_elapsed:=t-REACTION_START
+		owner["animation"]="owner_react" if reaction_elapsed<1.8 else "idle_character"
+		owner["pose_time"]=reaction_elapsed if reaction_elapsed<1.8 else (reaction_elapsed-1.8)*0.6
+		owner["yaw"]=-0.14-0.28*_ease(reaction_elapsed/0.8)
+		# Concentrate attention on the shocked owner with a gradual optical
+		# push rather than a close-range physical encounter. Maintain space.
+		var focus:=_ease(reaction_elapsed/.38)*(1.0-_ease((reaction_elapsed-1.65)/.75))
+		result["fov"]=lerpf(base_fov,base_fov-3.0,focus)
 		runner["animation"]="idle_character"
 		runner["pose_time"]=home_clock+t+0.3
 		# Generic dramatic blocking after the implied incident: characters
 		# turn and take a few ordinary steps within the fictional platform.
 		# The subsequent edit omits the transition into the playable area.
-		if t>=4.2:
-			var turn:=_ease((t-4.2)/0.45)
-			var u:=clampf((t-4.55)/1.25,0.0,1.0)
+		if t>=PREP_START-0.40:
+			var turn:=_ease((t-(PREP_START-0.40))/0.45)
+			var u:=clampf((t-(PREP_START-0.05))/1.25,0.0,1.0)
 			var speed:=0.50*6.0*u*(1.0-u)/1.25
 			runner["position"]=(runner["position"] as Vector3)+Vector3(0.0,0.0,0.50*_ease(u))
 			runner["velocity"]=Vector3(0.0,0.0,speed)
@@ -124,10 +133,10 @@ func full_sample(t:float,game_camera:Vector3,base_fov:float=60.0)->Dictionary:
 			runner["yaw"]=lerp_angle(float(runner["yaw"]),0.0,turn)
 			if speed>0.08:
 				runner["animation"]="walk"
-				runner["pose_time"]=(t-4.55)*0.55
-		if t>=4.55:
-			var turn:=_ease((t-4.55)/0.45)
-			var u:=clampf((t-4.9)/0.96,0.0,1.0)
+				runner["pose_time"]=(t-(PREP_START-0.05))*0.55
+		if t>=PREP_START-0.05:
+			var turn:=_ease((t-(PREP_START-0.05))/0.45)
+			var u:=clampf((t-(PREP_START+0.30))/0.96,0.0,1.0)
 			var speed:=0.30*6.0*u*(1.0-u)/0.96
 			owner["position"]=(owner["position"] as Vector3)+Vector3(0.0,0.0,0.30*_ease(u))
 			owner["velocity"]=Vector3(0.0,0.0,speed)
@@ -135,8 +144,8 @@ func full_sample(t:float,game_camera:Vector3,base_fov:float=60.0)->Dictionary:
 			owner["yaw"]=lerp_angle(float(owner["yaw"]),0.0,turn)
 			if speed>0.08:
 				owner["animation"]="walk"
-				owner["pose_time"]=(t-4.9)*0.48
-		var widen:=_ease((t-4.2)/1.0)
+				owner["pose_time"]=(t-(PREP_START+0.30))*0.48
+		var widen:=_ease((t-(PREP_START-0.40))/1.0)
 		result["camera"]=(result["camera"] as Vector3).lerp(HomeStage.CAMERA,widen)
 		result["target"]=(result["target"] as Vector3).lerp(HomeStage.TARGET,widen)
 		# Fade makes the jump to a chase shot a deliberate film edit,

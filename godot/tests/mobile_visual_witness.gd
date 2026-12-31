@@ -36,9 +36,9 @@ func _run()->void:
 	game._start_story_intro(421337,"full")
 	var phone_id:int=game._phone.get_instance_id()
 	var story_shots:Dictionary={
-		42:"mobile-story-establishing",112:"mobile-story-characters",
-		159:"mobile-story-incident",198:"mobile-story-owner-reaction",
-		282:"mobile-story-chase",336:"mobile-story-preparation",432:"mobile-story-launch"}
+		54:"mobile-story-establishing",174:"mobile-story-characters",
+		234:"mobile-story-incident",299:"mobile-story-owner-reaction",
+		384:"mobile-story-chase",480:"mobile-story-preparation",612:"mobile-story-launch"}
 	for tick in range(1,roundi(Timeline.TOTAL_SECONDS/STEP)+1):
 		game._physics_process(STEP)
 		if story_shots.has(tick): await _save(root,String(story_shots[tick]))

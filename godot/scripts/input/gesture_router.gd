@@ -1,5 +1,5 @@
 extends RefCounted
-const MAX_COMMANDS := 4
+const MAX_COMMANDS := 1
 const BUFFER_SECONDS := 0.15
 const TICK := 1.0 / 60.0
 const AXIS_RATIO := 1.35

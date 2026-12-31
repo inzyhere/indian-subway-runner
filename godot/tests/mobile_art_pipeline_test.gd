@@ -6,16 +6,28 @@ const Juice=preload("res://scripts/player/runner_juice.gd")
 func _initialize()->void:
 	call_deferred("_run")
 func _run()->void:
+	assert(ProjectSettings.get_setting("rendering/textures/default_filters/anisotropic_filtering_level")==3)
+	for base in ["leafy_grass","forrest_ground_01","rock_ground_02"]:
+		for suffix in ["albedo","normal"]:
+			var path:String="res://assets/textures/territory/"+str(base)+"_"+str(suffix)+".jpg"
+			var cfg:=ConfigFile.new()
+			assert(cfg.load(path+".import")==OK)
+			assert(cfg.get_value("params","compress/mode")==2)
+			assert(cfg.get_value("params","mipmaps/generate")==true)
+			assert(cfg.get_value("params","compress/normal_map")== (1 if suffix=="normal" else 2))
+			assert(cfg.has_section_key("remap","path.etc2"))
+			assert((load(path) as Texture2D).get_width()==512)
 	var q:=Quality.new()
-	for i in range(1000):
+	for i in range(1300):
 		q.observe(.025)
 	assert(is_equal_approx(q.scale,.67) and q.shadow_distance==35.0)
-	for i in range(6000):
+	for i in range(7500):
 		q.observe(.016)
-	assert(is_equal_approx(q.scale,.85) and q.shadow_distance==40.0)
+	assert(is_equal_approx(q.scale,.90) and q.shadow_distance==40.0)
 	for key in ["ballast","concrete","platform","canopy","rail_head","rail_base"]:
 		var m:=Surface.surface(key)
 		assert(m.albedo_texture!=null and m.normal_texture!=null and m.ao_texture==m.roughness_texture and m.ao_texture==m.metallic_texture)
+		assert(m.texture_filter==BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC)
 		assert(m.ao_texture_channel==BaseMaterial3D.TEXTURE_CHANNEL_RED)
 		assert(m.roughness_texture_channel==BaseMaterial3D.TEXTURE_CHANNEL_GREEN)
 		assert(m.metallic_texture_channel==BaseMaterial3D.TEXTURE_CHANNEL_BLUE)
@@ -38,7 +50,7 @@ func _run()->void:
 	for k in range(120):
 		j.tick(1.0/60.0,-25,20,true,false,0)
 	assert(j.bank<deg_to_rad(-17.0) and j.bank>=deg_to_rad(-18.0)-.001)
-	assert(is_equal_approx(j.target_fov(18.0),60.0) and is_equal_approx(j.target_fov(36.0),62.0))
+	assert(is_equal_approx(j.target_fov(18.0),60.0) and is_equal_approx(j.target_fov(36.0),86.0))
 	j.foot_plant(Vector3.ZERO,false,true)
 	assert(j.dust_events==0)
 	j.foot_plant(Vector3.ZERO,true,false)

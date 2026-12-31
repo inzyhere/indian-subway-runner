@@ -8,7 +8,7 @@ static func create(label: String) -> MeshInstance3D:
 	shader.code = """
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
-uniform float strength : hint_range(0.0, 1.0) = 0.52;
+uniform float strength : hint_range(0.0, 1.0) = 0.62;
 void fragment() {
 	vec2 d = (UV - vec2(0.5))*2.0;
 	float radial = length(d);
@@ -30,4 +30,4 @@ static func update(node: MeshInstance3D, feet: Vector3, support_y: float, airbor
 	node.position = Vector3(feet.x,support_y+0.014,feet.z)
 	var spread := 1.0+minf(elevation,2.5)*0.19
 	node.scale = Vector3(spread,1.0,spread)
-	(node.material_override as ShaderMaterial).set_shader_parameter("strength",0.55/(1.0+0.75*elevation))
+	(node.material_override as ShaderMaterial).set_shader_parameter("strength",0.64/(1.0+0.75*elevation))

@@ -20,7 +20,8 @@ func _run()->void:
 	assert(env.environment.tonemap_mode==Environment.TONE_MAPPER_ACES)
 	assert(env.environment.ambient_light_source==Environment.AMBIENT_SOURCE_COLOR and env.environment.ambient_light_energy>0.0)
 	assert(env.environment.reflected_light_source==Environment.REFLECTION_SOURCE_SKY)
-	assert(env.environment.fog_sky_affect==0.0 and is_equal_approx(env.environment.fog_aerial_perspective,0.35))
+	assert(env.environment.fog_sky_affect==0.0 and is_equal_approx(env.environment.fog_aerial_perspective,0.06))
+	assert(env.environment.fog_density<=0.0015 and env.environment.ambient_light_energy>=0.50)
 	assert(probe.update_mode==ReflectionProbe.UPDATE_ONCE and not probe.enable_shadows)
 	var b:=Budget.new()
 	b.enabled=true

@@ -124,7 +124,9 @@ func _run()->void:
 			_sample(game,tick)
 	_require(completed==RUN_TICKS and game._running,"20 full simulated minutes survived actual motor, collision and route")
 	_require(game._capture_roof_transfer and game._bridge_phase==4 and game._bridge_coins>0 and game._roof_coins>0,"first real roof transfer and bridge route retained")
-	_require(game._art_chunks.recycled>1000 and game._distance>40000.0,"long route actually recycled through many districts")
+	# 25 seconds at 18m/s, then <=0.02m/s² to a 36m/s cap. Over 1200s
+	# the new deterministic paced route is ~34.65km, not the former >40km.
+	_require(game._art_chunks.recycled>1000 and game._distance>34000.0 and game._distance<35200.0,"long route covers the paced 20-minute distance and many districts")
 	_require(peak_static_bytes-warm_static_bytes<16*1024*1024,"headless static memory stayed within 16 MiB post-warm")
 	print("ENDURANCE_FIXED_TICKS completed=",completed," simulated_s=",completed/60.0," wall_ms=",Time.get_ticks_msec()-start," distance=",game._distance," cpu_prefix_p95_us=",_percentile(prefix_times,.95)," cpu_sample_p95_us=",_percentile(frame_times,.95)," peak_active=",peak_active," capacity=",game._gameplay_pool.capacity()," warm_static=",warm_static_bytes," peak_static=",peak_static_bytes," nodes=",first_node_count)
 	if completed!=RUN_TICKS:

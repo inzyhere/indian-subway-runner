@@ -74,7 +74,7 @@ func _run()->void:
 	game._move_lane(1)
 	for i in range(12):
 		if game._running: tick(game,27.0)
-	require(game._caught_active and game._support_solver.y<1.0,"ground side-entry remains harmful")
+	require(game._running and game._stumble_recovery>0.0 and game._support_solver.y<1.0,"first side scrape is nonlethal, does not grant roof support")
 	# A receiving deck that cannot last six ticks is never artificially supported.
 	game._reset_run(true,7)
 	game._speed=36.0
@@ -95,7 +95,7 @@ func _run()->void:
 	game._move_lane(1)
 	for i in range(12):
 		if game._running: tick(game,27.0)
-	require(game._caught_active,"true collision is not suppressed during transfer")
+	require(game._caught_active or game._stumble_recovery>0.0,"true collision is not suppressed during transfer")
 	# Reversal before support is left and a commanded intentional jump both
 	# cancel the bounded seam reservation rather than grant phantom support.
 	game._reset_run(true,7)

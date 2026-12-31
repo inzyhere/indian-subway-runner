@@ -1,21 +1,22 @@
 extends RefCounted
-## Gumdrop arcade screen kit, CC0 icons, OFL fonts. Shared nine-slice textures; no runtime shaders.
+## Slate / cobalt / saffron arcade design system. CC0 icons, OFL fonts; shared nine-slice textures.
 const WHITE := Color.WHITE
-const INK := Color("#25205A")
-const PAPER := Color("#FFF7E5")
-const SKY := Color("#57DDED")
-const GOLD := Color("#FFD747")
-const TERRACOTTA := Color("#EB48A1")
-const SUBTLE := Color("#DCE8FA")
-const NAVY_LIGHT := Color("#6140C8")
-const MUTED := Color("#435678")
+const INK := Color("#141A24")
+const PAPER := Color("#F4F6F9")
+const SKY := Color("#2563EB")
+const GOLD := Color("#F59E0B")
+const TERRACOTTA := Color("#EF4444")
+const SUBTLE := Color("#DCE4EE")
+const NAVY_LIGHT := Color("#1E3A5F")
+const MUTED := Color("#8290A6")
 const LegacyIcons = preload("res://scripts/ui/arcade_theme.gd")
 const SCALE := 1.5
 const SHOW_FONT = preload("res://assets/fonts/BarlowCondensed_700Bold_Italic.ttf")
 const BODY_FONT = preload("res://assets/fonts/Nunito_700Bold.ttf")
+const HINDI_FONT = preload("res://assets/fonts/NotoSansDevanagari-Bold.ttf")
 const STATION_WALL = preload("res://assets/ui/arcade/station-wall.svg")
-const VIOLET := Color("#7756D4")
-const GREEN := Color("#82DB32")
+const VIOLET := Color("#304F78")
+const GREEN := Color("#10B981")
 static var _style_textures: Dictionary={}
 
 static func u(value: float) -> int:
@@ -117,8 +118,8 @@ static func button(value: String, primary: bool = false, symbol: String = "", ac
 	result.add_theme_font_size_override("font_size", u(17))
 	result.add_theme_font_override("font",BODY_FONT if not primary else SHOW_FONT)
 	var fill := accent if accent.a>0.0 else (GOLD if primary else INK)
-	var text_color := INK if fill.get_luminance()>0.32 else PAPER
-	result.add_theme_color_override("font_outline_color",Color("#211a50") if text_color==PAPER else Color("#fff5d0"))
+	var text_color := INK if fill in [GOLD,GREEN,PAPER,SUBTLE] else PAPER
+	result.add_theme_color_override("font_outline_color",Color("#141A24") if text_color==PAPER else Color("#FFDC91"))
 	result.add_theme_constant_override("outline_size",1)
 	result.add_theme_color_override("font_color", text_color)
 	result.add_theme_color_override("font_hover_color", text_color)
@@ -139,7 +140,20 @@ static func button(value: String, primary: bool = false, symbol: String = "", ac
 		result.add_theme_color_override("icon_pressed_color", text_color)
 		result.add_theme_color_override("icon_disabled_color", MUTED)
 		result.add_theme_color_override("icon_focus_color",text_color)
+	result.button_down.connect(func():
+		result.pivot_offset=result.size*0.5
+		_animate_press(result,Vector2(0.98,0.98)))
+	result.button_up.connect(func(): _animate_press(result,Vector2.ONE))
 	return result
+
+static func _animate_press(button:Button, target:Vector2)->void:
+	if not button.is_inside_tree(): return
+	var old:Tween=button.get_meta("press_tween",null)
+	if is_instance_valid(old): old.kill()
+	var animation:=button.create_tween()
+	animation.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	animation.tween_property(button,"scale",target,0.075).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	button.set_meta("press_tween",animation)
 
 static func nav_button(value: String,symbol: String,accent: Color) -> Button:
 	var result:=button(value,false,symbol,accent)
@@ -161,12 +175,13 @@ static func nav_button(value: String,symbol: String,accent: Color) -> Button:
 static func panel(name_value: String, fill: Color, radius: int, pad: int, edge: Color = Color.TRANSPARENT) -> PanelContainer:
 	var result := PanelContainer.new()
 	result.name = name_value
-	var panel_asset:="panel-purple"
+	var panel_asset:="panel-navy"
 	if fill==PAPER or fill==SUBTLE: panel_asset="panel-paper"
 	elif fill==GOLD: panel_asset="panel-gold"
 	elif fill==SKY: panel_asset="panel-cyan"
 	elif fill==TERRACOTTA: panel_asset="panel-pink"
 	elif fill==INK: panel_asset="panel-navy"
+	elif fill==GREEN: panel_asset="panel-green"
 	result.add_theme_stylebox_override("panel",arcade_box(panel_asset,pad))
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return result
@@ -204,7 +219,7 @@ static func safe_margins(logical_size: Vector2,window_rect: Rect2i,display_safe:
 	var ratio:=logical_size/Vector2(window_rect.size)
 	return Vector4i(padding+ceili(left*ratio.x),padding+ceili(top*ratio.y),padding+ceili(right*ratio.x),padding+ceili(bottom*ratio.y))
 
-## canvas_items/expand root conversion; desktop/headless padding is deterministic.
+## canvas_items/keep_width root conversion; desktop/headless padding is deterministic.
 static func apply_safe_area(root: Control, safe: MarginContainer) -> void:
 	var padding := u(14)
 	var margins:=Vector4i(padding,padding,padding,padding)

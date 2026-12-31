@@ -347,7 +347,7 @@ func _stat_card(icon_id: String, caption: String, value: String) -> void:
 		"coin": fill = Style.GOLD
 		"flag","next": fill = Style.SKY
 		"star": fill = Style.NAVY_LIGHT
-	var text_color := Style.INK if fill.get_luminance()>0.32 else Style.PAPER
+	var text_color := Style.INK if fill in [Style.GOLD,Style.PAPER,Style.SUBTLE,Style.GREEN] else Style.PAPER
 	var card := _card(fill,Style.GOLD if icon_id=="podium" else Color.TRANSPARENT)
 	var row := HBoxContainer.new()
 	card.add_child(row)
@@ -400,10 +400,10 @@ func _magnet_card() -> void:
 	col.add_child(feature)
 	col.add_child(Style.label("Duration: %ds" % (10+2*level),15,Style.PAPER))
 	if level >= MAGNET_COSTS.size():
-		col.add_child(Style.label("MAX LEVEL",15,Style.SKY))
+		col.add_child(Style.label("MAX LEVEL",15,Style.GOLD))
 		return
 	var price: int = MAGNET_COSTS[level]
-	var button := Style.button("UPGRADE  ₹ %d" % price,true,"next",Style.GREEN)
+	var button := Style.button("UPGRADE  ₹ %d" % price,true,"next",Style.GOLD)
 	button.name="UpgradeMagnet"
 	var wallet:=int(_state.get("coins_wallet",0))
 	button.disabled = wallet<price
@@ -480,7 +480,7 @@ func _outfit_card(row: Dictionary, buying: bool, grid:GridContainer) -> void:
 	# A wrapped label shrunk to its minimum (one glyph) produced a
 	# vertical letter-by-letter price/ownership column in real renders.
 	status.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	status.add_theme_stylebox_override("normal",Style.box(Style.SKY if owned else Style.SUBTLE,8,4))
+	status.add_theme_stylebox_override("normal",Style.box(Style.GREEN if owned else Style.SUBTLE,8,4))
 	details.add_child(status)
 	var actions := VBoxContainer.new()
 	actions.add_theme_constant_override("separation",Style.u(4))
@@ -495,7 +495,7 @@ func _outfit_card(row: Dictionary, buying: bool, grid:GridContainer) -> void:
 		actions.add_child(view)
 	var text := "EQUIPPED" if selected else ("SELECT" if owned else (("FREE" if price==0 else "₹ %d" % price) if buying else "PREVIEW"))
 	var icon := "check" if selected else ("user" if owned else ("coin" if buying else "lock"))
-	var action := Style.button(text,true,icon,Style.GREEN)
+	var action := Style.button(text,true,icon,Style.GOLD)
 	action.name="SelectSkin_"+id
 	action.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	action.disabled = not available or selected or (buying and not owned and int(_state.get("coins_wallet",0)) < price)
@@ -619,7 +619,7 @@ func _warm_preview() -> void:
 	_preview_status=Style.label("",15,Style.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	_preview_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_preview_status)
-	_preview_primary=Style.button("SELECT",true,"check",Style.GREEN)
+	_preview_primary=Style.button("SELECT",true,"check",Style.GOLD)
 	_preview_primary.name="EquipPreview"
 	_preview_primary.pressed.connect(_on_preview_primary)
 	box.add_child(_preview_primary)
@@ -694,7 +694,7 @@ func _apply_preview() -> void:
 		var row:Dictionary=rows[i]
 		if row["id"]==_preview_id:
 			_preview_name.text = String(row["name"])
-			_preview_description.text=String(row.get("desc",""))
+			_preview_description.text="%s • %s" % [String(row.get("gender","")),String(row.get("desc",""))]
 			_preview_index.text="%d / %d    •    Swipe" % [i+1,rows.size()]
 			var owned:bool=_state.get("owned_outfits",["classic"]).has(_preview_id)
 			var equipped:bool=String(_state.get("selected_outfit","classic"))==_preview_id

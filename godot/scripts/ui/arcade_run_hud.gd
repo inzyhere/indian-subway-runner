@@ -117,7 +117,7 @@ func _ready() -> void:
 	var badge := Style.panel("MultiplierBadge", Style.SKY, 12, 7)
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	score_row.add_child(badge)
-	_mult_label = Style.display_label("×1", 18)
+	_mult_label = Style.display_label("×1", 18,Style.PAPER)
 	_mult_label.name = "MultiplierValue"
 	badge.add_child(_mult_label)
 

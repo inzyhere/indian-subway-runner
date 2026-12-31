@@ -9,6 +9,8 @@ const Motor = preload("res://scripts/player/runner_motor.gd")
 const G := Motor.GRAVITY
 const LAUNCH := Motor.LAUNCH
 const EPS := 0.0001
+const COYOTE_SECONDS := 0.15
+var coyote_left := 0.0
 var y := 0.0
 var vy := 0.0
 var grounded := true
@@ -23,21 +25,28 @@ func reset(height:float=0.0,id:int=0)->void:
 	grounded=true
 	support_id=id
 	landing_speed=0.0
+	coyote_left=COYOTE_SECONDS
+
+func can_jump()->bool:
+	return grounded or coyote_left>EPS
 
 func step(dt:float,samples:Array,jump:bool=false,fast_fall:bool=false)->void:
 	assert(dt>0.0)
 	landing_speed=0.0
 	var y0:=y
 	var v0:=vy
-	if jump and grounded:
+	if jump and can_jump():
+		coyote_left=0.0
 		v0=LAUNCH
 		grounded=false
 		support_id=-1
 	if fast_fall and not grounded:
+		coyote_left=0.0
 		v0=minf(v0,Motor.SLAM_MIN_VY)
 	# An existing support can move smoothly. A newly entered higher
 	# surface cannot acquire support merely because X/Z overlap.
 	if grounded:
+		coyote_left=COYOTE_SECONDS
 		# Authoring links permit an explicitly contiguous equal-height ramp
 		# seam. Do not set this on side-entry or arbitrary elevated decks.
 		for s in samples:
@@ -108,11 +117,13 @@ func step(dt:float,samples:Array,jump:bool=false,fast_fall:bool=false)->void:
 		grounded=true
 		support_id=best_id
 		landing_speed=best_impact
+		coyote_left=COYOTE_SECONDS
 	else:
 		y=end_y
 		vy=v0-gravity*dt
 		grounded=false
 		support_id=-1
+		coyote_left=maxf(0.0,coyote_left-dt)
 
 func assert_contact(visual_sole_y:float)->void:
 	if grounded:

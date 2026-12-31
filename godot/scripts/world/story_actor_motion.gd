@@ -3,7 +3,7 @@ extends RefCounted
 ## Root movement, contact event and prop ownership remain story-state authority.
 ## Existing imported animation streams are never modified.
 const CLIPS:Array[StringName]=[&"phone_handoff",&"owner_react",&"owner_recover",&"idle_character",&"owner_waiting",&"landing",&"look_back",&"caught",&"victory"]
-const DURATIONS:Dictionary={"phone_handoff":.35,"owner_react":.35,"owner_recover":.70,"idle_character":2.2,"owner_waiting":3.3,"landing":.24,"look_back":.48,"caught":.65,"victory":1.15}
+const DURATIONS:Dictionary={"phone_handoff":.35,"owner_react":1.8,"owner_recover":.70,"idle_character":2.2,"owner_waiting":3.3,"landing":.24,"look_back":.48,"caught":.65,"victory":1.15}
 # Small non-graphic gesture offsets relative to each character's own idle
 # and bone rest axes. No root translations, no collision behaviour.
 const GESTURES:Dictionary={
@@ -37,6 +37,15 @@ static func _copy_idle_pose(idle:Animation, skeleton:Skeleton3D, clip:StringName
 	a.loop_mode=Animation.LOOP_LINEAR if clip in [&"idle_character",&"owner_waiting"] else Animation.LOOP_NONE
 	var times:Array[float]=[0.0,length*.38,length*.72,length]
 	var amounts:Array[float]=[0.0,1.0,.52,0.0]
+	# A readable hold, followed by a gradual release. This is an owner's
+	# solitary surprise, not a rendered physical interaction.
+	if clip==&"owner_react":
+		times.assign([0.0,0.17,0.38,0.95,1.42,length])
+		amounts.assign([0.10,0.92,1.0,0.84,0.48,0.0])
+	elif clip==&"owner_waiting":
+		# The idle owner keeps attention on their prop rather than completing
+		# a repeated arm lift/drop every loop.
+		amounts.assign([0.65,0.92,1.0,0.65])
 	var gestures:Dictionary=IDLE_GESTURES.get(identity,IDLE_GESTURES["inzy"]) if clip==&"idle_character" else GESTURES[String(clip)]
 	for idx in range(idle.get_track_count()):
 		var typ:=idle.track_get_type(idx)

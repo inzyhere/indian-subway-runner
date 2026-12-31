@@ -71,7 +71,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_scrim = ColorRect.new()
 	_scrim.name = "ModalScrim"
-	_scrim.color = Color(0.063,0.157,0.239,0.58)
+	_scrim.color = Color(0.078,0.102,0.141,0.74)
 	_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_scrim)
 	_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -126,7 +126,7 @@ func _build_home() -> void:
 	game_title.name = "GameTitle"
 	game_title.add_theme_color_override("font_outline_color", Style.INK)
 	game_title.add_theme_constant_override("outline_size", Style.u(5))
-	game_title.add_theme_color_override("font_shadow_color",Color("#6535a5"))
+	game_title.add_theme_color_override("font_shadow_color",Color("#141A24"))
 	game_title.add_theme_constant_override("shadow_offset_y",Style.u(4))
 	game_title.add_theme_constant_override("shadow_outline_size",Style.u(3))
 	game_title.add_theme_constant_override("line_spacing",-Style.u(8))
@@ -137,7 +137,7 @@ func _build_home() -> void:
 	_home.add_child(tagline)
 	# This spacer leaves the live 3D characters and railway platform unobstructed.
 	_home.add_child(Style.spacer())
-	var run_button := Style.button("TAP TO RUN", true,"next",Style.GREEN)
+	var run_button := Style.button("TAP TO RUN", true,"next",Style.GOLD)
 	_run_button = run_button
 	run_button.name = "TapToRun"
 	run_button.custom_minimum_size.y = Style.u(68)
@@ -167,7 +167,7 @@ func _build_home() -> void:
 	_headstart_button.pressed.connect(func(): headstart_requested.emit())
 	_inventory.add_child(_headstart_button)
 	_headstart_button.hide()
-	_gifts_button = Style.button("GIFTS",false,"star",Style.TERRACOTTA)
+	_gifts_button = Style.button("GIFTS",false,"star",Style.NAVY_LIGHT)
 	_gifts_button.name = "Gifts"
 	_gifts_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_gifts_button.pressed.connect(func(): gifts_requested.emit())
@@ -185,10 +185,10 @@ func _build_home() -> void:
 	_home.add_child(nav)
 	# Four icon-first navigation tiles preserve the live-stage center.
 	for route in [
-		["Characters","users",Style.SKY,"characters"],
-		["Shop","shopping-cart",Style.VIOLET,"shop"],
-		["Missions","flag",Style.GREEN,"missions"],
-		["Records","podium",Style.GOLD,"records"]
+		["Characters","users",Style.NAVY_LIGHT,"characters"],
+		["Shop","shopping-cart",Style.NAVY_LIGHT,"shop"],
+		["Missions","flag",Style.NAVY_LIGHT,"missions"],
+		["Records","podium",Style.NAVY_LIGHT,"records"]
 	]:
 		var button := Style.nav_button(route[0],route[1],route[2])
 		button.name=String(route[0])
@@ -227,7 +227,7 @@ func _build_modal() -> void:
 	_title.custom_minimum_size.y = Style.u(46)
 	_title.add_theme_stylebox_override("normal",Style.arcade_box("title-ribbon",8))
 	body.add_child(_title)
-	_new_best = Style.label("★ NEW HIGH SCORE!", 16, Style.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	_new_best = Style.label("★ NEW HIGH SCORE!", 16, Style.PAPER, HORIZONTAL_ALIGNMENT_CENTER)
 	_new_best.name = "NewBest"
 	_new_best.add_theme_stylebox_override("normal",Style.arcade_box("button-cyan",6))
 	body.add_child(_new_best)
@@ -352,16 +352,16 @@ func _build_modal() -> void:
 		sparkle.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		sparkle.hide()
 		_sparkles.append(sparkle)
-	_reward_label = Style.label("", 19, Style.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	_reward_label = Style.label("", 19, Style.PAPER, HORIZONTAL_ALIGNMENT_CENTER)
 	_reward_label.name = "Reward"
 	_reward_label.add_theme_stylebox_override("normal",Style.box(Style.SKY,12,8))
 	_reward_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(_reward_label)
-	_gift_button = Style.button("OPEN MYSTERY BOX", true,"",Style.GREEN)
+	_gift_button = Style.button("OPEN MYSTERY BOX", true,"",Style.GOLD)
 	_gift_button.name = "OpenBox"
 	_gift_button.pressed.connect(_on_open_box)
 	body.add_child(_gift_button)
-	_continue_button = Style.button("CONTINUE", true,"check",Style.GREEN)
+	_continue_button = Style.button("CONTINUE", true,"check",Style.GOLD)
 	_continue_button.name = "AcknowledgeReward"
 	_continue_button.pressed.connect(func():
 		if _gift_phase == "revealed":
@@ -369,7 +369,7 @@ func _build_modal() -> void:
 			reward_acknowledged.emit())
 	body.add_child(_continue_button)
 	_continue_button.hide()
-	_action_button = Style.button("PLAY AGAIN", true,"reload",Style.GREEN)
+	_action_button = Style.button("PLAY AGAIN", true,"reload",Style.GOLD)
 	_action_button.name = "PrimaryAction"
 	_action_button.pressed.connect(func():
 		if _screen in ["pause","settings","credits"]:
@@ -382,7 +382,7 @@ func _build_modal() -> void:
 			else:
 				play_again_requested.emit())
 	body.add_child(_action_button)
-	_home_button = Style.button("HOME",false,"home",Style.TERRACOTTA)
+	_home_button = Style.button("HOME",false,"home",Style.NAVY_LIGHT)
 	_home_button.name = "ReturnHome"
 	_home_button.pressed.connect(func():
 		if can_leave():

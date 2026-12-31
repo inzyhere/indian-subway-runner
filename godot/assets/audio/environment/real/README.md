@@ -148,3 +148,17 @@ e17a833e24a9016c09d5fe50a20476dd0cf02c87c74383cd236248e1233597c0  metal_impact.o
 0.72 s at 8.36 s, mono 32 kHz, 70 Hz high-pass/7.6 kHz low-pass, -2 dB,
 6 ms attack/160 ms decay fade, Ogg Vorbis q4. Original recording verified CC0;
 no generated audio or music. Rebuild using tools/audio/build_metal_impact.py.
+
+## v8 occasional road horn
+
+[Anzbot – BEEP BEEP.mp3](https://freesound.org/people/Anzbot/sounds/563346/) is
+two real horn sounds extracted by the uploader from Indian traffic recordings,
+explicitly [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+Official source page and license verified 2027-01-01 IST. Complete public HQ
+preview (1.67 seconds), filtered 160–6500 Hz, -3 dB, 10 ms attack fade, mono
+32 kHz Vorbis q4. Decoded derivative mean/peak -25.7/-7.3 dBFS.
+
+- Preview SHA256: `13f3d08a3443952a62d749992d75bfc8b509fdee1ec261c4c8ae8522dced74f8`
+- Asset SHA256: `5ac35beca663991442f7579a11f4ec817a07997eeda9a09af85a1f6f7489a861`
+
+The recording is used sparsely on visible road actors only, not train stock.

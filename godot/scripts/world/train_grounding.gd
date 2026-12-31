@@ -5,7 +5,7 @@ const Profiles = preload("res://scripts/world/hazard_profiles.gd")
 const Aligned = preload("res://scripts/world/aligned_track.gd")
 const Coach = preload("res://scripts/world/arcade_coach.gd")
 const Datum = preload("res://scripts/world/rail_datum.gd")
-const SHADOW_Y := .175
+const SHADOW_Y := .139 # .014m above highest measured sleeper; below rail head .34
 const RAIL_HEAD_HALF_WIDTH := Datum.HEAD_HALF_WIDTH
 static var _mesh: PlaneMesh
 static var _material: ShaderMaterial
@@ -136,7 +136,7 @@ varying float opacity_strength;
 void vertex() { opacity_strength = INSTANCE_CUSTOM.x; }
 void fragment() {
 	vec2 p=abs(UV*2.0-1.0);
-	float falloff=(1.0-smoothstep(0.24,1.0,p.x))*(1.0-smoothstep(0.45,1.0,p.y));
+	float falloff=(1.0-smoothstep(0.38,1.0,p.x))*(1.0-smoothstep(0.67,1.0,p.y));
 	ALBEDO=vec3(.037,.029,.023);
 	ALPHA=falloff*opacity_strength;
 }
@@ -161,13 +161,13 @@ static func attach(parent: Node3D, art: Node3D, kind: String) -> MultiMeshInstan
 	for report in reports:
 		var b: AABB = report["bounds"]
 		var c:=b.get_center()
-		transforms.append(Transform3D(Basis.from_scale(Vector3(b.size.x*1.22,1,b.size.z*1.04)),Vector3(c.x,SHADOW_Y,c.z)))
-		opacity.append(.47)
+		transforms.append(Transform3D(Basis.from_scale(Vector3(b.size.x*1.16,1,b.size.z*1.02)),Vector3(c.x,SHADOW_Y,c.z)))
+		opacity.append(.60)
 		for contact in report["contacts"]:
 			var p: Vector3 = contact
 			# One stronger soft wheel contact per axle/side, same shared draw.
 			transforms.append(Transform3D(Basis.from_scale(Vector3(.57,1,.78)),Vector3(p.x,SHADOW_Y+.002,p.z)))
-			opacity.append(.38)
+			opacity.append(.44)
 	var multi:=MultiMesh.new()
 	multi.transform_format=MultiMesh.TRANSFORM_3D
 	multi.use_custom_data=true
@@ -183,7 +183,7 @@ static func attach(parent: Node3D, art: Node3D, kind: String) -> MultiMeshInstan
 	shadow.layers=1
 	shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shadow.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
-	shadow.visibility_range_end=42.0
+	shadow.visibility_range_end=52.0
 	shadow.visibility_range_end_margin=4.0
 	shadow.set_meta("grounding_reports",reports)
 	parent.add_child(shadow)
