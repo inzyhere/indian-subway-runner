@@ -1,4 +1,4 @@
-name: Godot Gameplay Capture
+name: Godot Gameplay Capture (Compatibility fallback)
 
 on:
   workflow_dispatch:

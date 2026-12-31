@@ -80,7 +80,7 @@ func _make_next() -> Dictionary:
 		"blocked_lane": blocked,
 		"safe_lane": safe_lane,
 		"kind": kind,
-		"companion_lane": (3-safe_lane-blocked) if _index % 4 != 0 or RoofCourse.enabled(_index) else -1,
+		"companion_lane": (3-safe_lane-blocked) if _index % 4 != 0 and not RoofCourse.enabled(_index) else -1,
 		"companion_ratio": minf(MAX_APPROACH_RATIO,1.40+float(_index)*0.018),
 		"approach_ratio": approach_ratio,
 		"reward": reward,

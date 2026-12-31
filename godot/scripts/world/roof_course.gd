@@ -7,7 +7,9 @@ const HEIGHT := 3.36
 const DECK_HALF := 23.0
 const COURSE_HALF := 32.0
 const BRIDGE_HEIGHT := HEIGHT + 0.90
-const BRIDGE_HALF := 13.0
+const BRIDGE_HALF := 5.5
+const BRIDGE_SPAN_HALF := 6.4
+const BRIDGE_THICKNESS := 0.34
 const SUPPORT_HALF_WIDTH := 0.66
 
 static func enabled(index: int) -> bool:
@@ -58,26 +60,30 @@ static func _box(parent: Node3D, label: String, size: Vector3, pos: Vector3, til
 	item.rotation.x = tilt
 	parent.add_child(item)
 
-# A separate fictional elevated game platform, not a real infrastructure model.
+# Compact cross-track concrete overbridge, visually tied to roadside scenery.
+# This is a fictional game-only platform, not a real railway structure.
 static func build_bridge(parent: Node3D, x: float) -> void:
 	var bridge := Node3D.new()
 	bridge.name = "ArcadeBridge"
 	bridge.position.x = x
 	parent.add_child(bridge)
 	var deck := StandardMaterial3D.new()
-	deck.albedo_color=Color(0.44,0.38,0.26)
-	deck.roughness=0.62
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color=Color(0.17,0.36,0.47)
-	steel.metallic=0.30
-	steel.roughness=0.5
-	var edge := StandardMaterial3D.new()
-	edge.albedo_color=Color(0.96,0.63,0.15)
-	_box(bridge,"BridgeWalkway",Vector3(1.6,0.2,BRIDGE_HALF*2),Vector3(0,BRIDGE_HEIGHT-0.10,0),0,deck)
+	deck.albedo_color=Color(0.48,0.46,0.41)
+	deck.roughness=0.88
+	var concrete := preload("res://scripts/world/railway_surfaces.gd").surface("concrete")
+	var curb := StandardMaterial3D.new()
+	curb.albedo_color=Color(0.64,0.60,0.53)
+	curb.roughness=0.85
+	var accent := StandardMaterial3D.new()
+	accent.albedo_color=Color(0.88,0.63,0.20)
+	accent.roughness=0.7
+	_box(bridge,"CrossTrackConcreteDeck",Vector3(BRIDGE_SPAN_HALF*2,BRIDGE_THICKNESS,BRIDGE_HALF*2),Vector3(0,BRIDGE_HEIGHT-BRIDGE_THICKNESS*0.5,0),0,concrete)
+	_box(bridge,"BridgeWalkway",Vector3(BRIDGE_SPAN_HALF*2,0.05,BRIDGE_HALF*2-0.16),Vector3(0,BRIDGE_HEIGHT-0.025,0),0,deck)
 	for side in [-1.0,1.0]:
-		_box(bridge,"BridgeEdge",Vector3(0.08,0.10,BRIDGE_HALF*2),Vector3(side*0.76,BRIDGE_HEIGHT,0),0,edge)
-		_box(bridge,"BridgeRail",Vector3(0.09,0.09,BRIDGE_HALF*2),Vector3(side*0.82,BRIDGE_HEIGHT+0.64,0),0,steel)
-		for i in range(9):
-			_box(bridge,"BridgePost",Vector3(0.1,0.7,0.12),Vector3(side*0.82,BRIDGE_HEIGHT+0.32,-12.0+i*3.0),0,steel)
-		for i in range(8):
-			_box(bridge,"BridgeTruss",Vector3(0.12,0.12,3.2),Vector3(side*0.80,BRIDGE_HEIGHT-0.60,-10.5+i*3.0),0.35 if i%2==0 else -0.35,steel)
+		# Piers are beyond the virtual running lanes; no traffic on arcade route.
+		_box(bridge,"ConcretePier",Vector3(0.75,BRIDGE_HEIGHT-BRIDGE_THICKNESS,2.2),Vector3(side*5.95,(BRIDGE_HEIGHT-BRIDGE_THICKNESS)*0.5,0),0,concrete)
+		_box(bridge,"BridgeParapet",Vector3(0.22,0.44,BRIDGE_HALF*2),Vector3(side*6.22,BRIDGE_HEIGHT+0.22,0),0,curb)
+		for i in range(3):
+			_box(bridge,"BridgeApproachMark",Vector3(0.5,0.018,0.12),Vector3(LANES[i],BRIDGE_HEIGHT+0.009,side*(BRIDGE_HALF-0.25)),0,accent)
+		# Front/back edge fascia stays below the playable deck.
+		_box(bridge,"ConcreteFascia",Vector3(BRIDGE_SPAN_HALF*2,0.28,0.16),Vector3(0,BRIDGE_HEIGHT-0.20,side*(BRIDGE_HALF-0.08)),0,curb)

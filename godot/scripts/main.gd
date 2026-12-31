@@ -1,5 +1,6 @@
 extends Node3D
 
+const GameplayPool = preload("res://scripts/world/gameplay_pool.gd")
 const FrameBudget = preload("res://scripts/world/frame_budget.gd")
 const MobileLighting = preload("res://scripts/world/mobile_lighting.gd")
 const FieldAudio = preload("res://scripts/audio/field_audio.gd")
@@ -85,6 +86,7 @@ var _pursuer_anim: AnimationPlayer
 var _camera: Camera3D
 var _camera_base := Vector3(0.0, 3.65, 5.9)
 var _dynamic: Node3D
+var _gameplay_pool := GameplayPool.new()
 var _environment: Environment
 var _sky_material: Material
 var _mobile_probe: ReflectionProbe
@@ -583,6 +585,7 @@ func _build_world() -> void:
 	_dynamic = Node3D.new()
 	_dynamic.name = "Dynamic"
 	add_child(_dynamic)
+	_warm_gameplay_pool()
 
 	_music = AudioStreamPlayer.new()
 	_music.name = "Music"
@@ -1289,9 +1292,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_chapter = 1
 	if not _mobile_rendering:
 		StationArt.apply_light(_environment, _sky_material as ProceduralSkyMaterial, _sun, 0)
-	for child in _dynamic.get_children():
-		_dynamic.remove_child(child)
-		child.queue_free()
+	_gameplay_pool.release_all()
 	_obstacles.clear()
 	_roof_courses.clear()
 	_roof_floor = 0.0
@@ -1663,17 +1664,15 @@ func _capture_bridge_drive() -> void:
 		return
 	for row in _roof_courses:
 		var offset := _distance-float(row["center"])
-		if _bridge_phase == 0 and _roof_kind == "roof" and _motor.y < 0.01 and offset >= -18.0 and offset < -12.0:
+		if _bridge_phase == 0 and _roof_kind == "roof" and _motor.y < 0.01 and offset >= -RoofCourse.BRIDGE_HALF-_speed*0.25 and offset < -RoofCourse.BRIDGE_HALF:
 			_jump()
-			_move_lane(int(row["bridge_lane"])-_motor.lane)
 			_bridge_phase=1
 		elif _bridge_phase==1 and _roof_kind=="bridge" and _motor.y<0.01:
 			_bridge_phase=2
 			if _capture_requested:
 				_capture_frame(101)
-		elif _bridge_phase==2 and _roof_kind=="bridge" and offset>=-1.0 and _motor.y<0.01:
+		elif _bridge_phase==2 and _roof_kind=="bridge" and offset>=1.2 and _motor.y<0.01:
 			_jump()
-			_move_lane(int(row["lane"])-_motor.lane)
 			_bridge_phase=3
 		elif _bridge_phase==3 and _roof_kind=="roof" and _motor.y<0.01:
 			_bridge_phase=4
@@ -1690,7 +1689,9 @@ func _update_roof_support() -> void:
 		var offset := _distance-center
 		var height := RoofCourse.height_at(offset)
 		var kind := "roof"
-		if absf(offset)<=RoofCourse.BRIDGE_HALF and absf(_motor.x-float(LANES[int(row.get("bridge_lane",0))])) <= RoofCourse.SUPPORT_HALF_WIDTH:
+		var bridge_in_range: bool = absf(offset)<=RoofCourse.BRIDGE_HALF and absf(_motor.x)<=RoofCourse.BRIDGE_SPAN_HALF
+		var bridge_landing: bool = _motor.vy<=0.0 and (feet>=RoofCourse.BRIDGE_HEIGHT or (_previous_feet.y>=RoofCourse.BRIDGE_HEIGHT and feet<RoofCourse.BRIDGE_HEIGHT))
+		if bridge_in_range and ((_roof_kind=="bridge" and is_equal_approx(center,_roof_center)) or bridge_landing):
 			height=RoofCourse.BRIDGE_HEIGHT
 			kind="bridge"
 		elif absf(_motor.x-float(LANES[int(row["lane"])])) > RoofCourse.SUPPORT_HALF_WIDTH or height<=0.0:
@@ -1768,7 +1769,7 @@ func _update_world(delta: float) -> void:
 		if not bool(_obstacles[i].get("roof",false)) and not bool(_obstacles[i].get("parked",false)):
 			_check_train_warning(_obstacles[i])
 		if node.position.z > float(_obstacles[i]["half_length"]) + 16.0:
-			node.queue_free()
+			_gameplay_pool.release(node)
 			_obstacles.remove_at(i)
 
 	for i in range(_roof_courses.size()-1,-1,-1):
@@ -1779,7 +1780,7 @@ func _update_world(delta: float) -> void:
 		node.position.z += _speed * delta
 		node.rotation_degrees.y += delta * 180.0
 		if node.position.z > 18.0:
-			node.queue_free()
+			_gameplay_pool.release(node)
 			_coins.remove_at(i)
 
 	for i in range(_powerups.size() - 1, -1, -1):
@@ -1787,7 +1788,7 @@ func _update_world(delta: float) -> void:
 		node.position.z += _speed * delta
 		node.rotation_degrees.z += delta * 120.0
 		if node.position.z > 18.0:
-			node.queue_free()
+			_gameplay_pool.release(node)
 			_powerups.remove_at(i)
 
 	if not _tutorial_spawned and _running:
@@ -1822,18 +1823,12 @@ func _spawn_wave(wave: Dictionary) -> void:
 		_spawn_obstacle(companion,"train",(_distance-center)*companion_ratio,companion_ratio)
 	var roof := bool(wave.get("roof",false))
 	if roof:
-		_spawn_obstacle(safe_lane,"consist",_distance-center,1.0)
-		var entry := _obstacles[-1]
-		entry["roof"] = true
-		entry["half_length"] = RoofCourse.COURSE_HALF
-		RoofCourse.build_deck(entry["node"])
-		var bridge_lane := 1 if safe_lane!=1 else 0
-		RoofCourse.build_bridge(entry["node"],float(LANES[bridge_lane])-float(LANES[safe_lane]))
-		_roof_courses.append({"center": center, "lane": safe_lane, "bridge_lane": bridge_lane})
-		for offset in [-21,-16,-11,-6,-1,4,9,14,19,25]:
+		_spawn_obstacle(safe_lane,"consist",_distance-center,1.0,true)
+		_roof_courses.append({"center": center, "lane": safe_lane})
+		for offset in [-21,-16,-11,9,14,19,25]:
 			_spawn_coin(safe_lane,_distance-center-float(offset),RoofCourse.height_at(float(offset)),"roof")
-		for offset in [-10,-6,-2,2,6,10]:
-			_spawn_coin(bridge_lane,_distance-center-float(offset),RoofCourse.BRIDGE_HEIGHT,"bridge")
+		for offset in [-3,0,3]:
+			_spawn_coin(safe_lane,_distance-center-float(offset),RoofCourse.BRIDGE_HEIGHT,"bridge")
 	if not roof:
 		for offset in RoutePlanner.TRAIL_OFFSETS:
 			_spawn_coin(safe_lane, _distance - (center + float(offset)))
@@ -1844,9 +1839,8 @@ func _next_entity_id() -> int:
 	_entity_id += 1
 	return _entity_id
 
-func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 1.0) -> void:
+func _create_obstacle(kind: String, coach_path: String, roof: bool) -> Node3D:
 	var node := Node3D.new()
-	node.position = Vector3(LANES[lane], 0.0, z)
 
 	var color := Color(0.95, 0.45, 0.10, 1.0)
 	var glb_path := MODEL_LOW_BARRIER
@@ -1871,7 +1865,7 @@ func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 
 		var shape: Dictionary = HazardProfiles.volumes(kind)[0]
 		size = Vector3(float(shape["width"])*2.0, float(shape["top"]), half_length*2.0)
 
-	var visual: Node3D = RailConsist.build(HazardProfiles.COACH_MODEL if _entity_id % 2 == 0 else HazardProfiles.LHB_MODEL) if kind=="consist" else _instance_model(glb_path)
+	var visual: Node3D = RailConsist.build(coach_path) if kind=="consist" else _instance_model(glb_path)
 	if visual != null:
 		visual.scale = Vector3(visual_scale, visual_scale, visual_scale)
 		if HazardProfiles.is_train(kind):
@@ -1880,7 +1874,7 @@ func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 
 	elif HazardProfiles.is_train(kind):
 		push_error("Required measured train asset missing: " + glb_path)
 		node.free()
-		return
+		return null
 	else:
 		var loaded = load(model_path)
 		var mesh := loaded as Mesh
@@ -1898,12 +1892,73 @@ func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 
 	if not HazardProfiles.is_train(kind):
 		_decorate_warning_barrier(visual,kind)
 
+	if roof:
+		RoofCourse.build_deck(node)
+		RoofCourse.build_bridge(node,0.0)
+	if HazardProfiles.is_train(kind):
+		for item in visual.find_children("*","GeometryInstance3D",true,false):
+			(item as GeometryInstance3D).layers=2
+		_prepare_train_audio(node)
+	return node
+
+func _warm_gameplay_pool() -> void:
+	# Conservative concurrent horizon: introductory cars + multiple future waves.
+	for kind in ["low","high","train","metro","engine"]:
+		var count:=8 if kind=="train" else 4
+		for i in range(count):
+			_register_pooled("obstacle_"+kind,_create_obstacle(kind,HazardProfiles.COACH_MODEL,false))
+	for i in range(2):
+		var suffix: String = ["a","b"][i]
+		var coach: String = [HazardProfiles.COACH_MODEL,HazardProfiles.LHB_MODEL][i]
+		for copy in range(3):
+			_register_pooled("obstacle_consist_"+suffix,_create_obstacle("consist",coach,false))
+		for copy in range(2):
+			_register_pooled("roof_consist_"+suffix,_create_obstacle("consist",coach,true))
+	for i in range(64):
+		_register_pooled("coin",_create_coin())
+	for kind in POWERUP_TYPES:
+		for i in range(4):
+			_register_pooled("power_"+kind,_create_powerup(kind))
+	print("GAMEPLAY_POOL warmed=",_gameplay_pool.capacity())
+
+func _register_pooled(key: String,node: Node3D) -> void:
+	assert(node!=null)
 	_dynamic.add_child(node)
-	if _capture_witness_enabled and kind == "metro":
-		_capture_seen_metro = true
-	if _capture_witness_enabled and HazardProfiles.is_train(kind) and approach_ratio > 1.0:
-		_capture_seen_moving_train = true
-	_obstacles.append({"id": _next_entity_id(), "node": node, "lane": lane, "kind": kind, "hit": false, "passed": false, "half_length": half_length, "warned": false, "approach_ratio": approach_ratio})
+	_gameplay_pool.register(key,node)
+
+func _prepare_train_audio(train: Node3D) -> void:
+	var horn:=AudioStreamPlayer3D.new()
+	horn.name="ApproachWarningHorn"
+	horn.stream=TRAIN_HORN
+	horn.unit_size=14.0
+	horn.max_distance=46.0
+	horn.volume_db=-12.0
+	train.add_child(horn)
+	var wheels:=AudioStreamPlayer3D.new()
+	wheels.name="RecordedRollingTrain"
+	wheels.stream=TRAIN_WHEELS
+	wheels.position=Vector3(0,0.4,0)
+	wheels.unit_size=18.0
+	wheels.max_distance=55.0
+	wheels.volume_db=-3.0
+	train.add_child(wheels)
+
+func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 1.0, roof: bool = false) -> void:
+	var key: String = "roof_consist" if roof else "obstacle_"+kind
+	if kind=="consist":
+		key+="_a" if _entity_id%2==0 else "_b"
+	var node:=_gameplay_pool.acquire(key)
+	if node==null:
+		return
+	node.position=Vector3(LANES[lane],0,z)
+	if roof:
+		(node.get_node("ArcadeBridge") as Node3D).position.x=-float(LANES[lane])
+	if _capture_witness_enabled and kind=="metro":
+		_capture_seen_metro=true
+	if _capture_witness_enabled and HazardProfiles.is_train(kind) and approach_ratio>1.0:
+		_capture_seen_moving_train=true
+	var half_length:=RoofCourse.COURSE_HALF if roof else HazardProfiles.half_depth(kind)
+	_obstacles.append({"id":_next_entity_id(),"node":node,"lane":lane,"kind":kind,"hit":false,"passed":false,"half_length":half_length,"warned":false,"approach_ratio":approach_ratio,"roof":roof})
 
 # Generic high-contrast warning paint, not borrowed reference artwork.
 func _decorate_warning_barrier(model: Node3D, kind: String) -> void:
@@ -1926,11 +1981,8 @@ func _decorate_warning_barrier(model: Node3D, kind: String) -> void:
 			model.add_child(panel)
 
 
-func _spawn_coin(lane: int, z: float, elevation: float = 0.0, surface: String = "ground") -> void:
+func _create_coin() -> Node3D:
 	var node := Node3D.new()
-	node.position = Vector3(LANES[lane], 0.95+elevation, z)
-	node.set_meta("pickup_elevation",elevation)
-	node.set_meta("pickup_surface",surface)
 
 	var model := _instance_model(MODEL_COIN)
 	if model != null:
@@ -1959,13 +2011,20 @@ func _spawn_coin(lane: int, z: float, elevation: float = 0.0, surface: String = 
 			coin.material_override = _make_material(Color(1.0, 0.82, 0.18, 1.0))
 			node.add_child(coin)
 
-	_dynamic.add_child(node)
-	_coins.append({"id": _next_entity_id(), "node": node, "lane": lane})
+	return node
 
-func _spawn_powerup(lane: int, z: float, kind: String, elevation: float = 0.0) -> void:
-	var node := Node3D.new()
-	node.position = Vector3(LANES[lane], 1.2+elevation, z)
+func _spawn_coin(lane: int,z: float,elevation: float=0.0,surface: String="ground")->void:
+	var node:=_gameplay_pool.acquire("coin")
+	if node==null:
+		return
+	node.position=Vector3(LANES[lane],0.95+elevation,z)
+	node.rotation=Vector3.ZERO
 	node.set_meta("pickup_elevation",elevation)
+	node.set_meta("pickup_surface",surface)
+	_coins.append({"id":_next_entity_id(),"node":node,"lane":lane})
+
+func _create_powerup(kind:String) -> Node3D:
+	var node := Node3D.new()
 
 	var color := _powerup_color(kind)
 	var model := _instance_model(String(POWERUP_MODELS[kind]))
@@ -1987,8 +2046,16 @@ func _spawn_powerup(lane: int, z: float, kind: String, elevation: float = 0.0) -
 		visual.material_override = _make_material(color)
 		node.add_child(visual)
 
-	_dynamic.add_child(node)
-	_powerups.append({"id": _next_entity_id(), "node": node, "lane": lane, "kind": kind})
+	return node
+
+func _spawn_powerup(lane:int,z:float,kind:String,elevation:float=0.0)->void:
+	var node:=_gameplay_pool.acquire("power_"+kind)
+	if node==null:
+		return
+	node.position=Vector3(LANES[lane],1.2+elevation,z)
+	node.rotation=Vector3.ZERO
+	node.set_meta("pickup_elevation",elevation)
+	_powerups.append({"id":_next_entity_id(),"node":node,"lane":lane,"kind":kind})
 
 func _powerup_color(kind: String) -> Color:
 	if kind == "shield":
@@ -2021,6 +2088,9 @@ func _check_collisions() -> void:
 			var surface := RoofCourse.height_at(p1.z)
 			if surface > 0.30 and absf(p1.x) < 1.2 and p1.y < surface-0.10:
 				time = 0.0
+			var cross_x := -node.position.x
+			# Arcade deck underside is solid; ground alternate route remains open.
+			time=minf(time,Contacts.solid(p0-Vector3(cross_x,0,0),p1-Vector3(cross_x,0,0),RoofCourse.BRIDGE_SPAN_HALF,RoofCourse.BRIDGE_HALF,RoofCourse.BRIDGE_HEIGHT-RoofCourse.BRIDGE_THICKNESS,RoofCourse.BRIDGE_HEIGHT-0.08,height))
 		for shape in HazardProfiles.volumes(kind):
 			var offset := Vector3(float(shape["x"]), 0.0, 0.0)
 			time = minf(time, Contacts.solid(p0 - offset, p1 - offset, float(shape["width"]), float(shape["depth"]), float(shape["bottom"]), float(shape["top"]), height))
@@ -2064,7 +2134,7 @@ func _check_collisions() -> void:
 				var index := _powerups.find(e)
 				if index >= 0:
 					_apply_powerup(String(e["kind"]))
-					(e["node"] as Node3D).queue_free()
+					_gameplay_pool.release(e["node"] as Node3D)
 					_powerups.remove_at(index)
 			3:
 				if not bool(e["passed"]) and not bool(e["hit"]):
@@ -2085,7 +2155,7 @@ func _collect_coin(index: int) -> void:
 	_coin_count += 1
 	_score += 10.0
 	_field_audio.coin()
-	node.queue_free()
+	_gameplay_pool.release(node)
 	_coins.remove_at(index)
 
 func _apply_powerup(kind: String) -> void:
@@ -2164,29 +2234,16 @@ func _check_train_warning(entry: Dictionary) -> void:
 	_story_voice.play_event("incoming_train")
 	if not _effects_enabled():
 		return
-	var horn := AudioStreamPlayer3D.new()
-	horn.name = "ApproachWarningHorn"
-	horn.stream = TRAIN_HORN
-	horn.position = Vector3(0,1.6,float(entry["half_length"]))
-	horn.unit_size = 14.0
-	horn.max_distance = 46.0
-	horn.volume_db = -12.0
-	train.add_child(horn)
-	entry["horn_node"] = horn
+
+	var horn:=train.get_node("ApproachWarningHorn") as AudioStreamPlayer3D
+	horn.position=Vector3(0,1.6,float(entry["half_length"]))
+	entry["horn_node"]=horn
 	horn.play()
-	# Separate localized, genuine wheel/rolling noise only for moving trains.
-	if float(entry.get("approach_ratio",1.0)) > 1.0:
-		var wheels := AudioStreamPlayer3D.new()
-		wheels.name = "RecordedRollingTrain"
-		wheels.stream = TRAIN_WHEELS
-		wheels.position = Vector3(0,0.4,0)
-		wheels.unit_size = 18.0
-		wheels.max_distance = 55.0
-		wheels.volume_db = -3.0
-		train.add_child(wheels)
-		entry["wheel_node"] = wheels
+	if float(entry.get("approach_ratio",1.0))>1.0:
+		var wheels:=train.get_node("RecordedRollingTrain") as AudioStreamPlayer3D
+		entry["wheel_node"]=wheels
 		wheels.play()
-		_capture_wheel_audio += 1
+		_capture_wheel_audio+=1
 
 func _stop_train_horns() -> void:
 	for entry in _obstacles:
