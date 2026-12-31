@@ -19,6 +19,8 @@ matching recording; no substitute synthetic or falsely captioned voice is used.
 | roll_gravel | [Boots Gravel Feet Slide 1_6 by Joao_Janz, 0.05s/0.60s, +8 dB and fades](https://freesound.org/people/Joao_Janz/sounds/504382/) — CC0 | real recorded foley |
 | ui_click | [Button Click by DeWildAshDev, 0s/0.25s, faded](https://freesound.org/people/DeWildAshDev/sounds/858919/) — CC0 | real recorded foley |
 | gravel_impact | [Human jumping down to gravel with impact by DeqstersLab, 0.18s/0.7s, faded](https://freesound.org/people/DeqstersLab/sounds/819656/) — CC0 | real recorded foley |
+| runner_breath | [Heavy Breathing Man/Boy by darranambler](https://freesound.org/people/darranambler/sounds/321669/) — CC0 | 0.4s/4.8s, real microphone-recorded exertion; not spoken dialogue. |
+| runner_cloth | [Jacket/Cloth Rustle 7 by brandondelehoy](https://freesound.org/people/brandondelehoy/sounds/494793/) — CC0 | Full 0.648s recording, faded. |
 | station_pa | [train local-train_ladies.mp3 by chhavi](https://freesound.org/people/chhavi/sounds/471832/) — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 60s/9s; edited excerpt of recorded Mumbai local train announcement. |
 
 Each clip is retained with its original creator attribution and source license;
@@ -43,4 +45,6 @@ fda8f558b81c6953ff47c5ef42f92182216a496fe62d660f4677adc8c8d01ec9  gravel_c.ogg
 a1c7ac67440f6ef9f95dd73749f4ad5aba9aeed4135a2d6db35e8fed6c13eac3  roll_gravel.ogg
 14d930d1dd3cd003738401d5cba99f9a6adff6d4f70b9a1c9d0be70f0dd5d324  ui_click.ogg
 677d57ec84a7acf249202dae1dac1104553c61f13fe90f412769888f947d55e2  gravel_impact.ogg
+6553ea5e379f9ba80c7a930ce891fd95057355372272e2c29951becf230ad456  runner_cloth.ogg
+3e9f766d0860355b6ae4dbcfb507abeb0dc9a67fd9a3de21ed9c4ff3d71365fe  runner_breath.ogg
 ```

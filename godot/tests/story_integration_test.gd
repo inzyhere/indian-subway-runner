@@ -29,10 +29,14 @@ func _run() -> void:
 	game._on_start_pressed()
 	require(game._camera.position.is_equal_approx(before_camera) and game._player.position.is_equal_approx(before_runner) and game._pursuer.position.is_equal_approx(before_pursuer),"play keeps the exact home scene without a teleport")
 	require(game._opening_active and not game._running and not game._story_panel.visible, "home starts animated opening once")
-	require(game._voice_caption.text.begins_with("टीसी:"), "intro routed through voice captions")
+	require(game._voice_caption.text.begins_with("टीसी:"), "intro routed internally")
+	require(not game._voice_caption.visible and not game._status_label.visible,"no subtitle or instruction strip over intro")
+	require(is_instance_valid(game._inzy_expression), "Inzy expression modifier attached to original rig")
 	var start_segment: Vector3 = game._track_segments[0].position
 	for tick in range(143):
 		game._physics_process(1.0/60.0)
+		if tick == 83:
+			require(game._inzy_expression.head_yaw > 0.2, "defiant glance occurs during launch")
 	require(game._opening_active and game._player.position.z < -2.0,"runner travels through a stationary world before gameplay")
 	require(game._track_segments[0].position.is_equal_approx(start_segment),"opening scenery does not move under stationary feet")
 	require(parked.position.is_equal_approx(parked_start),"parked car remains present and stationary during launch")
@@ -42,6 +46,8 @@ func _run() -> void:
 	var before_speed: float = game._speed
 	game._physics_process(1.0/60.0)
 	require(game._running and not game._opening_active, "opening transitions into chase")
+	require(absf(game._inzy_expression.head_yaw) < 0.001,"expression blends back to neutral before gameplay")
+	require(not game._voice_caption.visible and not game._status_label.visible,"no running subtitles or status text")
 	require(absf(game._player.position.z)<0.001,"floating origin rebased onto the player")
 	require((game._track_segments[0].position-game._camera.position).distance_to(previous_relative)<0.12,"camera/scenery relation continuous across handoff")
 	require((game._pursuer.position-game._player.position).distance_to(previous_chase)<0.12,"actor separation continuous across handoff")

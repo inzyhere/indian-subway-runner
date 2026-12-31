@@ -11,6 +11,12 @@ var _birds: AudioStreamPlayer
 var _reaction: AudioStreamPlayer
 var _coin: AudioStreamPlayer
 var _action: AudioStreamPlayer
+var _breath: AudioStreamPlayer
+var _cloth: AudioStreamPlayer
+var _exertion_time := 0.0
+var _breath_next := 8.0
+var breath_events := 0
+var cloth_events := 0
 var jump_events := 0
 var roll_events := 0
 var coin_events := 0
@@ -34,7 +40,7 @@ func _player(label: String, gain: float) -> AudioStreamPlayer:
 	return p
 
 func configure() -> void:
-	for clip in GRAVEL + METAL + ["gravel_land", "metal_land", "station_crowd", "sparrow", "reaction", "coin_collect", "roll_gravel", "ui_click", "gravel_impact"]:
+	for clip in GRAVEL + METAL + ["gravel_land", "metal_land", "station_crowd", "sparrow", "reaction", "coin_collect", "roll_gravel", "ui_click", "gravel_impact", "runner_breath", "runner_cloth"]:
 		_clips[clip] = load(ROOT + clip + ".ogg") as AudioStreamOggVorbis
 	_step = _player("RealFootContacts", -9.0)
 	_station = _player("RealStationCrowd", -22.0)
@@ -43,6 +49,10 @@ func configure() -> void:
 	_coin = _player("CoinCollection", -3.0)
 	_coin.stream = _clips["coin_collect"]
 	_action = _player("RecordedAction", -10.0)
+	_breath = _player("RunnerExertion", -17.0)
+	_breath.stream = _clips["runner_breath"]
+	_cloth = _player("RunnerCloth", -16.0)
+	_cloth.stream = _clips["runner_cloth"]
 	var station := (_clips["station_crowd"] as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
 	station.loop = true
 	_station.stream = station
@@ -59,7 +69,7 @@ func set_enabled(value: bool) -> void:
 
 func set_paused(value: bool) -> void:
 	_paused = value
-	for p in [_step, _station, _birds, _reaction, _coin, _action]:
+	for p in [_step, _station, _birds, _reaction, _coin, _action, _breath, _cloth]:
 		p.stream_paused = value
 	if not value and (_active or _menu_ambience) and _enabled:
 		_start_ambience()
@@ -92,7 +102,7 @@ func _start_ambience() -> void:
 		_birds.play()
 
 func _stop() -> void:
-	for p in [_step, _station, _birds, _reaction, _coin, _action]:
+	for p in [_step, _station, _birds, _reaction, _coin, _action, _breath, _cloth]:
 		p.stop()
 
 func reset() -> void:
@@ -109,6 +119,10 @@ func reset() -> void:
 	coin_events = 0
 	jump_events = 0
 	roll_events = 0
+	breath_events = 0
+	cloth_events = 0
+	_exertion_time = 0.0
+	_breath_next = 8.0
 
 func coin() -> void:
 	if _active and _enabled and not _paused:
@@ -141,6 +155,24 @@ func action(kind: String, on_roof: bool = false) -> void:
 		_action.volume_db = gain
 		_action.stream = _clips[sound]
 		_action.play()
+
+func exertion(dt: float, speed: float) -> void:
+	# Human panting is sparse and tied to sustained pursuit, not every frame.
+	if not _active or not _enabled or _paused or speed < 3.5:
+		return
+	_exertion_time += maxf(0.0, dt)
+	if _exertion_time < _breath_next or _breath.playing:
+		return
+	_breath.volume_db = lerpf(-21.0, -15.0, clampf((speed - 4.0) / 12.0, 0.0, 1.0))
+	_breath.play()
+	breath_events += 1
+	_breath_next = _exertion_time + 11.0
+
+func cloth() -> void:
+	# Short actual jacket rustle when a lane input is accepted or a real action begins.
+	if _active and _enabled and not _paused and not _cloth.playing:
+		_cloth.play()
+		cloth_events += 1
 
 func reaction() -> void:
 	if _enabled and not _paused and _active:
@@ -201,7 +233,7 @@ func _play_contact(sample_name: String) -> void:
 	_step.play()
 
 func shutdown() -> void:
-	for p in [_step,_station,_birds,_reaction,_coin,_action]:
+	for p in [_step,_station,_birds,_reaction,_coin,_action,_breath,_cloth]:
 		if is_instance_valid(p):
 			p.stop()
 			p.stream = null

@@ -35,7 +35,7 @@ const CHARACTER_HEIGHT := 1.85
 const SLIDE_HEIGHT := 1.10
 const CHAPTER_SCORE_STEP := 450.0
 const CHAPTERS = [
-	{"title": "PLATFORM 7", "line": "TC asks for a ticket. The boy has none!", "hint": "Dodge obstacles and stay ahead of the TC."},
+	{"title": "PLATFORM 7", "line": "TC asks Inzy for a ticket. He has none!", "hint": "Dodge obstacles and stay ahead of the TC."},
 	{"title": "EXPRESS COACH", "line": "The ticket collector is still behind you!", "hint": "Trains are coming. Keep one lane open."},
 	{"title": "CHAI CHOWK", "line": "Announcer: Agla station Chai Chowk. Mind the gap.", "hint": "Coin trails mark the safe path."},
 	{"title": "NIGHT YARD", "line": "PA: Railway yard ahead.", "hint": "Use shields and boosts when the yard tightens."},
@@ -74,6 +74,7 @@ var _pursuer_shadow: MeshInstance3D
 var _player: Node3D
 var _player_body: Node3D
 var _player_anim: AnimationPlayer
+var _inzy_expression
 var _pursuer: Node3D
 var _pursuer_anim: AnimationPlayer
 var _camera: Camera3D
@@ -233,9 +234,15 @@ func _process(delta: float) -> void:
 			print("SMOKE_AUDIO_DRAINED")
 		if _smoke_frames >= 75:
 			return
-	if not _paused and _story_voice != null:
-		_story_voice.advance(delta)
-		_update_night_ambience(delta)
+	if _story_voice != null:
+		# Quiet on the platform until the boy takes off; more drive once the chase begins.
+		var pursuit_music := (_running or (_opening_active and _opening_elapsed >= 0.78)) and not _paused
+		_story_voice.set_music_target(-19.0 if pursuit_music else -26.0)
+		if not _paused:
+			_story_voice.advance(delta)
+			_update_night_ambience(delta)
+		else:
+			_story_voice.advance_mix(delta)
 	if _capture_requested:
 		_update_capture(delta)
 
@@ -504,6 +511,10 @@ func _build_world() -> void:
 	CharacterFinish.apply_outfit(_player_body,String(_progress_data.get("selected_outfit","classic")))
 	_player_anim = _find_animation_player(_player_body)
 	_configure_character_clips(_player_anim)
+	var rigs := _player_body.find_children("*", "Skeleton3D", true, false)
+	if not rigs.is_empty():
+		_inzy_expression = preload("res://scripts/player/inzy_expression.gd").new()
+		rigs[0].add_child(_inzy_expression)
 
 	_pursuer = MODEL_PURSUER.instantiate() as Node3D
 	_pursuer.scale = Vector3.ONE * CHARACTER_SCALE
@@ -533,8 +544,8 @@ func _build_world() -> void:
 
 	_music = AudioStreamPlayer.new()
 	_music.name = "Music"
-	_music.volume_db = -20.0
-	var music_stream := (load("res://assets/audio/music/bansuri_real.ogg") as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
+	_music.volume_db = -26.0
+	var music_stream := (load("res://assets/audio/music/chase_real.ogg") as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
 	music_stream.loop = true
 	_music.stream = music_stream
 	add_child(_music)
@@ -649,8 +660,8 @@ func _build_hud() -> void:
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.offset_left = 18.0
 	bottom.offset_right = -18.0
-	bottom.offset_top = -204.0
-	bottom.offset_bottom = -86.0
+	bottom.offset_top = -92.0
+	bottom.offset_bottom = -32.0
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_theme_constant_override("separation", 8)
 	root.add_child(bottom)
@@ -667,6 +678,8 @@ func _build_hud() -> void:
 	_status_label.add_theme_color_override("font_outline_color", Color(0.03,0.02,0.01))
 	_status_label.add_theme_constant_override("outline_size", 4)
 	bottom.add_child(_status_label)
+	# Keep internal story/control routing, but never overlay running text on play.
+	_status_label.hide()
 	_voice_caption = _make_label("", 22, Color(1.0, 1.0, 1.0))
 	_voice_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_voice_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -675,6 +688,7 @@ func _build_hud() -> void:
 	_voice_caption.add_theme_constant_override("outline_size", 6)
 	_voice_caption.custom_minimum_size.y = 46.0
 	bottom.add_child(_voice_caption)
+	_voice_caption.hide()
 
 	var button_row := CenterContainer.new()
 	_button_hud = button_row
@@ -720,7 +734,7 @@ func _build_hud() -> void:
 	story_box.add_child(kicker)
 
 	_story_title = _make_label("TICKET CHECK — PLATFORM 7", 27, Color(1.0, 0.84, 0.28, 1.0))
-	_story_line = _make_label("TC asks for a ticket. The boy has none!", 20, Color(0.96, 0.97, 1.0, 1.0))
+	_story_line = _make_label("TC asks Inzy for a ticket. He has none!", 20, Color(0.96, 0.97, 1.0, 1.0))
 	_story_hint = _make_label("Dodge obstacles and stay ahead of the TC.", 17, Color(0.72, 0.82, 0.92, 1.0))
 	_story_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_story_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -812,7 +826,7 @@ func _build_hud() -> void:
 	_pause_effects.button_pressed = bool(_progress_data["effects"])
 	_pause_effects.toggled.connect(func(enabled): _set_audio_setting("effects", enabled))
 	menu.add_child(_pause_effects)
-	var credits := _make_label("Railway PA: chhavi (CC BY 4.0) • Bansuri: Prithoo (public domain) • Icons: Kenney (CC0).", 13, Color(0.72,0.82,0.92))
+	var credits := _make_label("Railway PA: chhavi (CC BY 4.0) • Music: BaDoink (CC0) • Icons: Kenney (CC0).", 13, Color(0.72,0.82,0.92))
 	credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	menu.add_child(credits)
 	_progress_status = _make_label("", 16, Color(1.0,0.8,0.55))
@@ -1145,7 +1159,7 @@ func _update_capture(delta: float) -> void:
 		_capture_frame(_capture_index)
 		_capture_index += 1
 		if _capture_index >= _capture_times.size():
-			print("CAPTURE_FIELD gravel=", _field_audio.gravel_contacts, " metal=", _field_audio.metal_contacts, " landings=", _field_audio.landings, " moving_train_audio=", _capture_wheel_audio, " coin_audio=", _field_audio.coin_events, " jump_audio=", _field_audio.jump_events, " roll_audio=", _field_audio.roll_events, " real_music=", _music.playing)
+			print("CAPTURE_FIELD gravel=", _field_audio.gravel_contacts, " metal=", _field_audio.metal_contacts, " landings=", _field_audio.landings, " moving_train_audio=", _capture_wheel_audio, " coin_audio=", _field_audio.coin_events, " jump_audio=", _field_audio.jump_events, " roll_audio=", _field_audio.roll_events, " breath_audio=", _field_audio.breath_events, " cloth_audio=", _field_audio.cloth_events, " real_music=", _music.playing)
 			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train, " roof=", _capture_seen_roof, " roof_ticks=", _capture_roof_ticks, " low_clear=", _capture_low_cleared, " high_clear=", _capture_high_cleared, " pursuer_action=", _capture_pursuer_action, " roll=", _capture_roll_seen)
 
 func _prepare_capture_shutdown() -> void:
@@ -1186,6 +1200,8 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	if auto_start and is_instance_valid(_arcade_menu):
 		_arcade_menu.hide_screen(true)
 	_opening_active = false
+	if is_instance_valid(_inzy_expression):
+		_inzy_expression.set_glance(0.0)
 	_field_audio.reset()
 	_field_audio.set_paused(false)
 	_field_audio.set_enabled(_effects_enabled())
@@ -1353,6 +1369,10 @@ func _update_opening(delta: float) -> void:
 	var runner_state: Dictionary = sample["player"]
 	var detective_state: Dictionary = sample["detective"]
 	_opening_actor(_player,_player_body,_player_anim,runner_state)
+	if is_instance_valid(_inzy_expression):
+		# Brief nervous reaction, followed by a defiant glance over the shoulder.
+		var glance_phase := clampf((_opening_elapsed-0.68)/1.54,0.0,1.0)
+		_inzy_expression.set_glance(0.53*sin(PI*glance_phase))
 	_opening_actor(_pursuer,_pursuer,_pursuer_anim,detective_state)
 	ContactShadow.update(_player_shadow,_player.position,0.128,0.0)
 	ContactShadow.update(_pursuer_shadow,_pursuer.position,0.128,0.0)
@@ -1390,6 +1410,8 @@ func _finish_opening(target: Vector3) -> void:
 	# The opening and first gameplay frame retain the same gait,
 	# animation phase, orientation, chase distance, and velocity.
 	_opening_active = false
+	if is_instance_valid(_inzy_expression):
+		_inzy_expression.set_glance(0.0)
 	_running = true
 	_pa_pending = true
 	_speed = OpeningMotion.ENTRY_SPEED
@@ -1411,8 +1433,8 @@ func _finish_opening(target: Vector3) -> void:
 func _show_story(chapter: int) -> void:
 	var entry := _chapter_entry(chapter)
 	_story_title.text = "CHAPTER %02d  •  %s" % [chapter, String(entry["title"])]
-	_story_line.text = "No ticket. The TC has spotted you."
-	_story_hint.text = "The boy bolts as the ticket collector approaches."
+	_story_line.text = "No ticket. The TC has spotted Inzy."
+	_story_hint.text = "Inzy panics, bolts, then finds his swagger: catch me if you can!"
 	_home_title.visible = true
 	var sample: Dictionary = OpeningMotion.sample(0.0,_camera_base)
 	_opening_actor(_player,_player_body,_player_anim,sample["player"])
@@ -1490,15 +1512,22 @@ func _end_run() -> void:
 
 func _move_lane(direction: int) -> void:
 	if _running:
+		var previous_lane: int = _motor.lane
 		_motor.move(direction)
+		if previous_lane != _motor.lane:
+			_field_audio.cloth()
 
 func _jump() -> void:
 	if _running and _motor.jump():
 		_field_audio.action("jump",_roof_floor>0.05)
+		_field_audio.cloth()
 
 func _slide() -> void:
 	if _running and _motor.slide():
-		_field_audio.action("roll",_roof_floor>0.05)
+		# A midair down-swipe changes descent; the gravel scrape waits for contact.
+		if _motor.slide_ticks > 0:
+			_field_audio.action("roll",_roof_floor>0.05)
+		_field_audio.cloth()
 
 static func score_speed_target(score: float) -> float:
 	return START_SPEED+minf(MAX_SPEED-START_SPEED,maxf(0.0,score)/200.0)
@@ -1509,7 +1538,11 @@ func _game_run_rate(speed: float) -> float:
 	return lerpf(grounded,arcade,smoothstep(5.0,START_SPEED,speed))
 
 func _update_player(delta: float) -> void:
+	var landing_from_fast_fall: bool = _motor.fast_fall_slide
 	_motor.step(delta)
+	if landing_from_fast_fall and _motor.slide_ticks == RunnerMotor.SLIDE_TICKS:
+		_field_audio.action("roll",_roof_floor>0.05)
+	_field_audio.exertion(delta,_speed)
 	_update_roof_support()
 	_lane = _motor.lane
 	_jump_y = _motor.y
@@ -1522,7 +1555,9 @@ func _update_player(delta: float) -> void:
 	_pursuer.position = Vector3(float(cue["x"]),PLAYER_Y+float(cue["y"])+float(cue["floor"]),float(cue["z"]))
 	# Velocity drives visual bank and yaw only; collision still uses the motor.
 	var bank := 0.0 if sliding else clampf(_motor.vx*0.020,-0.23,0.23)
-	_player_body.rotation.x = lerpf(_player_body.rotation.x,0.0,1.0-exp(-delta*12.0))
+	var grounded_run: bool = not sliding and _motor.y <= 0.0 and _motor.vy <= 0.0
+	var sprint_pitch := lerpf(0.045,0.105,smoothstep(3.8,MAX_SPEED,_speed)) if grounded_run else 0.0
+	_player_body.rotation.x = lerpf(_player_body.rotation.x,sprint_pitch,1.0-exp(-delta*12.0))
 	_pursuer.rotation.x = lerpf(_pursuer.rotation.x,0.0,1.0-exp(-delta*12.0))
 	_player_body.rotation.z = lerpf(_player_body.rotation.z,bank,1.0-exp(-delta*17.0))
 	_player_body.rotation.y = lerpf(_player_body.rotation.y,PI-clampf(_motor.vx*0.010,-0.16,0.16),1.0-exp(-delta*15.0))

@@ -66,3 +66,13 @@ navigation blocking, save recovery, store idempotency/no overspend, real
 sound start/stop/pause, safe route witness, actual 3D capture. Add screenshots
 of menu screens to rendered CI. Maintain Android GL Compatibility and
 avoid heavy per-frame rendering or duplicate characters.
+
+## Revised story and score direction
+Inzy, the teenage protagonist, starts startled when the TC asks for a ticket, then runs with defiant energy. Playful visual menu design is separate from the urgent railway chase. A human-performed CC0 minor-key electronic score by BaDoink (Robot Farm, 132 BPM) replaces the rejected flute sample. Blend gain smoothly at pursuit onset, retain field recordings at foreground level, and duck for genuine station PA. No commercial soundtrack or AI music.
+
+### Mechanics and field-audio revision
+Godot [animation blending and root-motion documentation](https://docs.godotengine.org/en/stable/tutorials/animation/animation_tree.html) and Quaternius [Ultimate Modular Men](https://quaternius.com/packs/ultimatemodularcharacters.html) / [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) were reviewed. Retain the original downloaded CC0 skinned run/walk rig and tested roll/jump: replacing it with an unrelated rig without retarget/clearance validation would regress foot contact and collision. Sprint lean follows velocity and blends smoothly; no lean during airborne and roll states. Active lane changes and accepted jump/slide use actual recorded jacket foley; midair fast-fall scraping waits for landing. Real male exertion is triggered sparsely after eight seconds of active running, with intensity driven by speed. The TC and Inzy still have separate gait and physical positions. New real recordings and exact rights are in the asset README.
+
+The on-track HUD no longer renders subtitle-like story or instruction text; story events and genuine station announcements remain active. Distance/power and core gameplay indicators remain, with bottom stats repositioned into the freed space.
+
+Use [SkeletonModifier3D](https://docs.godotengine.org/en/4.7/classes/class_skeletonmodifier3d.html) after the source animation mixer to add a short bounded neck/head glance after the ticket-check panic without overwriting the skinned run cycle or modifying root motion. The glance eases back before the opening handoff.

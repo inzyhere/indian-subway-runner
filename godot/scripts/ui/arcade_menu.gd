@@ -6,7 +6,7 @@ const Store = preload("res://scripts/save/progress_store.gd")
 const Finish = preload("res://scripts/world/character_finish.gd")
 const MODEL = preload("res://assets/models/quaternius/runner.glb")
 const OUTFITS := [
-	{"id":"classic","name":"Street runner","desc":"The original red sweater","color":Color("#c45232")},
+	{"id":"classic","name":"Inzy · Classic","desc":"The original red sweater","color":Color("#c45232")},
 	{"id":"metro","name":"Metro blue","desc":"Cool blue railway style","color":Color("#407fbd")},
 	{"id":"monsoon","name":"Monsoon green","desc":"Fresh green casuals","color":Color("#499572")},
 	{"id":"sunset","name":"Golden hour","desc":"Mustard evening look","color":Color("#cf983b")}
@@ -179,7 +179,7 @@ func _render() -> void:
 	match current:
 		"characters":
 			_title.text = "CHARACTERS"
-			_add_text("Choose your runner's look. No gameplay advantage.")
+			_add_text("Choose Inzy's look. No gameplay advantage.")
 			_build_preview()
 			for row in OUTFITS:
 				_outfit_card(row,false)

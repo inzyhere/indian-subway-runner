@@ -6,7 +6,7 @@ signal caption_requested(text: String, duration: float)
 signal cue_started(id: String, audio_playing: bool)
 
 const CUES := {
-	"case_intro": {"text": "टीसी: टिकट दिखाओ! (लड़के के पास टिकट नहीं है।)", "priority": 20, "cooldown": 8.0, "duration": 3.0},
+	"case_intro": {"text": "टीसी: टिकट दिखाओ! (इंजी के पास टिकट नहीं है।)", "priority": 20, "cooldown": 8.0, "duration": 3.0},
 	"platform_seven": {"text": "घोषणा: [स्टेशन की वास्तविक घोषणा]", "priority": 30, "cooldown": 40.0, "group": "pa", "duration": 4.0},
 	"express_coach": {"text": "टीसी: रुको!", "priority": 20, "cooldown": 25.0, "duration": 3.0},
 	"next_station": {"text": "चाय चौक स्टेशन", "priority": 30, "cooldown": 40.0, "group": "pa", "duration": 3.0},
@@ -27,6 +27,7 @@ const DUCK_GAIN := 5.0
 var _voice: AudioStreamPlayer
 var _music: AudioStreamPlayer
 var _music_base := -14.0
+var _music_target := -14.0
 var _active_priority := -1
 var _remaining := 0.0
 var _now := 0.0
@@ -39,6 +40,7 @@ var active_id := ""
 func configure(music: AudioStreamPlayer) -> void:
 	_music = music
 	_music_base = music.volume_db
+	_music_target = _music_base
 	_voice = AudioStreamPlayer.new()
 	_voice.name = "StoryVoice"
 	_voice.volume_db = VOICE_GAIN
@@ -77,7 +79,14 @@ func advance(dt: float) -> void:
 		_active_priority = -1
 		active_id = ""
 		caption_requested.emit("", 0.0)
-	var playing := is_instance_valid(_voice) and _voice.playing
+	advance_mix(dt)
+
+func set_music_target(gain: float) -> void:
+	_music_target = gain
+
+func advance_mix(dt: float) -> void:
+	_music_base = move_toward(_music_base, _music_target, maxf(0.0, dt) * 12.0)
+	var playing := is_instance_valid(_voice) and _voice.playing and not _voice.stream_paused
 	_duck = move_toward(_duck, DUCK_GAIN if playing else 0.0, dt * (62.5 if playing else 14.3))
 	if is_instance_valid(_music):
 		_music.volume_db = _music_base - _duck

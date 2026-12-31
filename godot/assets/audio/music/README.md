@@ -1,11 +1,16 @@
-# Human-recorded background sound
-`bansuri_real.ogg` is the complete original [Bansuri sample E bass.ogg](https://commons.wikimedia.org/wiki/File:Bansuri_sample_E_bass.ogg)
-by Prithoo, a real recorded bass bansuri instrument sample, explicitly
-released by its creator into the worldwide public domain; not an AI-generated
-composition or a protected reference-game song. Source recorded 2009, improved
-recording 2012. Exact original bytes, SHA256
-`9fdd1b65d1b1ca1047744e0d68fdf57b14f4124b02e76582bc5ccb908815c29e`.
-The game loops this human recording at a subdued level across menus, play,
-and results, ducks for story recordings, and respects the music toggle and
-Android background/focus lifecycle. Field effects remain independently
-controlled. No legacy generated music is loaded.
+# Human-performed electronic chase score
+`chase_real.ogg` is [Robot Farm.wav](https://freesound.org/people/BaDoink/sounds/580345/)
+by [BaDoink](https://freesound.org/people/BaDoink/), original electronic loop
+(132 BPM, F-sharp minor, synth, bass and drums), dedicated to the public domain
+under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+The musician states that their original compositions are performed and
+recorded by them. Published 13 July 2021. The game uses the complete
+public source preview, transcoded to Ogg Vorbis; no AI music, copied melody
+or reference commercial song.
+Source SHA256: `9e8cb6788a6725591d5aedfd1c033be1ebb8b8e2e74349a26c3c546476e689f4`.
+Asset SHA256: `eead1dcb7db8215c9b2e1cadfc5d7d68a28ed1715eb07828ea62f57dc13330ab`.
+Continuous score across menus, platform encounter, play, and results; gain
+ramps from -26 dB to -19 dB on pursuit, with announcement ducking and independent
+music/effects toggles and Android focus handling. The boy is initially startled,
+then turns the pursuit into a defiant, energetic escape. The music supports
+that emotional shift without overwhelming recorded railway sound.
