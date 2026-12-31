@@ -1,0 +1,113 @@
+{
+  "chair": {
+    "asset": "plastic_monobloc_chair_01",
+    "license": "CC0",
+    "source": "https://polyhaven.com/a/plastic_monobloc_chair_01",
+    "files": {
+      "plastic_monobloc_chair_01.gltf": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/plastic_monobloc_chair_01/plastic_monobloc_chair_01_1k.gltf",
+        "md5": "b0ac94e52b406e1815af47d9d84eadb4"
+      },
+      "plastic_monobloc_chair_01.bin": {
+        "size": 124808,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/plastic_monobloc_chair_01/plastic_monobloc_chair_01.bin",
+        "md5": "cff97136a9c4bb57c62937cbb7d33a79"
+      },
+      "textures/plastic_monobloc_chair_01_arm_1k.jpg": {
+        "size": 634320,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_monobloc_chair_01/plastic_monobloc_chair_01_arm_1k.jpg",
+        "md5": "ce9271797fd8893a6c84f639f952d0b9"
+      },
+      "textures/plastic_monobloc_chair_01_diff_1k.jpg": {
+        "size": 560823,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_monobloc_chair_01/plastic_monobloc_chair_01_diff_1k.jpg",
+        "md5": "c36dfe0f38d6ca1632ba426c598e6764"
+      },
+      "textures/plastic_monobloc_chair_01_nor_gl_1k.jpg": {
+        "size": 630024,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_monobloc_chair_01/plastic_monobloc_chair_01_nor_gl_1k.jpg",
+        "md5": "387f81f09c0754416298398277fb2a6d"
+      }
+    },
+    "derivative_sha256": "8312edd781910fc9bea16df1e4fa48ab41183e61d656bed675fdb0cef1370770"
+  },
+  "cylinder": {
+    "asset": "small_lpg_tank",
+    "license": "CC0",
+    "source": "https://polyhaven.com/a/small_lpg_tank",
+    "files": {
+      "small_lpg_tank.gltf": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/small_lpg_tank/small_lpg_tank_1k.gltf",
+        "md5": "1660bf4ea12c6ed9fd7523a54720c54a"
+      },
+      "textures/small_lpg_tank_nor_gl_1k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/small_lpg_tank/small_lpg_tank_nor_gl_1k.jpg",
+        "md5": "11d55dbb80f58c0eb3e344f32c6ea307",
+        "size": 750461
+      },
+      "textures/small_lpg_tank_diff_1k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/small_lpg_tank/small_lpg_tank_diff_1k.jpg",
+        "md5": "074120d4d0db683233da0ccd6db6680a",
+        "size": 712049
+      },
+      "textures/small_lpg_tank_arm_1k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/small_lpg_tank/small_lpg_tank_arm_1k.jpg",
+        "md5": "7a8c9b8ff1eb2a921ae46e2d768f9c4e",
+        "size": 926422
+      },
+      "small_lpg_tank.bin": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/small_lpg_tank/small_lpg_tank.bin",
+        "md5": "786464f59e40ece95700db135626de59",
+        "size": 388716
+      }
+    },
+    "derivative_sha256": "73a36b1ab6668d4a2e58b6edecd2ed7db50e334f4e5d3a0d1214d6605ad38f27"
+  },
+  "crate": {
+    "asset": "plastic_crate_01",
+    "license": "CC0",
+    "source": "https://polyhaven.com/a/plastic_crate_01",
+    "files": {
+      "plastic_crate_01.gltf": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/plastic_crate_01/plastic_crate_01_1k.gltf",
+        "md5": "af44f97630da80a640c5e6d70e72c56b"
+      },
+      "textures/plastic_crate_01_nor_gl_1k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_crate_01/plastic_crate_01_nor_gl_1k.jpg",
+        "md5": "95f73143467ebbf4c55fb599269edc7b",
+        "size": 884228
+      },
+      "textures/plastic_crate_01_diff_1k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_crate_01/plastic_crate_01_diff_1k.jpg",
+        "md5": "0250b2750da634e95ef44b6ffb11681e",
+        "size": 518288
+      },
+      "textures/plastic_crate_01_arm_1k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_crate_01/plastic_crate_01_arm_1k.jpg",
+        "md5": "a0c021fba58dc9fb16df94b1fdda2308",
+        "size": 993636
+      },
+      "plastic_crate_01.bin": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/plastic_crate_01/plastic_crate_01.bin",
+        "md5": "68c6e126a29ad4b72c21aa85f89a48c1",
+        "size": 789920
+      }
+    },
+    "derivative_sha256": "19f353215f1e38c97d0c7151107904c38db8afbf34708d7a2a1741048fc8b68d"
+  },
+  "scooter": {
+    "source": "https://tevy.dev/models/motor-scooter",
+    "url": "https://tevy.dev/models/motor-scooter/v1/lod2.glb",
+    "license": "CC0",
+    "sha256": "5a82ace8e1359d6712be4ec6a4dd7900c4a1968dfc522361957120a91e8f266b",
+    "derivative_sha256": "07112d8950bf9085f99c5c4d3f27791acabbf10df28e66ac8a70a387b787e73d",
+    "derivative": "gltf-transform copy decoded EXT_meshopt_compression, dequantize expanded vertex data; original CC0 LOD2 geometry retained (KTX2 textures retained)"
+  },
+  "marigold": {
+    "source": "https://mint.gg/free-3d-models/potted-orange-marigold",
+    "url": "https://cdn.mint.gg/owned-artifacts/bd3ca34c9c53210d9c754708cc683eeb1b11535c7d0d204175b7b8a7050efadc",
+    "license": "CC0",
+    "sha256": "8f0337c2d3f2976024335a11ea74aaeb7bf3651282bd1b70f07e6a06b541e7fe",
+    "derivative_sha256": "8b765e685dd11a64e26c2cc7f455251c677e33e72829097d2fa43bce83e6c9b9"
+  }
+}

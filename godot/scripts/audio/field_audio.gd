@@ -1,4 +1,5 @@
 extends Node
+signal foot_contact(half:int,on_roof:bool,landing:bool)
 ## Real, licensed field recordings. Foot contact events follow animation phase,
 ## not a looping running sample or the speed of the scrolling scenery.
 const ROOT := "res://assets/audio/environment/real/"
@@ -211,6 +212,7 @@ func contact_sample(clip: String, phase: float, airborne: bool, on_roof: bool) -
 	if _airborne:
 		_airborne = false
 		landings += 1
+		foot_contact.emit(-1,on_roof,true)
 		_play_contact("metal_land" if on_roof else "gravel_land")
 		_gait = ""
 		_half = -1
@@ -236,6 +238,7 @@ func contact_sample(clip: String, phase: float, airborne: bool, on_roof: bool) -
 		metal_contacts += 1
 	else:
 		gravel_contacts += 1
+	foot_contact.emit(half,on_roof,false)
 	_play_contact(sample_name)
 
 func _play_contact(sample_name: String) -> void:

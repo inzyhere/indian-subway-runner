@@ -45,5 +45,5 @@ static func apply(sun: DirectionalLight3D, world: WorldEnvironment, probe: Refle
 		probe.enable_shadows = false
 		probe.intensity = 0.75
 		probe.blend_distance = 3.0
-		probe.cull_mask = 1 # layer 1: stable proxy scenery only
+		probe.cull_mask = 4 # layer 3: fixed low-cost reflection proxies only
 		probe.reflection_mask = 2 # layer 2: reflective trains and rail surfaces

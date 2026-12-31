@@ -46,3 +46,11 @@ func release_all()->void:
 		release(node)
 func capacity()->int:
 	return _all.size()
+
+# Startup-only representative of each pool group for the loading visual warm-up.
+func representatives()->Array[Node3D]:
+	var result:Array[Node3D]=[]
+	for key in _free:
+		if not _free[key].is_empty():
+			result.append(_free[key][0])
+	return result

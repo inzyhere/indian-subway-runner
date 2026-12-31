@@ -98,7 +98,7 @@ static func height_at(biome: String, x: float, z: float, side: float) -> float:
 	match biome:
 		"ghat_bridge":
 			if outward < 7.0:
-				return -2.3*taper*smoothstep(0.0,3.0,outward)
+				return -2.8*taper*smoothstep(0.0,3.0,outward)
 			return taper*(width*(4.0+12.0*wave)+maxf(0.0,outward-18.0)*0.25)
 		"jungle":
 			return taper*width*(2.0+5.5*wave) + taper*0.13*sin(x*0.8+z*0.32)
@@ -301,7 +301,7 @@ func _build_valley_bridge(root: Node3D) -> void:
 	m.roughness=0.26
 	m.metallic=0.15
 	river.material_override=m
-	river.position=Vector3(0,-1.5,0)
+	river.position=Vector3(0,-2.5,0)
 	root.add_child(river)
 	var rows: Array[Dictionary]=[]
 	var steel:=Color(0.22,0.28,0.28)

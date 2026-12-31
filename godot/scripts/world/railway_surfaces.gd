@@ -1,46 +1,42 @@
 extends RefCounted
 ## Original material library. One cached resource per material for all six
 ## recycled sections. World-scale UVs from the original track/platform kit.
-const ROOT := "res://assets/textures/railway_detail/"
+const ROOT := "res://assets/textures/mobile_pbr/"
+const PBR=preload("res://scripts/world/pbr_material.gd")
 static var _materials: Dictionary = {}
-
 static func surface(key: String) -> StandardMaterial3D:
 	if _materials.has(key):
 		return _materials[key] as StandardMaterial3D
-	var m := StandardMaterial3D.new()
-	var texture_key := key
+	var texture_key:=key
+	var uv:=Vector3.ONE
+	var strength:=0.65
+	var tint:=Color.WHITE
 	match key:
 		"ballast":
-			m.roughness = 0.95
-			m.uv1_scale = Vector3(1.55,1.55,1.0)
-		"concrete":
-			m.roughness = 0.91
-			m.uv1_scale = Vector3(1.15,1.15,1.15)
-		"platform":
-			m.roughness = 0.87
-			m.uv1_scale = Vector3(0.8,0.8,1.0)
+			uv=Vector3(1.55,1.55,1)
+			strength=0.78
+		"concrete","platform":
+			texture_key="concrete"
+			uv=Vector3(1.15,1.15,1)
+			strength=0.58
 		"canopy":
-			m.roughness = 0.66
-			m.metallic = 0.18
-			m.uv1_scale = Vector3(1.0,1.0,1.0)
+			strength=0.6
 		"rail_head":
-			texture_key = ""
-			m.albedo_color = Color(0.63,0.65,0.67)
-			m.metallic = 0.42
-			m.roughness = 0.32
+			texture_key="rail_steel"
+			uv=Vector3(1,5,1)
+			strength=0.22
+			tint=Color(0.83,0.86,0.88)
 		"rail_base":
-			texture_key = ""
-			m.albedo_color = Color(0.28,0.20,0.16)
-			m.metallic = 0.32
-			m.roughness = 0.78
-	if not texture_key.is_empty():
-		m.albedo_texture = load(ROOT+texture_key+"_albedo.png") as Texture2D
-		m.normal_enabled = true
-		m.normal_texture = load(ROOT+texture_key+"_normal.png") as Texture2D
-		m.normal_scale = 0.65 if key == "ballast" else 0.4
-		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		m.texture_repeat = true
-	_materials[key] = m
+			texture_key="rail_rust"
+			uv=Vector3(1,4,1)
+			strength=0.45
+			tint=Color(0.70,0.55,0.44)
+	var m:=PBR.create(load(ROOT+texture_key+"_base.jpg") as Texture2D,
+		load(ROOT+texture_key+"_orm.webp") as Texture2D,
+		load(ROOT+texture_key+"_normal.webp") as Texture2D,uv,strength)
+	m.albedo_color=tint
+	m.texture_repeat=true
+	_materials[key]=m
 	return m
 
 static func decorate_track(kit: Node3D) -> void:

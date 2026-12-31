@@ -1,8 +1,11 @@
 extends Node3D
 
+const ModularArt = preload("res://scripts/world/modular_art_chunks.gd")
 const GameplayPool = preload("res://scripts/world/gameplay_pool.gd")
+const MobileQuality = preload("res://scripts/world/mobile_quality.gd")
 const FrameBudget = preload("res://scripts/world/frame_budget.gd")
 const MobileLighting = preload("res://scripts/world/mobile_lighting.gd")
+const RunnerJuice = preload("res://scripts/player/runner_juice.gd")
 const FieldAudio = preload("res://scripts/audio/field_audio.gd")
 const ArcadeMenu = preload("res://scripts/ui/arcade_menu.gd")
 const ArcadeStyle = preload("res://scripts/ui/arcade_theme.gd")
@@ -14,6 +17,7 @@ const RunnerMotor = preload("res://scripts/player/runner_motor.gd")
 const Contacts = preload("res://scripts/player/swept_contacts.gd")
 const GestureRouter = preload("res://scripts/input/gesture_router.gd")
 const HazardProfiles = preload("res://scripts/world/hazard_profiles.gd")
+const RailFinish = preload("res://scripts/world/rail_finish.gd")
 const RailConsist = preload("res://scripts/world/rail_consist.gd")
 const RoofCourse = preload("res://scripts/world/roof_course.gd")
 const RoutePlanner = preload("res://scripts/world/route_planner.gd")
@@ -80,6 +84,10 @@ var _pursuer_shadow: MeshInstance3D
 var _player: Node3D
 var _player_body: Node3D
 var _player_anim: AnimationPlayer
+var _runner_skeleton: Skeleton3D
+var _runner_foot_left := -1
+var _runner_foot_right := -1
+var _juice: Node3D
 var _inzy_expression
 var _pursuer: Node3D
 var _pursuer_anim: AnimationPlayer
@@ -87,11 +95,14 @@ var _camera: Camera3D
 var _camera_base := Vector3(0.0, 3.65, 5.9)
 var _dynamic: Node3D
 var _gameplay_pool := GameplayPool.new()
+var _art_chunks: Node3D
 var _environment: Environment
 var _sky_material: Material
 var _mobile_probe: ReflectionProbe
 var _mobile_rendering := false
+var _warming_visuals := false
 var _frame_budget := FrameBudget.new()
+var _mobile_quality := MobileQuality.new()
 var _perf_next_report := 10.0
 var _sun: DirectionalLight3D
 var _music: AudioStreamPlayer
@@ -242,8 +253,14 @@ func _ready() -> void:
 	_setup_capture()
 	get_viewport().size_changed.connect(_configure_gestures)
 	_configure_gestures()
+	if OS.has_feature("android") and _mobile_rendering:
+		await _warm_mobile_visuals()
 
 func _process(delta: float) -> void:
+	if OS.has_feature("android") and _mobile_rendering and _running and not _paused and _mobile_quality.observe(delta):
+		get_viewport().scaling_3d_scale=_mobile_quality.scale
+		_sun.directional_shadow_max_distance=_mobile_quality.shadow_distance
+		print("MOBILE_QUALITY scale=",_mobile_quality.scale," shadow=",_mobile_quality.shadow_distance)
 	if _running and not _paused and _frame_budget.enabled:
 		_frame_budget.observe(delta)
 		if _frame_budget.elapsed >= _perf_next_report:
@@ -440,6 +457,55 @@ func _unhandled_input(event: InputEvent) -> void:
 		var e := event as InputEventScreenDrag
 		_gesture.drag(e.index, e.screen_relative)
 
+func _warm_mobile_visuals() -> void:
+	# Draw representative prebuilt materials in the real viewport during the
+	# existing splash, never mid-chase. The overlay prevents input/blink.
+	_warming_visuals=true
+	var layer:=CanvasLayer.new()
+	layer.layer=100
+	add_child(layer)
+	var cover:=TextureRect.new()
+	cover.texture=preload("res://assets/ui/runner_splash.png")
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	cover.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	cover.mouse_filter=Control.MOUSE_FILTER_STOP
+	layer.add_child(cover)
+	var trim:=preload("res://scripts/world/trim_atlas.gd")
+	var samples:=Node3D.new()
+	add_child(samples)
+	for i in range(3):
+		trim.place(samples,"WarmMaterial%d"%i,Vector3((i-1)*.7,1.2,-3),Vector3(.65,.65,.65),["trim_arch","trim_stalls","prop_atlas"][i],0)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	for sample in _gameplay_pool.representatives():
+		var old:=sample.position
+		sample.position=Vector3(0,0,-6)
+		sample.show()
+		await RenderingServer.frame_post_draw
+		sample.hide()
+		sample.position=old
+	samples.queue_free()
+	layer.queue_free()
+	_warming_visuals=false
+	print("MOBILE_VISUAL_WARMUP complete")
+
+func _build_reflection_proxies(world:Node3D)->void:
+	var proxy:=Node3D.new()
+	proxy.name="FixedReflectionProxies"
+	world.add_child(proxy)
+	for side in [-1.0,1.0]:
+		var block:=_make_box(Vector3(4,4,18),_make_material(Color(.42,.36,.28)))
+		block.position=Vector3(side*8,2,-12)
+		block.layers=4
+		block.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		proxy.add_child(block)
+	var ground:=_make_box(Vector3(22,.15,36),_make_material(Color(.27,.23,.20)))
+	ground.position=Vector3(0,-.20,-12)
+	ground.layers=4
+	ground.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	proxy.add_child(ground)
+
 func _build_world() -> void:
 	var world := Node3D.new()
 	world.name = "World"
@@ -463,6 +529,7 @@ func _build_world() -> void:
 		# The probe is parented to fixed world, never moving railway chunks.
 		world.add_child(_mobile_probe)
 		MobileLighting.apply(_sun,environment,_mobile_probe)
+		_build_reflection_proxies(world)
 		_environment=environment.environment
 		_sky_material=_environment.sky.sky_material
 	else:
@@ -543,6 +610,10 @@ func _build_world() -> void:
 			StationDetail.build(segment, i)
 			_crowd.build(segment, i)
 		_territory.cap_visibility(segment)
+	_art_chunks=ModularArt.new()
+	_art_chunks.name="ForegroundArtChunks20m"
+	world.add_child(_art_chunks)
+	_art_chunks.configure(_territory)
 
 	_player = Node3D.new()
 	_player.name = "Player"
@@ -557,6 +628,9 @@ func _build_world() -> void:
 	_configure_character_clips(_player_anim)
 	var rigs := _player_body.find_children("*", "Skeleton3D", true, false)
 	if not rigs.is_empty():
+		_runner_skeleton=rigs[0] as Skeleton3D
+		_runner_foot_left=_runner_skeleton.find_bone("Foot.L")
+		_runner_foot_right=_runner_skeleton.find_bone("Foot.R")
 		_inzy_expression = preload("res://scripts/player/inzy_expression.gd").new()
 		rigs[0].add_child(_inzy_expression)
 
@@ -579,8 +653,13 @@ func _build_world() -> void:
 	_camera.position = _camera_base
 	_camera.fov = 61.0
 	_camera.near = 0.25
+	_camera.cull_mask = _camera.cull_mask & ~4
 	add_child(_camera)
 	_camera.look_at(Vector3(0.0, 0.60, -5.5), Vector3.UP)
+	_juice=RunnerJuice.new()
+	_juice.name="VisualJuice"
+	add_child(_juice)
+	_juice.configure(_mobile_rendering)
 
 	_dynamic = Node3D.new()
 	_dynamic.name = "Dynamic"
@@ -614,6 +693,7 @@ func _build_world() -> void:
 	_field_audio = FieldAudio.new()
 	add_child(_field_audio)
 	_field_audio.configure()
+	_field_audio.foot_contact.connect(_on_foot_plant)
 	_field_audio.set_enabled(_effects_enabled())
 	_story_voice.caption_requested.connect(_show_voice_caption)
 	_story_voice.cue_started.connect(_on_story_cue_started)
@@ -1206,6 +1286,7 @@ func _update_capture(delta: float) -> void:
 		if _capture_index >= _capture_times.size():
 			print("CAPTURE_TERRITORY animals=",_territory.seen.has("animal")," traffic=",_territory.traffic_updates," living_animals=",_territory.animals.size()," road=",_territory.seen.has("road_overpass")," farmland=",_territory.seen.has("farmland")," jungle=",_territory.seen.has("jungle")," ghat=",_territory.seen.has("ghat_bridge")," randomized=",_territory.recycle_shuffles," mandir=",_territory.seen.has("mandir")," masjid=",_territory.seen.has("masjid"))
 			print("CAPTURE_FIELD gravel=", _field_audio.gravel_contacts, " metal=", _field_audio.metal_contacts, " landings=", _field_audio.landings, " moving_train_audio=", _capture_wheel_audio, " coin_audio=", _field_audio.coin_events, " jump_audio=", _field_audio.jump_events, " roll_audio=", _field_audio.roll_events, " breath_audio=", _field_audio.breath_events, " cloth_audio=", _field_audio.cloth_events, " real_music=", _music.playing)
+			print("CAPTURE_POOLS gameplay=",_gameplay_pool.capacity()," peak=",_gameplay_pool.peak_active," exhausted=",_gameplay_pool.exhausted," art=",_art_chunks.capacity()," recycled=",_art_chunks.recycled," dust=",_juice.dust_events)
 			print("CAPTURE_TRAVERSAL bridge_phase=",_bridge_phase," bridge_ticks=",_bridge_ticks," roof_coins=",_roof_coins," bridge_coins=",_bridge_coins)
 			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train, " roof=", _capture_seen_roof, " roof_ticks=", _capture_roof_ticks, " low_clear=", _capture_low_cleared, " high_clear=", _capture_high_cleared, " pursuer_action=", _capture_pursuer_action, " roll=", _capture_roll_seen)
 
@@ -1245,6 +1326,8 @@ func _capture_frame(index: int) -> void:
 
 func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio: bool = false) -> void:
 	_frame_budget.reset()
+	_mobile_quality.reset()
+	_juice.reset()
 	_perf_next_report=10.0
 	if auto_start and is_instance_valid(_arcade_menu):
 		_arcade_menu.hide_screen(true)
@@ -1317,6 +1400,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_run_seed = int(randi()) if seed_override < 0 else seed_override
 	_crowd.reset()
 	_territory.reset(_run_seed)
+	_art_chunks.reset(_run_seed)
 
 	_lane = 1
 	_jump_y = 0.0
@@ -1375,6 +1459,8 @@ func _on_start_pressed() -> void:
 	_show_story(_chapter)
 
 func _begin_chase(seed_override: int = -1) -> void:
+	if _warming_visuals:
+		return
 	_field_audio.action("ui")
 	_reset_run(true, seed_override)
 	_story_voice.play_event("case_intro")
@@ -1452,6 +1538,7 @@ func _finish_opening(target: Vector3) -> void:
 	# Recenter the floating-origin gameplay coordinates without changing
 	# any actor-to-camera or scenery-to-camera displacement.
 	var player_world := _player.position
+	_art_chunks.rebase(player_world)
 	for segment in _track_segments:
 		segment.position = OpeningMotion.rebase_vector(segment.position,player_world)
 	for child in _dynamic.get_children():
@@ -1597,6 +1684,8 @@ func _game_run_rate(speed: float) -> float:
 	return lerpf(grounded,arcade,smoothstep(5.0,START_SPEED,speed))
 
 func _update_player(delta: float) -> void:
+	var airborne_before: bool = _motor.y>0.0 or _motor.vy!=0.0
+	var previous_vy: float = _motor.vy
 	var landing_from_fast_fall: bool = _motor.fast_fall_slide
 	_motor.step(delta)
 	if landing_from_fast_fall and _motor.slide_ticks == RunnerMotor.SLIDE_TICKS:
@@ -1613,12 +1702,13 @@ func _update_player(delta: float) -> void:
 	var cue: Dictionary = _pursuit.update(_motor.x,_motor.y,_roof_floor,_motor.slide_ticks,_motor.air_ticks,_motor.vx,_gap,_speed,delta)
 	_pursuer.position = Vector3(float(cue["x"]),PLAYER_Y+float(cue["y"])+float(cue["floor"]),float(cue["z"]))
 	# Velocity drives visual bank and yaw only; collision still uses the motor.
-	var bank := 0.0 if sliding else clampf(_motor.vx*0.020,-0.23,0.23)
+	var impact: float = absf(previous_vy) if airborne_before and _motor.y<=0.0 and _motor.vy==0.0 and previous_vy<0.0 else 0.0
+	_juice.tick(delta,_motor.vx,_speed,_motor.y<=0.0,sliding,impact)
 	var grounded_run: bool = not sliding and _motor.y <= 0.0 and _motor.vy <= 0.0
 	var sprint_pitch := lerpf(0.045,0.105,smoothstep(3.8,MAX_SPEED,_speed)) if grounded_run else 0.0
 	_player_body.rotation.x = lerpf(_player_body.rotation.x,sprint_pitch,1.0-exp(-delta*12.0))
 	_pursuer.rotation.x = lerpf(_pursuer.rotation.x,0.0,1.0-exp(-delta*12.0))
-	_player_body.rotation.z = lerpf(_player_body.rotation.z,bank,1.0-exp(-delta*17.0))
+	_player_body.rotation.z = _juice.bank
 	_player_body.rotation.y = lerpf(_player_body.rotation.y,PI-clampf(_motor.vx*0.010,-0.16,0.16),1.0-exp(-delta*15.0))
 	_pursuer.rotation.z = lerpf(_pursuer.rotation.z,clampf(float(cue["vx"])*0.020,-0.20,0.20),1.0-exp(-delta*17.0))
 
@@ -1648,30 +1738,36 @@ func _update_player(delta: float) -> void:
 	ContactShadow.update(_player_shadow,_player.position, maxf(0.128,_roof_floor+0.004), _motor.y)
 	ContactShadow.update(_pursuer_shadow,_pursuer.position, maxf(0.128,float(cue["floor"])+0.004), float(cue["y"]))
 	_field_audio.sync_anim(_player_anim, _motor.y > 0.0 or _motor.vy > 0.0, _roof_floor > 0.05)
-	_camera.fov = lerpf(_camera.fov,59.0+3.0*clampf((_speed-START_SPEED)/(MAX_SPEED-START_SPEED),0.0,1.0),1.0-exp(-delta*2.8))
+	_camera.fov = lerpf(_camera.fov,_juice.target_fov(_speed),1.0-exp(-delta*2.8))
 	_camera_lift = lerpf(_camera_lift, minf(4.0,_roof_floor + minf(_motor.y,1.5)*0.35), minf(1.0,delta*10.0))
 	_camera.position = _camera_base + Vector3(float(cue["camera_x"]) + 0.95*clampf(_roof_floor/RoofCourse.HEIGHT,0.0,1.0), _camera_lift, 0.0)
-	if _camera_shake > 0.0:
-		_camera.position += Vector3(
-			_view_rng.randf_range(-0.16, 0.16),
-			_view_rng.randf_range(-0.10, 0.10),
-			0.0
-		)
+	_camera.position+=_juice.camera_offset(_speed,grounded_run,clampf(_camera_shake/0.35,0.0,1.0))
 	_camera.look_at(Vector3(_player.position.x * 0.85, 0.6 + _camera_lift, -5.5), Vector3.UP)
+
+func _on_foot_plant(_half:int,on_roof:bool,_landing:bool)->void:
+	if not _running or _paused or on_roof:
+		return
+	var position:=_player.global_position
+	if is_instance_valid(_runner_skeleton) and _runner_foot_left>=0 and _runner_foot_right>=0:
+		var left:Vector3=_runner_skeleton.global_transform*_runner_skeleton.get_bone_global_pose(_runner_foot_left).origin
+		var right:Vector3=_runner_skeleton.global_transform*_runner_skeleton.get_bone_global_pose(_runner_foot_right).origin
+		position=left if left.y<right.y else right
+	position.y=0.13
+	_juice.foot_plant(position,_motor.y<=0.0 and _motor.vy<=0.0,true)
 
 func _capture_bridge_drive() -> void:
 	if _bridge_phase >= 4:
 		return
 	for row in _roof_courses:
 		var offset := _distance-float(row["center"])
-		if _bridge_phase == 0 and _roof_kind == "roof" and _motor.y < 0.01 and offset >= -RoofCourse.BRIDGE_HALF-_speed*0.25 and offset < -RoofCourse.BRIDGE_HALF:
+		if _bridge_phase == 0 and _roof_kind == "roof" and _motor.y < 0.01 and offset >= -RoofCourse.BRIDGE_HALF-_speed*0.34 and offset < -RoofCourse.BRIDGE_HALF:
 			_jump()
 			_bridge_phase=1
 		elif _bridge_phase==1 and _roof_kind=="bridge" and _motor.y<0.01:
 			_bridge_phase=2
 			if _capture_requested:
 				_capture_frame(101)
-		elif _bridge_phase==2 and _roof_kind=="bridge" and offset>=1.2 and _motor.y<0.01:
+		elif _bridge_phase==2 and _roof_kind=="bridge" and offset>=lerpf(1.2,-1.1,clampf((_speed-24.0)/10.0,0.0,1.0)) and _motor.y<0.01:
 			_jump()
 			_bridge_phase=3
 		elif _bridge_phase==3 and _roof_kind=="roof" and _motor.y<0.01:
@@ -1756,6 +1852,7 @@ func _update_world(delta: float) -> void:
 			segment.position.z -= TRACK_LENGTH * float(_track_segments.size())
 			recycled.append(segment)
 	_territory.reroll_far(recycled)
+	_art_chunks.advance(delta,_speed)
 	_update_wire_visibility()
 	_crowd.update(delta)
 	_territory.update(delta)
@@ -1896,6 +1993,7 @@ func _create_obstacle(kind: String, coach_path: String, roof: bool) -> Node3D:
 		RoofCourse.build_deck(node)
 		RoofCourse.build_bridge(node,0.0)
 	if HazardProfiles.is_train(kind):
+		RailFinish.apply(visual)
 		for item in visual.find_children("*","GeometryInstance3D",true,false):
 			(item as GeometryInstance3D).layers=2
 		_prepare_train_audio(node)

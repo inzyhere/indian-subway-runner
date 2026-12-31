@@ -19,7 +19,7 @@ func _run() -> void:
 	require(Aligned.rebuild(track),"track real mesh rebuild")
 	var ballast := track.find_child("BallastBed",true,false) as MeshInstance3D
 	var mat := ballast.material_override as StandardMaterial3D
-	require(mat.albedo_texture.get_width()==512 and mat.normal_enabled and mat.normal_texture!=null,"original high-detail ballast with normal map")
+	require(mat.albedo_texture.get_width()==1024 and mat.normal_enabled and mat.normal_texture.get_width()==512 and mat.ao_texture==mat.roughness_texture and mat.ao_texture==mat.metallic_texture,"photographic high-detail ballast with normal and packed ORM")
 	require(Surfaces.surface("ballast")==mat,"material resources shared between segments")
 	SignalArt.replace(track,1)
 	var signals := track.get_node("DecorativeIndianSignals")
