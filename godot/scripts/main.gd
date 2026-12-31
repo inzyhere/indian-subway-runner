@@ -1,6 +1,7 @@
 extends Node3D
 
 const StoryVoice = preload("res://scripts/audio/story_voice.gd")
+const OpeningMotion = preload("res://scripts/player/chase_opening.gd")
 const Pursuit = preload("res://scripts/player/chase_presentation.gd")
 const IntroCourse = preload("res://scripts/world/intro_course.gd")
 const RunnerMotor = preload("res://scripts/player/runner_motor.gd")
@@ -142,6 +143,8 @@ var _capture_low_cleared := false
 var _capture_high_cleared := false
 var _capture_pursuer_action := false
 var _capture_roll_seen := false
+var _capture_jump_frame := false
+var _capture_roll_frame := false
 var _gesture = GestureRouter.new()
 var _previous_feet := Vector3.ZERO
 var _previous_slide_ticks := 0
@@ -157,12 +160,12 @@ var _home_settings := false
 var _home_title: VBoxContainer
 var _pause_title: Label
 var _pause_resume: Button
-const OPENING_SECONDS := 2.4
+const OPENING_SECONDS := OpeningMotion.DURATION
 var _capture_requested := false
 var _capture_dir := ""
 var _capture_elapsed := 0.0
 var _capture_index := 0
-var _capture_times: Array[float] = [0.85, 1.7, 2.8, 4.0, 5.45, 5.7, 6.0, 8.30, 8.48, 8.63, 8.80, 9.4, 17.0, 20.0, 30.0, 39.0]
+var _capture_times: Array[float] = [0.85, 1.25, 1.65, 2.1, 2.6, 3.35, 3.55, 4.0, 5.0, 6.0, 7.0, 10.0, 17.0, 20.0, 30.0, 39.0]
 var _capture_witness_enabled := false
 var _capture_waves: Array[Dictionary] = []
 var _capture_demo_jump := false
@@ -201,15 +204,18 @@ func _process(delta: float) -> void:
 	if not _paused and _story_voice != null:
 		_story_voice.advance(delta)
 		_update_night_ambience(delta)
-	if _opening_active and not _paused:
-		_update_opening(delta)
 	if _capture_requested:
 		_update_capture(delta)
 
 func _physics_process(delta: float) -> void:
-	if not _running or _paused:
+	if _paused:
 		return
 	var dt: float = RunnerMotor.STEP
+	if _opening_active:
+		_update_opening(dt)
+		return
+	if not _running:
+		return
 	if absf(delta - dt) > 0.0001:
 		push_warning("Unexpected physics timestep; check project physics configuration.")
 	if _capture_witness_enabled:
@@ -243,6 +249,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		if _speed > MAX_SPEED:
 			_speed = max(MAX_SPEED, _speed - dt * 1.2)
+		elif _speed < START_SPEED:
+			_speed = minf(START_SPEED,_speed+dt*OpeningMotion.LAUNCH_ACCEL)
 		else:
 			_speed = min(MAX_SPEED, _speed + dt * 0.20)
 	_score += dt * _speed
@@ -788,9 +796,10 @@ func _set_paused(value: bool) -> void:
 	else:
 		# Locomotion will be restored by the next physics tick; action clips
 		# remain sampled by the motor, with no forward playback while paused.
-		if _motor.slide_ticks <= 0 and _motor.y <= 0.0 and _motor.vy <= 0.0:
-			_play_animation(_player_anim, "run", clampf(_speed/START_SPEED, 0.85, 1.6))
-		_play_animation(_pursuer_anim, "run", clampf((_speed+5.0)/START_SPEED, 1.0, 1.8))
+		if _running:
+			if _motor.slide_ticks <= 0 and _motor.y <= 0.0 and _motor.vy <= 0.0:
+				_play_animation(_player_anim, "run", _game_run_rate(_speed))
+			_play_animation(_pursuer_anim, "run", _game_run_rate(_speed))
 	_music.stream_paused = value
 	_sfx.stream_paused = value
 	_story_voice.set_audio_paused(value)
@@ -799,7 +808,7 @@ func _set_paused(value: bool) -> void:
 		var horn = entry.get("horn_node")
 		if is_instance_valid(horn):
 			horn.stream_paused = value
-	if not value and not _capture_original_audio and presentation_audio_enabled and bool(_progress_data["music"]) and _music.stream != null and not _music.playing:
+	if not value and _running and not _capture_original_audio and presentation_audio_enabled and bool(_progress_data["music"]) and _music.stream != null and not _music.playing:
 		_music.play()
 
 func _panel_style(bg: Color, border: Color, border_width: int = 2, radius: int = 10, margin: int = 12) -> StyleBoxFlat:
@@ -999,6 +1008,8 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_capture_high_cleared = false
 	_capture_pursuer_action = false
 	_capture_roll_seen = false
+	_capture_jump_frame = false
+	_capture_roll_frame = false
 	_capture_demo_jump = false
 	_capture_demo_slide = false
 	_gesture.cancel_all()
@@ -1105,6 +1116,7 @@ func _start_story_intro(seed_override: int = -1) -> void:
 	if _running or _opening_active:
 		return
 	_reset_run(false, seed_override)
+	_show_story(1) # restore the exact home pose and camera, including on retry
 	_opening_seed = _run_seed
 	_opening_active = true
 	_opening_elapsed = 0.0
@@ -1120,36 +1132,63 @@ func _start_story_intro(seed_override: int = -1) -> void:
 	if _capture_requested:
 		print("CAPTURE_INTRO started")
 
+func _opening_actor(node: Node3D, visual: Node3D, animator: AnimationPlayer, state: Dictionary) -> void:
+	var point: Vector3 = state["position"]
+	node.position = point+Vector3(0,PLAYER_Y,0)
+	visual.rotation = Vector3(float(state["pitch"]),float(state["yaw"]),0.0)
+	_play_animation(animator,String(state["animation"]),float(state["rate"]))
+
 func _update_opening(delta: float) -> void:
-	_opening_elapsed += delta
-	var t := clampf(_opening_elapsed / OPENING_SECONDS, 0.0, 1.0)
-	var transition := smoothstep(0.30, 1.0, t)
-	_player.position = Vector3(0.0, PLAYER_Y, 0.0)
-	_pursuer.position = Vector3(lerpf(1.65, 1.1, transition), PLAYER_Y, lerpf(-1.1, 2.1, transition))
-	_player_body.rotation.y = lerpf(0.75, PI, transition)
-	_pursuer.rotation.y = lerpf(-0.65, PI, transition)
-	if t > 0.48:
-		# The actors take their first strides and the scenery responds
-		# before the interactive chase picks up.
-		for segment in _track_segments:
-			segment.position.z += delta*minf(START_SPEED, 3.0+8.0*transition)
-		_crowd.update(delta)
-		_play_animation(_player_anim, "run", 1.0)
-		_play_animation(_pursuer_anim, "run", 1.1)
-	_camera.position = Vector3(4.2, 2.25, 4.8).lerp(_camera_base, transition)
-	_camera.look_at(Vector3(0.3, 1.0, -0.3).lerp(Vector3(0.0,0.60,-5.5),transition),Vector3.UP)
-	if t >= 1.0:
-		var phase := _track_segments[0].position.z + 144.0
-		_reset_run(true, _opening_seed, true)
-		for segment in _track_segments:
-			segment.position.z += phase
-		_crowd.update(0.0)
-		_player_body.rotation.y = PI
-		_pursuer.rotation.y = PI
-		_camera.position = _camera_base
-		_camera.look_at(Vector3(0.0,0.60,-5.5),Vector3.UP)
-		if _capture_requested:
-			print("CAPTURE_INTRO completed")
+	_opening_elapsed = minf(OPENING_SECONDS,_opening_elapsed+maxf(delta,0.0))
+	if OPENING_SECONDS-_opening_elapsed<0.000001:
+		_opening_elapsed = OPENING_SECONDS
+	var sample: Dictionary = OpeningMotion.sample(_opening_elapsed,_camera_base)
+	var runner_state: Dictionary = sample["player"]
+	var detective_state: Dictionary = sample["detective"]
+	_opening_actor(_player,_player_body,_player_anim,runner_state)
+	_opening_actor(_pursuer,_pursuer,_pursuer_anim,detective_state)
+	_speed = float(runner_state["speed"])
+	_camera.position = sample["camera"]
+	var target: Vector3 = sample["target"]
+	_camera.look_at(target,Vector3.UP)
+	# Environment stays in world coordinates while the characters take
+	# real steps and the camera tracks their travel.
+	_crowd.update(delta)
+	_update_wire_visibility()
+	if _opening_elapsed >= OPENING_SECONDS:
+		_finish_opening(target)
+
+func _finish_opening(target: Vector3) -> void:
+	# Recenter the floating-origin gameplay coordinates without changing
+	# any actor-to-camera or scenery-to-camera displacement.
+	var player_world := _player.position
+	for segment in _track_segments:
+		segment.position = OpeningMotion.rebase_vector(segment.position,player_world)
+	_pursuer.position = OpeningMotion.rebase_vector(_pursuer.position,player_world)
+	_camera.position = OpeningMotion.rebase_vector(_camera.position,player_world)
+	_camera.look_at(OpeningMotion.rebase_vector(target,player_world),Vector3.UP)
+	_player.position = OpeningMotion.rebase_vector(player_world,player_world)
+	# The opening and first gameplay frame retain the same gait,
+	# animation phase, orientation, chase distance, and velocity.
+	_opening_active = false
+	_running = true
+	_pa_pending = true
+	_speed = OpeningMotion.ENTRY_SPEED
+	_pursuit.follow_x = _pursuer.position.x
+	_pursuit.follow_z = _pursuer.position.z
+	_top_hud.visible = true
+	_gap_hud.visible = true
+	_pause_button.visible = true
+	_status_timer = 3.0
+	_status_label.text = "Swipe left/right, swipe up to jump, swipe down to roll."
+	_update_hud()
+	_crowd.update(0.0)
+	_update_wire_visibility()
+	if presentation_audio_enabled and not _capture_original_audio and bool(_progress_data["music"]) and _music.stream != null and not _music.playing:
+		_music.play()
+	if _capture_requested:
+		print("CAPTURE_INTRO completed")
+		print("CAPTURE_HANDOFF speed=",_speed," relative_pursuer=",_pursuer.position.z," player_z=",_player.position.z)
 
 func _show_story(chapter: int) -> void:
 	var entry := _chapter_entry(chapter)
@@ -1157,11 +1196,11 @@ func _show_story(chapter: int) -> void:
 	_story_line.text = "The ticket chase begins."
 	_story_hint.text = "Run the rails. Keep your lead."
 	_home_title.visible = true
-	_player_body.rotation.y = 0.65
-	_pursuer.rotation.y = -0.65
-	_pursuer.position = Vector3(1.75, PLAYER_Y, -0.8)
-	_camera.position = Vector3(2.7,2.1,5.1)
-	_camera.look_at(Vector3(0.7,1.0,-0.5),Vector3.UP)
+	var sample: Dictionary = OpeningMotion.sample(0.0,_camera_base)
+	_opening_actor(_player,_player_body,_player_anim,sample["player"])
+	_opening_actor(_pursuer,_pursuer,_pursuer_anim,sample["detective"])
+	_camera.position = sample["camera"]
+	_camera.look_at(sample["target"],Vector3.UP)
 	_story_button.text = "PLAY" if _score <= 0.0 else "CONTINUE CASE"
 	_story_panel.visible = true
 	_start_button.visible = false
@@ -1229,6 +1268,11 @@ func _slide() -> void:
 	if _running and _motor.slide():
 		_play_sfx("res://assets/audio/sfx/ISR_SFX_Slide_001.wav")
 
+func _game_run_rate(speed: float) -> float:
+	var grounded := clampf(speed/OpeningMotion.RUN_METRES_PER_CYCLE_SECOND,0.55,1.65)
+	var arcade := clampf(speed/START_SPEED*1.35,1.25,2.1)
+	return lerpf(grounded,arcade,smoothstep(5.0,START_SPEED,speed))
+
 func _update_player(delta: float) -> void:
 	_motor.step(delta)
 	_update_roof_support()
@@ -1243,6 +1287,8 @@ func _update_player(delta: float) -> void:
 	_pursuer.position = Vector3(float(cue["x"]),PLAYER_Y+float(cue["y"])+float(cue["floor"]),float(cue["z"]))
 	# Velocity drives visual bank and yaw only; collision still uses the motor.
 	var bank := 0.0 if sliding else clampf(_motor.vx*0.020,-0.23,0.23)
+	_player_body.rotation.x = lerpf(_player_body.rotation.x,0.0,1.0-exp(-delta*12.0))
+	_pursuer.rotation.x = lerpf(_pursuer.rotation.x,0.0,1.0-exp(-delta*12.0))
 	_player_body.rotation.z = lerpf(_player_body.rotation.z,bank,1.0-exp(-delta*17.0))
 	_player_body.rotation.y = lerpf(_player_body.rotation.y,PI-clampf(_motor.vx*0.010,-0.16,0.16),1.0-exp(-delta*15.0))
 	_pursuer.rotation.z = lerpf(_pursuer.rotation.z,clampf(float(cue["vx"])*0.020,-0.20,0.20),1.0-exp(-delta*17.0))
@@ -1251,10 +1297,16 @@ func _update_player(delta: float) -> void:
 		_pose_action("roll", float(RunnerMotor.SLIDE_TICKS - _motor.slide_ticks) * RunnerMotor.STEP)
 		if _player_anim.assigned_animation == "roll" and _motor.slide_ticks < 24 and _motor.slide_ticks > 10:
 			_capture_roll_seen = true
+			if _capture_requested and not _capture_roll_frame and _motor.slide_ticks == 19:
+				_capture_roll_frame = true
+				_capture_frame(97)
 	elif _jump_y > 0.0 or _jump_velocity > 0.0:
 		_pose_action("jump", float(_motor.air_ticks) * RunnerMotor.STEP)
+		if _capture_requested and not _capture_jump_frame and _motor.air_ticks == 18:
+			_capture_jump_frame = true
+			_capture_frame(98)
 	else:
-		_play_animation(_player_anim, "run", clampf(_speed / START_SPEED, 0.85, 1.6))
+		_play_animation(_player_anim, "run", _game_run_rate(_speed))
 	if int(cue["slide"])>0:
 		_pose_actor_action(_pursuer_anim,"slide",float(RunnerMotor.SLIDE_TICKS-int(cue["slide"]))*RunnerMotor.STEP)
 		_capture_pursuer_action = true
@@ -1262,7 +1314,7 @@ func _update_player(delta: float) -> void:
 		_pose_actor_action(_pursuer_anim,"jump",float(cue["air"])*RunnerMotor.STEP)
 		_capture_pursuer_action = true
 	else:
-		_play_animation(_pursuer_anim, "run", clampf((_speed + 2.0) / START_SPEED, 0.9, 1.8))
+		_play_animation(_pursuer_anim, "run", _game_run_rate(maxf(0.6,_speed-0.25)))
 
 	_camera_lift = lerpf(_camera_lift, _roof_floor + minf(_motor.y,1.5)*0.35, minf(1.0,delta*10.0))
 	_camera.position = _camera_base + Vector3(float(cue["camera_x"]) + 0.95*clampf(_roof_floor/RoofCourse.HEIGHT,0.0,1.0), _camera_lift, 0.0)
@@ -1320,11 +1372,7 @@ func _pursuer_roof_height() -> float:
 			return RoofCourse.height_at(_distance-float(row["center"])-_pursuer.position.z)
 	return 0.0
 
-func _update_world(delta: float) -> void:
-	for segment in _track_segments:
-		segment.position.z += _speed * delta
-		if segment.position.z > 36.0:
-			segment.position.z -= TRACK_LENGTH * float(_track_segments.size())
+func _update_wire_visibility() -> void:
 	for segment in _track_segments:
 		var in_arcade := false
 		for row in _roof_courses:
@@ -1333,7 +1381,16 @@ func _update_world(delta: float) -> void:
 				break
 		var wires := segment.find_child("AlignedContactWires",true,false) as Node3D
 		if wires != null:
-			wires.visible = not in_arcade
+			# This is camera presentation only; no track collision changes.
+			var near_view := absf(segment.position.z-_camera.position.z)<TRACK_LENGTH*0.5+3.0
+			wires.visible = not in_arcade and not near_view
+
+func _update_world(delta: float) -> void:
+	for segment in _track_segments:
+		segment.position.z += _speed * delta
+		if segment.position.z > 36.0:
+			segment.position.z -= TRACK_LENGTH * float(_track_segments.size())
+	_update_wire_visibility()
 	_crowd.update(delta)
 	if _crowd.consume_vendor_cue():
 		_story_voice.play_event("vendor_chai")

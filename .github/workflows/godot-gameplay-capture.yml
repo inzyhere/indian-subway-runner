@@ -74,8 +74,11 @@ jobs:
           pngs=("$RUNNER_TEMP/gameplay-captures"/gameplay_*.png)
           test "${#pngs[@]}" -ge 12
           test -s "$RUNNER_TEMP/gameplay-captures/gameplay_100.png"
+          test -s "$RUNNER_TEMP/gameplay-captures/gameplay_98.png"
+          test -s "$RUNNER_TEMP/gameplay-captures/gameplay_99.png"
           grep -F "CAPTURE_WITNESS running=true" godot-capture.log | grep -F "jump=true slide=true metro=true moving=true roof=true" | grep -F "low_clear=true high_clear=true pursuer_action=true roll=true"
           grep -F "CAPTURE_INTRO completed" godot-capture.log
+          grep -F "CAPTURE_HANDOFF speed=3.8" godot-capture.log
           grep -F "CAPTURE_SHUTDOWN drained" godot-capture.log
           grep -F "CAPTURE_VOICE id=platform_seven audio=true" godot-capture.log
           grep -F "CAPTURE_VOICE id=case_intro audio=true" godot-capture.log
