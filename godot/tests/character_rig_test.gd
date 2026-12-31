@@ -51,16 +51,18 @@ func _run() -> void:
 	game._slide()
 	for tick in range(10):
 		game._update_player(1.0 / 60.0)
-	require(game._player_anim.assigned_animation == "slide", "actual slide clip")
+	require(game._player_anim.assigned_animation == "roll", "actual original roll clip")
 	require(absf(game._player_anim.current_animation_position - 10.0 / 60.0) < 0.02, "slide samples fixed physics time")
 	require(game._low_slide_pose(game._motor.slide_ticks), "mid slide low envelope")
 	var runner_skeleton := find_skeleton(game._player_body)
-	var head_index := runner_skeleton.find_bone("Head")
-	var torso_index := runner_skeleton.find_bone("Torso")
-	if head_index >= 0 and torso_index >= 0:
-		var head_world := runner_skeleton.global_transform * runner_skeleton.get_bone_global_pose(head_index).origin
-		var torso_world := runner_skeleton.global_transform * runner_skeleton.get_bone_global_pose(torso_index).origin
-		require(head_world.z < torso_world.z, "slide bends forward in direction of travel")
+	var root_bone := runner_skeleton.find_bone("Root")
+	require(root_bone>=0 and game._player_anim.has_animation("roll"),"real rig contains original roll animation")
+	var first_pose := runner_skeleton.get_bone_pose(root_bone)
+	game._pose_action("roll",19.0/60.0)
+	var turned_pose := runner_skeleton.get_bone_pose(root_bone)
+	require(first_pose.basis.orthonormalized().get_rotation_quaternion().angle_to(turned_pose.basis.orthonormalized().get_rotation_quaternion())>2.0,"root makes a genuine tumbling rotation")
+	game._pose_action("roll",10.0/60.0)
+
 	for tick in range(28):
 		game._update_player(1.0 / 60.0)
 	require(game._player_anim.current_animation == "run" and game._player_anim.is_playing(), "returns to run")

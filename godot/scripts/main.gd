@@ -141,6 +141,7 @@ var _tutorial_spawned := false
 var _capture_low_cleared := false
 var _capture_high_cleared := false
 var _capture_pursuer_action := false
+var _capture_roll_seen := false
 var _gesture = GestureRouter.new()
 var _previous_feet := Vector3.ZERO
 var _previous_slide_ticks := 0
@@ -161,7 +162,7 @@ var _capture_requested := false
 var _capture_dir := ""
 var _capture_elapsed := 0.0
 var _capture_index := 0
-var _capture_times: Array[float] = [0.85, 1.7, 2.8, 4.0, 5.45, 6.0, 8.6, 9.4, 17.0, 20.0, 30.0, 39.0]
+var _capture_times: Array[float] = [0.85, 1.7, 2.8, 4.0, 5.45, 5.7, 6.0, 8.30, 8.48, 8.63, 8.80, 9.4, 17.0, 20.0, 30.0, 39.0]
 var _capture_witness_enabled := false
 var _capture_waves: Array[Dictionary] = []
 var _capture_demo_jump := false
@@ -951,7 +952,7 @@ func _update_capture(delta: float) -> void:
 		_capture_frame(_capture_index)
 		_capture_index += 1
 		if _capture_index >= _capture_times.size():
-			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train, " roof=", _capture_seen_roof, " roof_ticks=", _capture_roof_ticks, " low_clear=", _capture_low_cleared, " high_clear=", _capture_high_cleared, " pursuer_action=", _capture_pursuer_action)
+			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train, " roof=", _capture_seen_roof, " roof_ticks=", _capture_roof_ticks, " low_clear=", _capture_low_cleared, " high_clear=", _capture_high_cleared, " pursuer_action=", _capture_pursuer_action, " roll=", _capture_roll_seen)
 
 func _prepare_capture_shutdown() -> void:
 	# Movie Maker terminates at a fixed frame count. Drain active audio
@@ -997,6 +998,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_capture_low_cleared = false
 	_capture_high_cleared = false
 	_capture_pursuer_action = false
+	_capture_roll_seen = false
 	_capture_demo_jump = false
 	_capture_demo_slide = false
 	_gesture.cancel_all()
@@ -1246,7 +1248,9 @@ func _update_player(delta: float) -> void:
 	_pursuer.rotation.z = lerpf(_pursuer.rotation.z,clampf(float(cue["vx"])*0.020,-0.20,0.20),1.0-exp(-delta*17.0))
 
 	if sliding:
-		_pose_action("slide", float(RunnerMotor.SLIDE_TICKS - _motor.slide_ticks) * RunnerMotor.STEP)
+		_pose_action("roll", float(RunnerMotor.SLIDE_TICKS - _motor.slide_ticks) * RunnerMotor.STEP)
+		if _player_anim.assigned_animation == "roll" and _motor.slide_ticks < 24 and _motor.slide_ticks > 10:
+			_capture_roll_seen = true
 	elif _jump_y > 0.0 or _jump_velocity > 0.0:
 		_pose_action("jump", float(_motor.air_ticks) * RunnerMotor.STEP)
 	else:
