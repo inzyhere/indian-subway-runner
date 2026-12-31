@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Roof = preload("res://scripts/world/roof_course.gd")
 const Route = preload("res://scripts/world/route_planner.gd")
 const Profiles = preload("res://scripts/world/hazard_profiles.gd")
 const Motor = preload("res://scripts/player/runner_motor.gd")
@@ -32,7 +33,9 @@ func _replay(waves: Array[Dictionary], speed: float, seed_value: int) -> void:
 	var hazard_index := 0
 	var wave_index := 0
 	var tick := 0
-	var end := float(waves.back()["center"]) + 12.0
+	var end := float(waves.back()["center"]) + 20.0
+	var roof_count := 0
+	var roof_seen := {}
 	while distance < end:
 		if wave_index < waves.size() and distance >= float(waves[wave_index]["switch_after_m"]):
 			var target := int(waves[wave_index]["safe_lane"])
@@ -47,6 +50,15 @@ func _replay(waves: Array[Dictionary], speed: float, seed_value: int) -> void:
 		var actual_speed := speed if speed > 0.0 else 15.0 + 19.0*absf(sin(float(tick)*Motor.STEP*0.37))
 		distance += actual_speed * Motor.STEP
 		tick += 1
+		for course in waves:
+			if not bool(course["roof"]):
+				continue
+			var offset := distance-float(course["center"])
+			if absf(offset) < Roof.COURSE_HALF:
+				require(absf(motor.x-float(Motor.LANES[int(course["safe_lane"])])) < Roof.SUPPORT_HALF_WIDTH, "witness settles onto fictional route")
+				if Roof.is_deck(offset):
+					roof_seen[course["index"]] = true
+					require(Roof.height_at(offset) > Profiles.TRAIN_TOP, "deck supports feet above actual measured model")
 		while hazard_index < waves.size():
 			var wave: Dictionary = waves[hazard_index]
 			if previous_distance > float(wave["center"]) + Profiles.half_depth(String(wave["kind"])) + 0.29:
@@ -67,6 +79,10 @@ func _replay(waves: Array[Dictionary], speed: float, seed_value: int) -> void:
 			var b := Vector3(motor.x - x, 0.0, (distance - center)*ratio)
 			require(Contacts.solid(a,b,float(shape["width"]),float(shape["depth"]),float(shape["bottom"]),float(shape["top"]),1.85) == INF,
 				"standing witness collided seed=%d wave=%d speed=%.1f" % [seed_value,hazard_index,speed])
+	for course in waves:
+		if bool(course["roof"]):
+			roof_count += 1
+	require(roof_seen.size() == roof_count,"every guaranteed roof route traversed")
 	replays += 1
 
 func _run() -> void:

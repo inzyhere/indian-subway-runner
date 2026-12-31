@@ -60,7 +60,7 @@ jobs:
             --rendering-driver opengl3 \
             --fixed-fps 30 \
             --write-movie "$RUNNER_TEMP/gameplay-captures/route.avi" \
-            --quit-after 900 \
+            --quit-after 1200 \
             -- \
             --capture-gameplay \
             --capture-original-audio \
@@ -71,8 +71,11 @@ jobs:
           fi
           shopt -s nullglob
           pngs=("$RUNNER_TEMP/gameplay-captures"/gameplay_*.png)
-          test "${#pngs[@]}" -ge 7
-          grep -F "CAPTURE_WITNESS running=true" godot-capture.log | grep -F "jump=true slide=true metro=true moving=true"
+          test "${#pngs[@]}" -ge 12
+          test -s "$RUNNER_TEMP/gameplay-captures/gameplay_100.png"
+          grep -F "CAPTURE_WITNESS running=true" godot-capture.log | grep -F "jump=true slide=true metro=true moving=true roof=true"
+          grep -F "CAPTURE_INTRO completed" godot-capture.log
+          grep -F "CAPTURE_VOICE id=platform_seven audio=true" godot-capture.log
           grep -F "CAPTURE_VOICE id=case_intro audio=true" godot-capture.log
           grep -F "CAPTURE_VOICE id=incoming_train audio=true" godot-capture.log
           ffmpeg -v error -y -i "$RUNNER_TEMP/gameplay-captures/route.avi" \
@@ -82,7 +85,7 @@ jobs:
           grep -E 'mean_volume: -?[0-9.]+ dB' "$RUNNER_TEMP/gameplay-captures/audio-levels.log"
           awk '/mean_volume:/ { if ($(NF-1) > -65) ok=1 } END {exit !ok}' "$RUNNER_TEMP/gameplay-captures/audio-levels.log"
           duration="$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$RUNNER_TEMP/gameplay-captures/route-preview.mp4")"
-          awk -v seconds="$duration" 'BEGIN {exit !(seconds >= 29.5 && seconds <= 30.5)}'
+          awk -v seconds="$duration" 'BEGIN {exit !(seconds >= 39.5 && seconds <= 40.5)}'
           rm "$RUNNER_TEMP/gameplay-captures/route.avi"
 
       - name: Upload gameplay captures

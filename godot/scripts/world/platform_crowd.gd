@@ -4,7 +4,8 @@ extends RefCounted
 ## No navigation mesh, per-frame instantiation or extra collision bodies.
 const VENDOR = preload("res://assets/models/quaternius/vendor.glb")
 const WORKER = preload("res://assets/models/quaternius/rail-worker.glb")
-const MAX_ACTIVE := 4
+const COMMUTER = preload("res://assets/models/quaternius/commuter.glb")
+const MAX_ACTIVE := 6
 const PLATFORM_Y := 0.52
 const NEAR_Z := -52.0
 const REAR_Z := 14.0
@@ -22,6 +23,9 @@ func build(segment: Node3D, slot: int) -> void:
 	if slot % 2 == 0:
 		_add(segment, VENDOR, "ChaiVendor", Vector3(5.18, PLATFORM_Y + 0.015, -5.7), -PI / 2.0, "idle", slot)
 		_add(segment, WORKER, "PlatformWorker", Vector3(-5.65, PLATFORM_Y + 0.015, 5.5), 0.0, "walk", slot)
+
+	_add(segment, COMMUTER, "CommuterWaiting", Vector3(-5.23, PLATFORM_Y + 0.015, -7.5), PI/2.0, "idle", slot)
+	_add(segment, COMMUTER, "CommuterWalking", Vector3(5.62, PLATFORM_Y + 0.015, 8.0), 0.0, "walk", slot)
 
 func _add(segment: Node3D, model: PackedScene, role: String, base: Vector3, yaw: float, clip: String, slot: int) -> void:
 	var actor := model.instantiate() as Node3D
@@ -66,11 +70,15 @@ func update(delta: float) -> void:
 	for item in actors:
 		var actor := item["actor"] as Node3D
 		var z := actor.global_position.z
-		if item["clip"] == "idle" and z < -30.0:
+		if actor.name == "ChaiVendor" and z < -30.0:
 			item["vendor_triggered"] = false # segment recycled far ahead
+		if delta > 0.0 and actor.name == "ChaiVendor" and not item["vendor_triggered"] and z >= -13.0 and z < -2.0:
+			item["vendor_triggered"] = true
+			vendor_cue_pending = true
 		if z >= NEAR_Z and z <= REAR_Z:
-			candidates.append({"item":item,"distance":absf(z)})
-	# Only the nearest four may update skinning or render. Selection is deterministic
+			candidates.append({"item":item,"distance":absf(z+16.0)})
+	# Prioritise the forward platform area actually inside the portrait view.
+	# Only six may update skinning or render. Selection is deterministic
 	# at a fixed player/chunk state, independent of frame rate.
 	candidates.sort_custom(func(a,b): return float(a["distance"]) < float(b["distance"]))
 	var visible_items: Array[Node3D] = []
@@ -83,9 +91,6 @@ func update(delta: float) -> void:
 		if not actor.visible:
 			continue
 		active_count += 1
-		if delta > 0.0 and item["clip"] == "idle" and not item["vendor_triggered"] and actor.global_position.z >= -13.0 and actor.global_position.z < -2.0:
-			item["vendor_triggered"] = true
-			vendor_cue_pending = true
 		if item["clip"] == "walk":
 			# Triangle path, 0.72 m/s in its own chunk. Turn only at endpoints.
 			# The station scroll is separate from NPC locomotion.

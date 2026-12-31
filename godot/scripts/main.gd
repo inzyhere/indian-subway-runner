@@ -5,6 +5,7 @@ const RunnerMotor = preload("res://scripts/player/runner_motor.gd")
 const Contacts = preload("res://scripts/player/swept_contacts.gd")
 const GestureRouter = preload("res://scripts/input/gesture_router.gd")
 const HazardProfiles = preload("res://scripts/world/hazard_profiles.gd")
+const RoofCourse = preload("res://scripts/world/roof_course.gd")
 const RoutePlanner = preload("res://scripts/world/route_planner.gd")
 const AlignedTrack = preload("res://scripts/world/aligned_track.gd")
 const StationArt = preload("res://scripts/world/station_art.gd")
@@ -63,7 +64,7 @@ var _player_anim: AnimationPlayer
 var _pursuer: Node3D
 var _pursuer_anim: AnimationPlayer
 var _camera: Camera3D
-var _camera_base := Vector3(0.0, 2.85, 5.15)
+var _camera_base := Vector3(0.0, 3.35, 6.6)
 var _dynamic: Node3D
 var _environment: Environment
 var _sky_material: ProceduralSkyMaterial
@@ -139,17 +140,32 @@ var _previous_slide_ticks := 0
 var _tick_displacement := 0.0
 var _entity_id := 0
 var _paused := false
+var _opening_active := false
+var _opening_elapsed := 0.0
+var _opening_seed := -1
+var _capture_started := false
+var _home_settings := false
+var _home_title: VBoxContainer
+var _pause_title: Label
+var _pause_resume: Button
+const OPENING_SECONDS := 3.6
 var _capture_requested := false
 var _capture_dir := ""
 var _capture_elapsed := 0.0
 var _capture_index := 0
-var _capture_times: Array[float] = [1.25, 2.8, 6.0, 9.0, 15.0, 23.0, 29.0]
+var _capture_times: Array[float] = [1.2, 2.6, 4.1, 6.3, 7.8, 11.0, 17.0, 18.0, 18.6, 23.0, 30.0, 39.0]
 var _capture_witness_enabled := false
 var _capture_waves: Array[Dictionary] = []
 var _capture_demo_jump := false
 var _capture_demo_slide := false
 var _capture_seen_metro := false
 var _capture_seen_moving_train := false
+var _capture_seen_roof := false
+var _capture_roof_ticks := 0
+var _roof_floor := 0.0
+var _roof_center := -10000.0
+var _roof_courses: Array[Dictionary] = []
+var _camera_lift := 0.0
 var _capture_original_audio := false
 var _capture_voice_events: Array[String] = []
 var _coin_materials := {}
@@ -176,6 +192,8 @@ func _process(delta: float) -> void:
 	if not _paused and _story_voice != null:
 		_story_voice.advance(delta)
 		_update_night_ambience(delta)
+	if _opening_active and not _paused:
+		_update_opening(delta)
 	if _capture_requested:
 		_update_capture(delta)
 
@@ -201,7 +219,7 @@ func _physics_process(delta: float) -> void:
 			"right": _move_lane(1)
 			"jump": _jump()
 			"slide": _slide()
-	_previous_feet = Vector3(_motor.x, _motor.y, 0.0)
+	_previous_feet = Vector3(_motor.x, _motor.y + _roof_floor, 0.0)
 	_previous_slide_ticks = _motor.slide_ticks
 	_invulnerability = max(0.0, _invulnerability - dt)
 	_magnet_timer = max(0.0, _magnet_timer - dt)
@@ -291,13 +309,13 @@ func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		if _gesture != null:
 			_gesture.cancel_all()
-		if _running and is_instance_valid(_pause_panel):
+		if (_running or _opening_active) and is_instance_valid(_pause_panel):
 			_set_paused(true)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := (event as InputEventKey).keycode
-		if _running and key == KEY_ESCAPE:
+		if (_running or _opening_active) and key == KEY_ESCAPE:
 			_set_paused(not _paused)
 			return
 		if _paused:
@@ -418,7 +436,7 @@ func _build_world() -> void:
 	_pursuer.scale = Vector3.ONE * CHARACTER_SCALE
 	_pursuer.rotation.y = PI
 	_pursuer.name = "Pursuer"
-	_pursuer.position = Vector3(0.0, PLAYER_Y, 8.0)
+	_pursuer.position = Vector3(1.2, PLAYER_Y, 2.0)
 	add_child(_pursuer)
 	_pursuer_anim = _find_animation_player(_pursuer)
 	_configure_character_clips(_pursuer_anim)
@@ -591,14 +609,16 @@ func _build_hud() -> void:
 	button_row.add_child(_start_button)
 
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	center.offset_top = -342
+	center.offset_bottom = -30
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(center)
 
 	_story_panel = PanelContainer.new()
-	_story_panel.custom_minimum_size = Vector2(620.0, 330.0)
+	_story_panel.custom_minimum_size = Vector2(630.0, 280.0)
 	_story_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_story_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.02, 0.05, 0.10, 0.96), Color(0.95, 0.70, 0.22, 1.0), 3, 16, 26))
+	_story_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.11, 0.13, 0.93), Color(0.95, 0.70, 0.22, 1.0), 1, 26, 20))
 	center.add_child(_story_panel)
 
 	var story_margin := MarginContainer.new()
@@ -609,10 +629,10 @@ func _build_hud() -> void:
 	_story_panel.add_child(story_margin)
 
 	var story_box := VBoxContainer.new()
-	story_box.add_theme_constant_override("separation", 14)
+	story_box.add_theme_constant_override("separation", 10)
 	story_margin.add_child(story_box)
 
-	var kicker := _make_label("DELHI SUBURBAN // CASE BRIEF", 14, Color(0.42, 0.82, 0.96, 1.0))
+	var kicker := _make_label("A DELHI RAILWAY ADVENTURE", 14, Color(0.42, 0.82, 0.96, 1.0))
 	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	story_box.add_child(kicker)
 
@@ -625,17 +645,42 @@ func _build_hud() -> void:
 	story_box.add_child(_story_title)
 	story_box.add_child(_story_line)
 	story_box.add_child(_story_hint)
+	_story_hint.hide()
 
 	_story_button = Button.new()
-	_story_button.text = "BEGIN CHASE"
-	_story_button.custom_minimum_size = Vector2(260.0, 58.0)
-	_story_button.pressed.connect(_begin_chase)
-	_style_button(_story_button, Color(0.92, 0.62, 0.12, 0.96), Color(0.12, 0.08, 0.03, 1.0))
+	_story_button.text = "PLAY"
+	_story_button.custom_minimum_size = Vector2(260.0, 78.0)
+	_story_button.pressed.connect(func(): _start_story_intro())
+	_style_button(_story_button, Color(0.98, 0.72, 0.19, 1.0), Color(0.12, 0.08, 0.03, 1.0))
+	_story_button.add_theme_font_size_override("font_size", 32)
 	story_box.add_child(_story_button)
 	_story_panel.visible = false
 	_best_label = _make_label("", 18, Color(0.72, 0.82, 0.92))
 	_best_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	story_box.add_child(_best_label)
+	var menu_row := HBoxContainer.new()
+	menu_row.add_theme_constant_override("separation", 14)
+	story_box.add_child(menu_row)
+	_best_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_row.add_child(_best_label)
+	var settings := Button.new()
+	settings.text = "SETTINGS"
+	settings.custom_minimum_size = Vector2(160,52)
+	_style_button(settings, Color(0.08, 0.21, 0.22), Color.WHITE)
+	settings.pressed.connect(_open_home_settings)
+	menu_row.add_child(settings)
+	_home_title = VBoxContainer.new()
+	_home_title.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_home_title.offset_top = 34
+	_home_title.offset_left = 24
+	_home_title.offset_right = -24
+	_home_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_home_title)
+	for row in [["INDIAN", 46], ["SUBWAY RUNNER", 50]]:
+		var header := _make_label(String(row[0]), int(row[1]), Color(1.0, 0.83, 0.34))
+		header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		header.add_theme_color_override("font_outline_color", Color(0.03,0.09,0.10))
+		header.add_theme_constant_override("outline_size", 8)
+		_home_title.add_child(header)
 
 	# Overlay consumes touch input so swipes cannot move the runner behind a menu.
 	var pause_center := CenterContainer.new()
@@ -651,6 +696,7 @@ func _build_hud() -> void:
 	menu.add_theme_constant_override("separation", 16)
 	_pause_panel.add_child(menu)
 	var title := _make_label("CHASE PAUSED", 30, Color.WHITE)
+	_pause_title = title
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu.add_child(title)
 	_pause_music = CheckButton.new()
@@ -668,9 +714,10 @@ func _build_hud() -> void:
 	menu.add_child(_progress_status)
 	var resume := Button.new()
 	resume.text = "RESUME"
+	_pause_resume = resume
 	resume.custom_minimum_size.y = 64
 	_style_button(resume, Color(0.92,0.62,0.12), Color(0.12,0.08,0.03))
-	resume.pressed.connect(func(): _set_paused(false))
+	resume.pressed.connect(_close_menu)
 	menu.add_child(resume)
 	_pause_panel.visible = false
 	_refresh_progress_status()
@@ -702,12 +749,29 @@ func _set_audio_setting(key: String, enabled: bool) -> void:
 			_night_ambience.stop()
 			_stop_train_horns()
 
+func _open_home_settings() -> void:
+	_home_settings = true
+	_story_panel.visible = false
+	_pause_title.text = "SETTINGS"
+	_pause_resume.text = "BACK"
+	_pause_panel.visible = true
+
+func _close_menu() -> void:
+	if _home_settings:
+		_home_settings = false
+		_pause_panel.visible = false
+		_story_panel.visible = true
+		return
+	_set_paused(false)
+
 func _set_paused(value: bool) -> void:
-	if not _running or _paused == value:
+	if (not _running and not _opening_active) or _paused == value:
 		return
 	_paused = value
 	_gesture.cancel_all()
 	_pause_panel.visible = value
+	_pause_title.text = "CHASE PAUSED"
+	_pause_resume.text = "RESUME"
 	_pause_button.visible = not value
 	if value:
 		_player_anim.pause()
@@ -859,12 +923,14 @@ func _setup_capture() -> void:
 	DirAccess.make_dir_recursive_absolute(_capture_dir)
 	_capture_elapsed = 0.0
 	_capture_index = 0
-	_story_panel.visible = false
-	_begin_chase(421337)
+	_capture_started = false
 	_status_label.text = "Swipe left/right, swipe up to jump, swipe down to slide."
 
 func _update_capture(delta: float) -> void:
 	_capture_elapsed += delta
+	if not _capture_started and _capture_elapsed >= 1.4:
+		_capture_started = true
+		_start_story_intro(421337)
 	if _capture_index >= _capture_times.size():
 		_capture_requested = false
 		return
@@ -873,7 +939,7 @@ func _update_capture(delta: float) -> void:
 		_capture_index += 1
 		if _capture_index >= _capture_times.size():
 			_capture_requested = false
-			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train)
+			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train, " roof=", _capture_seen_roof, " roof_ticks=", _capture_roof_ticks)
 
 func _capture_frame(index: int) -> void:
 	await RenderingServer.frame_post_draw
@@ -888,6 +954,8 @@ func _capture_frame(index: int) -> void:
 	print("captured gameplay frame: ", path)
 
 func _reset_run(auto_start: bool, seed_override: int = -1) -> void:
+	_opening_active = false
+	_home_settings = false
 	_story_voice.reset()
 	_stop_train_horns()
 	_sfx.stop()
@@ -912,11 +980,20 @@ func _reset_run(auto_start: bool, seed_override: int = -1) -> void:
 	for child in _dynamic.get_children():
 		child.queue_free()
 	_obstacles.clear()
+	_roof_courses.clear()
+	_roof_floor = 0.0
+	_roof_center = -10000.0
+	_camera_lift = 0.0
+	_capture_seen_roof = false
+	_capture_roof_ticks = 0
 	_coins.clear()
 	_powerups.clear()
 
 	for i in range(_track_segments.size()):
 		_track_segments[i].position.z = -144.0 + float(i) * TRACK_LENGTH
+		var wires := _track_segments[i].find_child("AlignedContactWires",true,false) as Node3D
+		if wires != null:
+			wires.visible = true
 	_crowd.reset()
 
 	_lane = 1
@@ -939,7 +1016,9 @@ func _reset_run(auto_start: bool, seed_override: int = -1) -> void:
 	_route.reset(_run_seed)
 	_player.position = Vector3(LANES[_lane], PLAYER_Y, 0.0)
 	_player_body.scale = Vector3.ONE * CHARACTER_SCALE
-	_pursuer.position = Vector3(0.0, PLAYER_Y, 8.0)
+	_player_body.rotation.y = PI
+	_pursuer.rotation.y = PI
+	_pursuer.position = Vector3(1.2, PLAYER_Y, 2.0)
 	if auto_start:
 		_play_animation(_player_anim, "run", 1.0)
 		_play_animation(_pursuer_anim, "run", 1.15)
@@ -949,6 +1028,10 @@ func _reset_run(auto_start: bool, seed_override: int = -1) -> void:
 	_update_hud()
 
 	_running = auto_start
+	_home_title.visible = not auto_start
+	_top_hud.visible = auto_start
+	_gap_hud.visible = auto_start
+	_bottom_hud.visible = auto_start
 	_pause_button.visible = auto_start
 	_start_button.text = "START CASE" if _chapter == 1 else "CONTINUE CASE"
 	_start_button.visible = not auto_start
@@ -961,14 +1044,14 @@ func _reset_run(auto_start: bool, seed_override: int = -1) -> void:
 		_music.stop()
 
 func _on_start_pressed() -> void:
-	if _running:
+	if _running or _opening_active or _home_settings:
 		return
 	if _gap <= 0.0:
-		_begin_chase()
+		_start_story_intro()
 		return
 	_play_sfx("res://assets/audio/sfx/ISR_SFX_UiClick_001.wav")
 	if _story_panel.visible:
-		_begin_chase()
+		_start_story_intro()
 		return
 	_show_story(_chapter)
 
@@ -977,12 +1060,68 @@ func _begin_chase(seed_override: int = -1) -> void:
 	_reset_run(true, seed_override)
 	_story_voice.play_event("case_intro")
 
+func _start_story_intro(seed_override: int = -1) -> void:
+	if _running or _opening_active:
+		return
+	_reset_run(false, seed_override)
+	_opening_seed = _run_seed
+	_opening_active = true
+	_opening_elapsed = 0.0
+	_story_panel.visible = false
+	_home_title.visible = false
+	_start_button.visible = false
+	_bottom_hud.visible = true
+	_status_label.text = "CASE 01 • PLATFORM 7"
+	_story_voice.play_event("case_intro")
+	_play_animation(_player_anim, "idle", 1.0)
+	_play_animation(_pursuer_anim, "idle", 1.0)
+	_update_opening(0.0)
+	if _capture_requested:
+		print("CAPTURE_INTRO started")
+
+func _update_opening(delta: float) -> void:
+	_opening_elapsed += delta
+	var t := clampf(_opening_elapsed / OPENING_SECONDS, 0.0, 1.0)
+	var transition := smoothstep(0.30, 1.0, t)
+	_player.position = Vector3(0.0, PLAYER_Y, 0.0)
+	_pursuer.position = Vector3(lerpf(1.65, 1.1, transition), PLAYER_Y, lerpf(-1.1, 2.1, transition))
+	_player_body.rotation.y = lerpf(0.75, PI, transition)
+	_pursuer.rotation.y = lerpf(-0.65, PI, transition)
+	if t > 0.48:
+		# The actors take their first strides and the scenery responds
+		# before the interactive chase picks up.
+		for segment in _track_segments:
+			segment.position.z += delta*minf(START_SPEED, 3.0+8.0*transition)
+		_crowd.update(delta)
+		_play_animation(_player_anim, "run", 1.0)
+		_play_animation(_pursuer_anim, "run", 1.1)
+	_camera.position = Vector3(4.2, 2.25, 4.8).lerp(_camera_base, transition)
+	_camera.look_at(Vector3(0.3, 1.0, -0.3).lerp(Vector3(0.0,1.12,-6.8),transition),Vector3.UP)
+	if t >= 1.0:
+		var phase := _track_segments[0].position.z + 144.0
+		_reset_run(true, _opening_seed)
+		for segment in _track_segments:
+			segment.position.z += phase
+		_crowd.update(0.0)
+		_player_body.rotation.y = PI
+		_pursuer.rotation.y = PI
+		_camera.position = _camera_base
+		_camera.look_at(Vector3(0.0,1.12,-6.8),Vector3.UP)
+		if _capture_requested:
+			print("CAPTURE_INTRO completed")
+
 func _show_story(chapter: int) -> void:
 	var entry := _chapter_entry(chapter)
-	_story_title.text = "CASE FILE %02d — %s" % [chapter, String(entry["title"])]
-	_story_line.text = String(entry["line"])
-	_story_hint.text = String(entry["hint"])
-	_story_button.text = "BEGIN CHASE" if _score <= 0.0 else "CONTINUE CASE"
+	_story_title.text = "CASE %02d  •  %s" % [chapter, String(entry["title"])]
+	_story_line.text = "The ticket chase begins."
+	_story_hint.text = "Run the rails. Keep your lead."
+	_home_title.visible = true
+	_player_body.rotation.y = 0.65
+	_pursuer.rotation.y = -0.65
+	_pursuer.position = Vector3(1.75, PLAYER_Y, -0.8)
+	_camera.position = Vector3(2.7,2.1,5.1)
+	_camera.look_at(Vector3(0.7,1.0,-0.5),Vector3.UP)
+	_story_button.text = "PLAY" if _score <= 0.0 else "CONTINUE CASE"
 	_story_panel.visible = true
 	_start_button.visible = false
 
@@ -1051,15 +1190,20 @@ func _slide() -> void:
 
 func _update_player(delta: float) -> void:
 	_motor.step(delta)
+	_update_roof_support()
 	_lane = _motor.lane
 	_jump_y = _motor.y
 	_jump_velocity = _motor.vy
 	_slide_timer = float(_motor.slide_ticks) / 60.0
 	var sliding: bool = _motor.slide_ticks > 0
-	_player.position = Vector3(_motor.x, PLAYER_Y + _motor.y, 0.0)
+	_player.position = Vector3(_motor.x, PLAYER_Y + _motor.y + _roof_floor, 0.0)
 	_player_body.scale = Vector3.ONE * CHARACTER_SCALE
-	_pursuer.position.z = maxf(0.8, _gap)
-	_pursuer.position.x = lerpf(_pursuer.position.x, _player.position.x, minf(1.0, delta * 2.5))
+	_pursuer.position.z = lerpf(0.8, 2.5, clampf(_gap / 12.0,0.0,1.0))
+	var side := -1.2 if _player.position.x > 0.75 else 1.2
+	if _roof_floor > 0.0:
+		side *= 0.42
+	_pursuer.position.y = PLAYER_Y + _pursuer_roof_height()
+	_pursuer.position.x = lerpf(_pursuer.position.x, _player.position.x + side, minf(1.0, delta * 8.0))
 
 	if sliding:
 		_pose_action("slide", float(RunnerMotor.SLIDE_TICKS - _motor.slide_ticks) * RunnerMotor.STEP)
@@ -1069,20 +1213,76 @@ func _update_player(delta: float) -> void:
 		_play_animation(_player_anim, "run", clampf(_speed / START_SPEED, 0.85, 1.6))
 	_play_animation(_pursuer_anim, "run", clampf((_speed + 5.0) / START_SPEED, 1.0, 1.8))
 
-	_camera.position = _camera_base + Vector3(_player.position.x * 0.65, 0.0, 0.0)
+	_camera_lift = lerpf(_camera_lift, _roof_floor + minf(_motor.y,1.5)*0.35, minf(1.0,delta*10.0))
+	_camera.position = _camera_base + Vector3(_player.position.x * 0.65, _camera_lift, 0.0)
 	if _camera_shake > 0.0:
 		_camera.position += Vector3(
 			_view_rng.randf_range(-0.16, 0.16),
 			_view_rng.randf_range(-0.10, 0.10),
 			0.0
 		)
-	_camera.look_at(Vector3(_player.position.x * 0.85, 1.12, -6.8), Vector3.UP)
+	_camera.look_at(Vector3(_player.position.x * 0.85, 1.12 + _camera_lift, -6.8), Vector3.UP)
+
+func _update_roof_support() -> void:
+	var next_floor := 0.0
+	var next_center := -10000.0
+	for row in _roof_courses:
+		var center := float(row["center"])
+		var offset := _distance-center
+		var height := RoofCourse.height_at(offset)
+		if absf(_motor.x-float(LANES[int(row["lane"])])) > RoofCourse.SUPPORT_HALF_WIDTH or height <= 0.0:
+			continue
+		# Stay on a continuous route; a lateral merge into a tall deck
+		# cannot teleport the runner upward through a visible obstacle.
+		if is_equal_approx(center,_roof_center):
+			next_floor = height
+			next_center = center
+		elif offset < -RoofCourse.DECK_HALF and height <= 0.32:
+			next_floor = height
+			next_center = center
+		elif _motor.y + _roof_floor >= height and _motor.vy <= 0.0:
+			var feet: float = _motor.y + _roof_floor
+			_motor.y = maxf(0.0,feet-height)
+			next_floor = height
+			next_center = center
+		if next_floor > 0.0:
+			if _capture_witness_enabled and RoofCourse.is_deck(offset) and _motor.y < 0.05:
+				if not _capture_seen_roof and _capture_requested:
+					_capture_frame(99)
+				_capture_seen_roof = true
+				_capture_roof_ticks += 1
+			break
+	if next_floor == 0.0 and _roof_floor > 0.0:
+		# Dropping from the deck preserves world height and enters normal
+		# airborne motor motion; no instant snap to the track.
+		_motor.y += _roof_floor
+		if _motor.slide_ticks > 0:
+			_motor.slide_ticks = 0
+	_roof_floor = next_floor
+	_roof_center = next_center
+
+func _pursuer_roof_height() -> float:
+	if _roof_floor <= 0.0:
+		return 0.0
+	for row in _roof_courses:
+		if is_equal_approx(float(row["center"]),_roof_center):
+			return RoofCourse.height_at(_distance-float(row["center"])-_pursuer.position.z)
+	return 0.0
 
 func _update_world(delta: float) -> void:
 	for segment in _track_segments:
 		segment.position.z += _speed * delta
 		if segment.position.z > 36.0:
 			segment.position.z -= TRACK_LENGTH * float(_track_segments.size())
+	for segment in _track_segments:
+		var in_arcade := false
+		for row in _roof_courses:
+			if absf(segment.position.z - (_distance-float(row["center"]))) <= TRACK_LENGTH*0.5 + RoofCourse.COURSE_HALF:
+				in_arcade = true
+				break
+		var wires := segment.find_child("AlignedContactWires",true,false) as Node3D
+		if wires != null:
+			wires.visible = not in_arcade
 	_crowd.update(delta)
 	if _crowd.consume_vendor_cue():
 		_story_voice.play_event("vendor_chai")
@@ -1090,11 +1290,15 @@ func _update_world(delta: float) -> void:
 	for i in range(_obstacles.size() - 1, -1, -1):
 		var node := _obstacles[i]["node"] as Node3D
 		node.position.z += _speed * delta * float(_obstacles[i].get("approach_ratio",1.0))
-		_check_train_warning(_obstacles[i])
+		if not bool(_obstacles[i].get("roof",false)):
+			_check_train_warning(_obstacles[i])
 		if node.position.z > float(_obstacles[i]["half_length"]) + 16.0:
 			node.queue_free()
 			_obstacles.remove_at(i)
 
+	for i in range(_roof_courses.size()-1,-1,-1):
+		if _distance-float(_roof_courses[i]["center"]) > RoofCourse.COURSE_HALF+20.0:
+			_roof_courses.remove_at(i)
 	for i in range(_coins.size() - 1, -1, -1):
 		var node := _coins[i]["node"] as Node3D
 		node.position.z += _speed * delta
@@ -1124,10 +1328,18 @@ func _spawn_wave(wave: Dictionary) -> void:
 	var safe_lane := int(wave["safe_lane"])
 	var ratio := float(wave.get("approach_ratio",1.0))
 	_spawn_obstacle(int(wave["blocked_lane"]), String(wave["kind"]), (_distance - center)*ratio, ratio)
+	var roof := bool(wave.get("roof",false))
+	if roof:
+		_spawn_obstacle(safe_lane,"train",_distance-center,1.0)
+		var entry := _obstacles[-1]
+		entry["roof"] = true
+		entry["half_length"] = RoofCourse.COURSE_HALF
+		RoofCourse.build_deck(entry["node"])
+		_roof_courses.append({"center": center, "lane": safe_lane})
 	for offset in RoutePlanner.TRAIL_OFFSETS:
-		_spawn_coin(safe_lane, _distance - (center + float(offset)))
+		_spawn_coin(safe_lane, _distance - (center + float(offset)),RoofCourse.height_at(float(offset)) if roof else 0.0)
 	if not String(wave["reward"]).is_empty():
-		_spawn_powerup(safe_lane, _distance - (center + 10.0), String(wave["reward"]))
+		_spawn_powerup(safe_lane, _distance - (center + 10.0), String(wave["reward"]),RoofCourse.height_at(10.0) if roof else 0.0)
 
 func _next_entity_id() -> int:
 	_entity_id += 1
@@ -1212,9 +1424,10 @@ func _coat_coin(model: Node3D) -> void:
 				_coin_materials[key] = gold
 			mesh.set_surface_override_material(surface, _coin_materials[key])
 
-func _spawn_coin(lane: int, z: float) -> void:
+func _spawn_coin(lane: int, z: float, elevation: float = 0.0) -> void:
 	var node := Node3D.new()
-	node.position = Vector3(LANES[lane], 0.95, z)
+	node.position = Vector3(LANES[lane], 0.95+elevation, z)
+	node.set_meta("pickup_elevation",elevation)
 
 	var model := _instance_model(MODEL_COIN)
 	if model != null:
@@ -1246,9 +1459,10 @@ func _spawn_coin(lane: int, z: float) -> void:
 	_dynamic.add_child(node)
 	_coins.append({"id": _next_entity_id(), "node": node, "lane": lane})
 
-func _spawn_powerup(lane: int, z: float, kind: String) -> void:
+func _spawn_powerup(lane: int, z: float, kind: String, elevation: float = 0.0) -> void:
 	var node := Node3D.new()
-	node.position = Vector3(LANES[lane], 1.2, z)
+	node.position = Vector3(LANES[lane], 1.2+elevation, z)
+	node.set_meta("pickup_elevation",elevation)
 
 	var color := _powerup_color(kind)
 	var model := _instance_model(String(POWERUP_MODELS[kind]))
@@ -1281,8 +1495,8 @@ func _powerup_color(kind: String) -> Color:
 	return Color(0.95, 0.75, 0.15, 1.0)
 
 func _relative_feet(node: Node3D, previous: bool, approach_ratio: float = 1.0) -> Vector3:
-	var base: Vector3 = _previous_feet if previous else Vector3(_motor.x, _motor.y, 0.0)
-	return base - Vector3(node.position.x, 0.0, node.position.z - (_tick_displacement*approach_ratio if previous else 0.0))
+	var base: Vector3 = _previous_feet if previous else Vector3(_motor.x, _motor.y + _roof_floor, 0.0)
+	return base - Vector3(node.position.x, float(node.get_meta("pickup_elevation",0.0)), node.position.z - (_tick_displacement*approach_ratio if previous else 0.0))
 
 # At ticks 5–32 the measured low pose lies below the 1.145m beam.
 # Swept contacts require both endpoints low; transition remains standing height.
@@ -1300,6 +1514,10 @@ func _check_collisions() -> void:
 		var time := INF
 		var p0 := _relative_feet(node, true, float(entry.get("approach_ratio",1.0)))
 		var p1 := _relative_feet(node, false)
+		if bool(entry.get("roof",false)):
+			var surface := RoofCourse.height_at(p1.z)
+			if surface > 0.30 and absf(p1.x) < 1.2 and p1.y < surface-0.10:
+				time = 0.0
 		for shape in HazardProfiles.volumes(kind):
 			var offset := Vector3(float(shape["x"]), 0.0, 0.0)
 			time = minf(time, Contacts.solid(p0 - offset, p1 - offset, float(shape["width"]), float(shape["depth"]), float(shape["bottom"]), float(shape["top"]), height))
