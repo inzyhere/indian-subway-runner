@@ -35,7 +35,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/godot/godot" --headless --path godot --editor --quit
 
-      - name: Verify renderer scenery, rail cars, rigs and pause flow
+      - name: Verify renderer scenery, fine wires, camera framing, rigs and pause flow
         run: |
           set -o pipefail
           timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method gl_compatibility --script tests/station_geometry_test.gd 2>&1 | tee station-render-test.log
