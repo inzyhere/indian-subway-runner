@@ -15,7 +15,7 @@ func run()->void:
 	game.set_process(false)
 	game.set_physics_process(false)
 	var t=game._territory
-	require(t.segments.size()==6,"six pooled route chunks")
+	require(t.segments.size()==8,"eight bounded pooled route chunks")
 	var ids: Array[int]=[]
 	for i in range(t.segments.size()):
 		var s: Node3D=t.segments[i]
@@ -29,24 +29,40 @@ func run()->void:
 	for biome in ["jungle","farmland","ghat_bridge","road_overpass"]:
 		for side in [-1.0,1.0]:
 			require(absf(Territory.height_at(biome,10.0,-18.0,side))<0.01 and absf(Territory.height_at(biome,10.0,18.0,side))<0.01,"height boundary continuity")
-	require(t.animals.size()==4 and t.traffic.size()==4,"four actual real asset animals and four road vehicles")
+	require(t.animals.size()==6 and t.traffic.size()==8,"six pooled genuine animal rigs and eight road vehicles")
 	for item in t.animals:
 		var actor: Node3D=item["actor"]
 		var animator: AnimationPlayer=item["anim"]
 		require(absf(actor.position.x)>7.5,"wildlife outside runner lanes")
+		var local_biome := String(actor.get_parent().get_parent().get_meta("territory"))
+		require(local_biome=="farmland" or local_biome=="jungle","animals never in stations or highway bridge")
 		require(animator!=null and animator.has_animation("Idle") and animator.has_animation("Eating"),"real imported animal rig clips")
 	for item in t.traffic:
 		var actor: Node3D=item["actor"]
 		require(actor.position.y>Territory.ROAD_CLEARANCE,"vehicles on bridge deck")
+		require(String(actor.get_parent().get_parent().get_meta("territory"))=="road_overpass","traffic only on road bridge")
+	# The same run seed reproduces arrangement; a different seed changes it.
+	var signatures: Dictionary = {}
+	for seed in range(1,17):
+		game._reset_run(false,seed)
+		require(t.active_kind=="station" and t.valid_order(t.ordered_segments()),"logical seeded station opening and seam order")
+		signatures[t.route_signature()]=true
+	require(signatures.size()>2,"different seeds choose different routes")
 	game._reset_run(true,42)
+	var signature: String=t.route_signature()
+	game._reset_run(true,42)
+	require(t.route_signature()==signature,"repeatable seed for QA")
 	var initial: Vector3=t.traffic[0]["actor"].position
-	for tick in range(900):
+	for tick in range(1800):
 		game._speed=32.0
 		game._update_world(1.0/60.0)
-		require(t.active_animals<=4,"bounded visible animal pool")
+		require(t.active_animals<=6,"bounded visible animal pool")
+		require(t.valid_order(t.ordered_segments()),"endless connected territory graph")
 		if DisplayServer.get_name()!="headless" and tick%150==0:
 			await RenderingServer.frame_post_draw
 	require(t.traffic_updates>0 and not t.traffic[0]["actor"].position.is_equal_approx(initial),"traffic actually moves across deck")
+	require(t.recycle_shuffles>=2,"actual random reordering continues across repeated recycled chunks")
+	require(t.route_signature()!=signature,"not fixed cyclic order")
 	for biome in Territory.KINDS:
 		require(t.seen.has(biome),"run passes "+biome)
 	for i in range(ids.size()):
@@ -55,5 +71,5 @@ func run()->void:
 	require(is_zero_approx(t.elapsed),"restart resets territory time")
 	game.queue_free()
 	await process_frame
-	print("indian_territory_test failures=",failures)
+	print("indian_territory_test failures=",failures," seeded_variants=",signatures.size())
 	quit(0 if failures==0 else 1)

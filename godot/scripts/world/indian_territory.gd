@@ -1,13 +1,16 @@
 extends RefCounted
 ## Fictional route, visually inspired by the Sahyadri/Konkan landscape.
-## Six persistent chunks; terrain, vehicles and animals are scenery only.
+## Eight persistent chunks; terrain, vehicles and animals are scenery only.
 ## No gameplay collisions or actual railway infrastructure measurements.
 const TREE = preload("res://assets/models/territory/tree.glb")
 const COW = preload("res://assets/models/territory/cow.glb")
 const DEER = preload("res://assets/models/territory/deer.glb")
 const PICKUP = preload("res://assets/models/territory/pickup.glb")
 const TRUCK = preload("res://assets/models/territory/truck.glb")
-const KINDS := ["ghat_bridge","jungle","farmland","road_overpass","station","station"]
+const KINDS := ["road_overpass","jungle","ghat_bridge","jungle","farmland","road_overpass","station","station"]
+const CHUNK_LENGTH := 36.0
+const FAR_SHUFFLE_Z := -172.0
+const SCENERY_RANGE := 140.0
 const ROAD_CLEARANCE := 8.1
 const HALF := 18.0
 const SCENERY_EDGE := 4.55
@@ -20,6 +23,10 @@ var active_animals := 0
 var traffic_updates := 0
 var seen: Dictionary = {}
 var active_kind := "station"
+var shuffle_count := 0
+var recycle_shuffles := 0
+var _deferrals: Dictionary = {}
+var _rng := RandomNumberGenerator.new()
 var _box: BoxMesh
 var _mat: StandardMaterial3D
 var _terrain_mat: StandardMaterial3D
@@ -108,6 +115,8 @@ func _land(parent: Node3D, biome: String, side: float) -> void:
 				var col := base.lightened(0.10*sin(x*0.6+z*0.4+side))
 				if biome=="ghat_bridge" and h>7.0:
 					col=Color(0.35,0.31,0.27).lerp(base,0.36+0.12*sin(z))
+				# Shared earth tone at the chunk ends blends adjoining districts.
+				col=Color(0.34,0.32,0.25).lerp(col,smoothstep(0.0,4.5,HALF-absf(z)))
 				var dx := (height_at(biome,x+0.10,z,side)-height_at(biome,x-0.10,z,side))/0.20
 				var dz := (height_at(biome,x,z+0.10,side)-height_at(biome,x,z-0.10,side))/0.20
 				surface.set_normal(Vector3(-side*dx,1.0,-dz).normalized())
@@ -207,7 +216,7 @@ func _add_animal(parent: Node3D, model: PackedScene, name: String, pos: Vector3,
 		animator.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		animator.play(animation)
 		animator.advance(0.0)
-	animals.append({"actor":actor,"anim":animator,"base":pos,"phase":float(slot)*0.33})
+	animals.append({"actor":actor,"anim":animator,"base":pos,"home":pos,"phase":float(slot)*0.33,"slot":slot,"enabled":true})
 
 func _build_road(root: Node3D) -> void:
 	var concrete:=Color(0.69,0.64,0.55)
@@ -218,6 +227,15 @@ func _build_road(root: Node3D) -> void:
 	rows.append(_row(Vector3(0.0,deck+0.45,-2.0),Vector3(46.0,0.12,6.9),dark))
 	for side in [-1.0,1.0]:
 		rows.append(_row(Vector3(side*8.7,ROAD_CLEARANCE*0.5,-2.0),Vector3(1.3,ROAD_CLEARANCE,4.2),concrete))
+		rows.append(_row(Vector3(side*18.6,ROAD_CLEARANCE*0.5,-2.0),Vector3(1.4,ROAD_CLEARANCE,4.5),concrete.darkened(0.07)))
+		# Fictional road connection beyond the span, not an isolated platform.
+		var a:=Vector3(side*23.0,deck,-2.0)
+		var b:=Vector3(side*39.0,2.0,-2.0)
+		var length:=a.distance_to(b)
+		var slope:=atan2(b.y-a.y,b.x-a.x)
+		var basis:=Basis(Vector3.BACK,slope).scaled_local(Vector3(length,0.8,7.8))
+		rows.append({"t":Transform3D(basis,(a+b)*0.5),"c":concrete})
+		rows.append(_row(Vector3(side*30.0,2.9,-2.0),Vector3(1.5,5.8,4.3),concrete.darkened(0.10)))
 		rows.append(_row(Vector3(0.0,deck+0.75,-2.0+side*3.65),Vector3(46.0,0.60,0.28),concrete.darkened(0.16)))
 		for i in range(19):
 			rows.append(_row(Vector3(-22.0+float(i)*2.4,deck+1.24,-2.0+side*3.65),Vector3(0.13,0.42,0.13),concrete))
@@ -228,7 +246,7 @@ func _build_road(root: Node3D) -> void:
 	for i in range(TRAFFIC_LIMIT):
 		var sign_dir := 1.0 if i%2==0 else -1.0
 		var v:=_place(root,TRUCK if i==0 or i==3 else PICKUP,"RoadVehicle%d"%i,Vector3(-18.0+float(i)*10.0,deck+0.51,-2.0+sign_dir*1.58),2.45 if i==0 or i==3 else 1.55,sign_dir*PI/2)
-		traffic.append({"actor":v,"phase":float(i)*11.5,"direction":sign_dir,"speed":3.9+float(i%2)*0.7,"y":deck+0.51,"z":-2.0+sign_dir*1.58})
+		traffic.append({"actor":v,"phase":float(i)*11.5,"index":i,"direction":sign_dir,"speed":3.9+float(i%2)*0.7,"y":deck+0.51,"z":-2.0+sign_dir*1.58})
 
 func _build_valley_bridge(root: Node3D) -> void:
 	var river:=MeshInstance3D.new()
@@ -257,16 +275,146 @@ func _build_valley_bridge(root: Node3D) -> void:
 				rows.append(_beam(Vector3(side*4.62,0.45,z),Vector3(side*4.62,2.3,z+5.8),0.15,steel))
 	_batch(root,"GhatRailBridge",rows,true)
 
-func reset() -> void:
+# Stations can meet a road or cultivated transition; dense forest or
+# a gorge never cuts directly into a crowd/platform scene.
+static func can_follow(a: String,b: String) -> bool:
+	if a==b:
+		return a=="station"
+	if a=="station":
+		return b in ["road_overpass","farmland"]
+	if b=="station":
+		return a in ["road_overpass","farmland"]
+	return true
+
+func ordered_segments() -> Array[Node3D]:
+	var order: Array[Node3D]=segments.duplicate()
+	order.sort_custom(func(a,b): return a.position.z>b.position.z)
+	return order
+
+func valid_order(order: Array[Node3D]) -> bool:
+	for i in range(order.size()):
+		var a:=String(order[i].get_meta("territory"))
+		var b:=String(order[(i+1)%order.size()].get_meta("territory"))
+		if not can_follow(a,b):
+			return false
+	return true
+
+func route_signature() -> String:
+	var names: PackedStringArray=[]
+	for s in ordered_segments():
+		names.append(String(s.get_meta("territory")))
+	return ",".join(names)
+
+func reseed(seed_value: int) -> void:
+	_rng.seed=seed_value^0x49A71C
+
+func cap_visibility(segment: Node3D) -> void:
+	# Far reordering never changes geometry seen by the runner.
+	for child in segment.find_children("*","GeometryInstance3D",true,false):
+		var mesh:=child as GeometryInstance3D
+		if mesh.visibility_range_end<=0.0 or mesh.visibility_range_end>SCENERY_RANGE:
+			mesh.visibility_range_end=SCENERY_RANGE
+			mesh.visibility_range_end_margin=6.0
+
+func _shuffle_indices(initial: bool) -> bool:
+	var order:=ordered_segments()
+	var eligible: Array[int]=[]
+	var slots: Array[float]=[]
+	for i in range(order.size()):
+		var z:=order[i].position.z
+		slots.append(z)
+		if (initial and z<-18.0) or (not initial and z<FAR_SHUFFLE_Z):
+			eligible.append(i)
+	if eligible.size()<2:
+		return false
+	# Evaluate candidate permutations before committing transforms;
+	# bounded attempts and original order remains a valid fallback.
+	for attempt in range(40):
+		var trial: Array[Node3D]=order.duplicate()
+		for k in range(eligible.size()-1,0,-1):
+			var j:=_rng.randi_range(0,k)
+			var tmp: Node3D=trial[eligible[k]]
+			trial[eligible[k]]=trial[eligible[j]]
+			trial[eligible[j]]=tmp
+		var changed:=false
+		for k in eligible:
+			if trial[k].get_meta("territory")!=order[k].get_meta("territory"):
+				changed=true
+				break
+		if not changed or not valid_order(trial):
+			continue
+		var fair := true
+		if not initial:
+			for k in eligible:
+				var old_index := order.find(trial[k])
+				if k>old_index and int(_deferrals.get(trial[k].get_instance_id(),0))>=2:
+					fair=false
+		if not fair:
+			continue
+		for k in eligible:
+			if not initial and k>order.find(trial[k]):
+				var id := trial[k].get_instance_id()
+				_deferrals[id]=int(_deferrals.get(id,0))+1
+			trial[k].position.z=slots[k]
+		shuffle_count+=1
+		return true
+	return false
+
+func reroll_far(recycled: Array[Node3D]) -> void:
+	if recycled.is_empty():
+		return
+	for segment in recycled:
+		_deferrals.erase(segment.get_instance_id())
+		_reroll_population(segment)
+	if _shuffle_indices(false):
+		recycle_shuffles+=1
+
+func _reroll_population(segment: Node3D) -> void:
+	# Wildlife is sampled only in its assigned locale, never in a
+	# station or on the three running lanes. Each locale keeps one
+	# or two visible animals; inactive ones stay pooled.
+	var biome:=String(segment.get_meta("territory"))
+	var local_animals: Array[Dictionary]=[]
+	for item in animals:
+		var actor:=item["actor"] as Node3D
+		if actor.get_parent().get_parent()!=segment:
+			continue
+		local_animals.append(item)
+		var home: Vector3=item["home"]
+		var x:=signf(home.x)*_rng.randf_range(8.6,11.2)
+		var z:=_rng.randf_range(-11.0,11.0)
+		var pos:=Vector3(x,height_at(biome,absf(x),z,signf(x)),z)
+		item["base"]=pos
+		item["enabled"]=true
+		actor.position=pos
+		actor.rotation.y=_rng.randf_range(-PI,PI)
+		var animator:=item["anim"] as AnimationPlayer
+		if animator!=null:
+			animator.seek(_rng.randf_range(0.0,0.9),true)
+	if local_animals.size()>1 and _rng.randf()<0.45:
+		local_animals[_rng.randi_range(0,local_animals.size()-1)]["enabled"]=false
+	for item in traffic:
+		var actor:=item["actor"] as Node3D
+		if actor.get_parent().get_parent()!=segment:
+			continue
+		# Vary lanes as a coherent pair; keep roughly spaced vehicles
+		# and identical same-lane speeds to avoid visual collisions.
+		var lane_phase:=float(item["index"]%2)*3.5
+		var journey:=float(floori(float(item["index"])/2.0))*28.0
+		item["phase"]=lane_phase+journey+_rng.randf_range(-2.0,2.0)
+		item["speed"]=4.3+float(int(item["index"])%2)*0.35
+
+func reset(seed_value: int = 0) -> void:
 	elapsed=0.0
 	traffic_updates=0
+	shuffle_count=0
+	recycle_shuffles=0
+	_deferrals.clear()
 	seen.clear()
-	for a in animals:
-		var actor:=a["actor"] as Node3D
-		actor.position=a["base"]
-		var anim:=a["anim"] as AnimationPlayer
-		if anim!=null:
-			anim.seek(float(a["phase"]),true)
+	reseed(seed_value)
+	_shuffle_indices(true)
+	for segment in segments:
+		_reroll_population(segment)
 	update(0.0)
 
 func update(dt: float) -> void:
@@ -282,7 +430,7 @@ func update(dt: float) -> void:
 	active_animals=0
 	for a in animals:
 		var actor:=a["actor"] as Node3D
-		actor.visible=actor.global_position.z>=-55.0 and actor.global_position.z<=20.0
+		actor.visible=bool(a["enabled"]) and actor.global_position.z>=-55.0 and actor.global_position.z<=20.0
 		if actor.visible:
 			active_animals+=1
 			var anim:=a["anim"] as AnimationPlayer

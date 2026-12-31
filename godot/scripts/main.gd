@@ -27,7 +27,7 @@ const PlatformCrowd = preload("res://scripts/world/platform_crowd.gd")
 
 const LANES = [-2.5, 0.0, 2.5]
 const TRACK_LENGTH := 36.0
-const TRACK_COUNT := 6
+const TRACK_COUNT := 8
 const START_SPEED := 15.0
 const MAX_SPEED := 28.0
 const PLAYER_Y := 0.11
@@ -220,7 +220,7 @@ func _ready() -> void:
 	_view_rng.seed = 8219
 	_build_world()
 	_build_hud()
-	_reset_run(false)
+	_reset_run(false,421337 if "--capture-gameplay" in OS.get_cmdline_user_args() else -1)
 	_show_story(1)
 	_setup_capture()
 	get_viewport().size_changed.connect(_configure_gestures)
@@ -457,7 +457,7 @@ func _build_world() -> void:
 	for i in range(TRACK_COUNT):
 		var segment := Node3D.new()
 		segment.name = "TrackSegment%d" % i
-		segment.position.z = -144.0 + float(i) * TRACK_LENGTH
+		segment.position.z = 36.0 - float(TRACK_COUNT-1-i) * TRACK_LENGTH
 		world.add_child(segment)
 		_track_segments.append(segment)
 		_territory.build(segment, i)
@@ -504,6 +504,7 @@ func _build_world() -> void:
 					segment.add_child(props_kit)
 			StationDetail.build(segment, i)
 			_crowd.build(segment, i)
+		_territory.cap_visibility(segment)
 
 	_player = Node3D.new()
 	_player.name = "Player"
@@ -1164,7 +1165,7 @@ func _update_capture(delta: float) -> void:
 		_capture_frame(_capture_index)
 		_capture_index += 1
 		if _capture_index >= _capture_times.size():
-			print("CAPTURE_TERRITORY animals=",_territory.seen.has("animal")," traffic=",_territory.traffic_updates," living_animals=",_territory.animals.size()," road=",_territory.seen.has("road_overpass")," farmland=",_territory.seen.has("farmland")," jungle=",_territory.seen.has("jungle")," ghat=",_territory.seen.has("ghat_bridge"))
+			print("CAPTURE_TERRITORY animals=",_territory.seen.has("animal")," traffic=",_territory.traffic_updates," living_animals=",_territory.animals.size()," road=",_territory.seen.has("road_overpass")," farmland=",_territory.seen.has("farmland")," jungle=",_territory.seen.has("jungle")," ghat=",_territory.seen.has("ghat_bridge")," randomized=",_territory.recycle_shuffles)
 			print("CAPTURE_FIELD gravel=", _field_audio.gravel_contacts, " metal=", _field_audio.metal_contacts, " landings=", _field_audio.landings, " moving_train_audio=", _capture_wheel_audio, " coin_audio=", _field_audio.coin_events, " jump_audio=", _field_audio.jump_events, " roll_audio=", _field_audio.roll_events, " breath_audio=", _field_audio.breath_events, " cloth_audio=", _field_audio.cloth_events, " real_music=", _music.playing)
 			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train, " roof=", _capture_seen_roof, " roof_ticks=", _capture_roof_ticks, " low_clear=", _capture_low_cleared, " high_clear=", _capture_high_cleared, " pursuer_action=", _capture_pursuer_action, " roll=", _capture_roll_seen)
 
@@ -1263,12 +1264,13 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_powerups.clear()
 
 	for i in range(_track_segments.size()):
-		_track_segments[i].position.z = -144.0 + float(i) * TRACK_LENGTH
+		_track_segments[i].position.z = 36.0 - float(TRACK_COUNT-1-i) * TRACK_LENGTH
 		var wires := _track_segments[i].find_child("AlignedContactWires",true,false) as Node3D
 		if wires != null:
 			wires.visible = true
+	_run_seed = int(randi()) if seed_override < 0 else seed_override
 	_crowd.reset()
-	_territory.reset()
+	_territory.reset(_run_seed)
 
 	_lane = 1
 	_jump_y = 0.0
@@ -1286,7 +1288,6 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_coin_count = 0
 	_gap = 8.0
 	_next_chapter_score = CHAPTER_SCORE_STEP
-	_run_seed = int(randi()) if seed_override < 0 else seed_override
 	_route.reset(_run_seed)
 	_player.position = Vector3(LANES[_lane], PLAYER_Y, 0.0)
 	_player_body.scale = Vector3.ONE * CHARACTER_SCALE
@@ -1344,6 +1345,7 @@ func _start_story_intro(seed_override: int = -1) -> void:
 	elif seed_override >= 0:
 		_run_seed = seed_override
 		_route.reset(_run_seed)
+		_territory.reseed(_run_seed)
 	_opening_seed = _run_seed
 	_opening_active = true
 	_field_audio.set_active(true)
@@ -1670,10 +1672,13 @@ func _update_wire_visibility() -> void:
 			wires.visible = not in_arcade and not near_view
 
 func _update_world(delta: float) -> void:
+	var recycled: Array[Node3D]=[]
 	for segment in _track_segments:
 		segment.position.z += _speed * delta
 		if segment.position.z > 36.0:
 			segment.position.z -= TRACK_LENGTH * float(_track_segments.size())
+			recycled.append(segment)
+	_territory.reroll_far(recycled)
 	_update_wire_visibility()
 	_crowd.update(delta)
 	_territory.update(delta)
