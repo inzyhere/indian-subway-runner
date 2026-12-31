@@ -112,6 +112,10 @@ func _run_test() -> void:
 	sfx.button_pressed = true
 	check(calls.audio==2 and not music.button_pressed and audio_events.back()=={"key":"effects","enabled":true},"Independent SFX preference")
 	var controls:Dictionary=menu._preference_controls
+	for key:String in ["music_volume","effects_volume","voice_volume"]:
+		var slider:=controls[key] as HSlider
+		check(slider.get_theme_stylebox("slider").get_minimum_size().y>=16.0,"Visible volume track: "+key)
+		check(slider.get_theme_stylebox("grabber_area").get_minimum_size().y>=12.0,"Visible volume fill: "+key)
 	menu.refresh_preferences({"voices":true,"music_volume":40,"graphics_quality":"low","subtitles":"off","haptics":true})
 	check(controls["music_volume"].value==40 and controls["graphics_quality"].selected==0,"new settings reflect saved preferences")
 	controls["voices"].button_pressed=false

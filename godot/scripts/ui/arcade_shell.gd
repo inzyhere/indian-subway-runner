@@ -506,8 +506,16 @@ func _add_volume(label:String,key:String)->void:
 	slider.max_value=100
 	slider.step=5
 	slider.custom_minimum_size.y=Style.u(40)
-	slider.add_theme_stylebox_override("slider",Style.arcade_box("slider-track",0))
-	slider.add_theme_stylebox_override("grabber_area",Style.arcade_box("slider-fill",0))
+	# HSlider uses StyleBox.get_minimum_size().y as the draw height.
+	# Zero vertical content margins make the track and fill invisible even though the thumb renders.
+	var track:=Style.arcade_box("slider-track",0)
+	var fill:=Style.arcade_box("slider-fill",0)
+	for side in [SIDE_TOP,SIDE_BOTTOM]:
+		track.set_content_margin(side,Style.u(8))
+		fill.set_content_margin(side,Style.u(6))
+	slider.add_theme_stylebox_override("slider",track)
+	slider.add_theme_stylebox_override("grabber_area",fill)
+	slider.add_theme_stylebox_override("grabber_area_highlight",fill)
 	slider.add_theme_icon_override("grabber",preload("res://assets/ui/arcade/slider-thumb.png"))
 	slider.add_theme_icon_override("grabber_highlight",preload("res://assets/ui/arcade/slider-thumb.png"))
 	slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -536,6 +544,14 @@ func _add_option(label:String,key:String,names:Array,values:Array)->void:
 	var control:=OptionButton.new()
 	control.name=key
 	control.custom_minimum_size.y=Style.u(48)
+	control.add_theme_font_override("font",Style.BODY_FONT)
+	control.add_theme_font_size_override("font_size",Style.u(15))
+	for state in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
+		control.add_theme_color_override(state,Style.INK)
+	control.add_theme_stylebox_override("normal",Style.arcade_box("button-paper",8))
+	control.add_theme_stylebox_override("hover",Style.arcade_box("button-paper",8))
+	control.add_theme_stylebox_override("pressed",Style.arcade_box("button-paper-pressed",8))
+	control.add_theme_stylebox_override("focus",Style.box(Color.TRANSPARENT,12,8,Style.GOLD))
 	for value:String in names: control.add_item(value)
 	control.set_meta("values",values)
 	control.item_selected.connect(func(index:int): preference_changed.emit(key,values[index]))

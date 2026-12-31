@@ -227,7 +227,7 @@ func _sync_nav() -> void:
 		if active:
 			button.add_theme_stylebox_override("disabled",Style.arcade_box("button-cyan",8))
 			button.add_theme_color_override("font_disabled_color",Style.INK)
-			button.add_theme_color_override("icon_disabled_color",Style.INK)
+			button.add_theme_color_override("icon_disabled_color",Color.WHITE if String(id) in ["characters","store"] else Style.INK)
 
 func handle_back() -> bool:
 	if is_instance_valid(_confirm_overlay) and _confirm_overlay.visible:
