@@ -2,6 +2,10 @@ name: Godot Headless Smoke Test
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-headless-smoke.yml"
 
 permissions:
   contents: read
@@ -52,6 +56,15 @@ jobs:
           if [[ "$STATUS" -ne 0 ]]; then
             exit "$STATUS"
           fi
+
+      - name: Story event regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test in story_voice_test story_integration_test; do
+            godot --headless --max-fps 60 --path godot --script "tests/$test.gd" 2>&1 | tee "$RUNNER_TEMP/$test.log"
+            if grep -Eq "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" "$RUNNER_TEMP/$test.log"; then exit 1; fi
+          done
 
       - name: Upload smoke log
         if: always()

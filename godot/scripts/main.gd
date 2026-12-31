@@ -1,5 +1,7 @@
 extends Node3D
 
+const StoryVoice = preload("res://scripts/audio/story_voice.gd")
+
 const LANES = [-2.5, 0.0, 2.5]
 const TRACK_LENGTH := 36.0
 const TRACK_COUNT := 6
@@ -8,15 +10,15 @@ const MAX_SPEED := 28.0
 const PLAYER_Y := 0.65
 const CHAPTER_SCORE_STEP := 450.0
 const CHAPTERS = [
-	{"title": "PLATFORM 7", "line": "ACP: Ticket check, sab clear? Toh daud!", "hint": "Dodge the crowd and reach the next coach."},
-	{"title": "EXPRESS COACH", "line": "Constable: Packet coach mein hai, saab!", "hint": "Trains are coming. Keep one lane open."},
+	{"title": "PLATFORM 7", "line": "Detective: Arre! Woh ticket lekar bhaag raha hai!", "hint": "Dodge obstacles and stay ahead of the detective."},
+	{"title": "EXPRESS COACH", "line": "Detective: Ticket mil gaya. Ab nazar rakho!", "hint": "Trains are coming. Keep one lane open."},
 	{"title": "CHAI CHOWK", "line": "Announcer: Agla station Chai Chowk. Mind the gap.", "hint": "Coin trails mark the safe path."},
-	{"title": "NIGHT YARD", "line": "ACP: Andhera mat dekh,signal dekh!", "hint": "Use shields and boosts when the yard tightens."},
-	{"title": "BRIDGE JUNCTION", "line": "ACP: Idhar se kahin nahi bachega!", "hint": "Stay sharp. The gap is closing fast."}
+	{"title": "NIGHT YARD", "line": "PA: Railway yard ahead.", "hint": "Use shields and boosts when the yard tightens."},
+	{"title": "BRIDGE JUNCTION", "line": "PA: Caution. Bridge ahead.", "hint": "Stay sharp. The gap is closing fast."}
 ]
 const POWERUP_TYPES = ["shield", "magnet", "boost"]
-const MODEL_PLAYER := "res://assets/models/SM_Character_PoliceRunner_Animated.glb"
-const MODEL_PURSUER := "res://assets/models/SM_Character_Suspect_Animated.glb"
+const MODEL_PLAYER := "res://assets/models/SM_Character_Suspect_Animated.glb"
+const MODEL_PURSUER := "res://assets/models/SM_Character_PoliceRunner_Animated.glb"
 const MODEL_TRAIN := "res://assets/models/SM_Train_Express_Detailed.glb"
 const MODEL_LOW_BARRIER := "res://assets/models/SM_Obstacle_PlatformBarrier_Low.glb"
 const MODEL_HIGH_BARRIER := "res://assets/models/SM_Obstacle_LuggageStack_High.glb"
@@ -53,6 +55,9 @@ var _dynamic: Node3D
 var _environment: Environment
 var _music: AudioStreamPlayer
 var _sfx: AudioStreamPlayer
+var _story_voice: Node
+var _voice_caption: Label
+var presentation_audio_enabled := true
 var _hud: CanvasLayer
 var _chapter_label: Label
 var _score_label: Label
@@ -87,9 +92,10 @@ var _speed: float = START_SPEED
 var _score: float = 0.0
 var _distance: float = 0.0
 var _coin_count: int = 0
-var _gap: float = 20.0
+var _gap: float = 8.0
 var _next_chapter_score: float = CHAPTER_SCORE_STEP
 var _spawn_timer: float = 1.0
+var _pa_pending := false
 var _running: bool = false
 var _rng := RandomNumberGenerator.new()
 var _touch_start := Vector2.ZERO
@@ -109,6 +115,8 @@ func _ready() -> void:
 	_setup_capture()
 
 func _process(delta: float) -> void:
+	if _story_voice != null:
+		_story_voice.advance(delta)
 	if _capture_requested:
 		_update_capture(delta)
 	if not _running:
@@ -122,7 +130,7 @@ func _process(delta: float) -> void:
 	if _status_timer > 0.0:
 		_status_timer -= dt
 		if _status_timer <= 0.0:
-			_status_label.text = "Swipe left/right, tap up to jump, tap down to slide."
+			_status_label.text = "Swipe left/right, swipe up to jump, swipe down to slide."
 	if _boost_timer > 0.0:
 		_speed = min(MAX_SPEED + 6.0, _speed + dt * 1.4)
 	else:
@@ -132,7 +140,10 @@ func _process(delta: float) -> void:
 			_speed = min(MAX_SPEED, _speed + dt * 0.35)
 	_score += dt * _speed * 0.55
 	_distance += dt * _speed
-	_gap = min(24.0, _gap + dt * 0.18)
+	if _pa_pending and _distance >= 60.0:
+		_pa_pending = false
+		_story_voice.play_event("platform_seven")
+	_gap = min(12.0, _gap + dt * 0.18)
 	if _score >= _next_chapter_score:
 		_advance_chapter()
 	_update_player(dt)
@@ -257,15 +268,15 @@ func _build_world() -> void:
 	add_child(_player)
 	_player_body = _instance_model(MODEL_PLAYER)
 	if _player_body == null:
-		_player_body = _build_character(String(FALLBACK_MODELS["player"]), Color(0.10, 0.35, 0.95, 1.0))
+		_player_body = _build_character(String(FALLBACK_MODELS["pursuer"]), Color(0.95, 0.15, 0.12, 1.0))
 	_player.add_child(_player_body)
 	_player_anim = _find_animation_player(_player_body)
 
 	_pursuer = _instance_model(MODEL_PURSUER)
 	if _pursuer == null:
-		_pursuer = _build_character(String(FALLBACK_MODELS["pursuer"]), Color(0.95, 0.15, 0.12, 1.0))
+		_pursuer = _build_character(String(FALLBACK_MODELS["player"]), Color(0.10, 0.35, 0.95, 1.0))
 	_pursuer.name = "Pursuer"
-	_pursuer.position = Vector3(0.0, PLAYER_Y, 9.0)
+	_pursuer.position = Vector3(0.0, PLAYER_Y, 8.0)
 	add_child(_pursuer)
 	_pursuer_anim = _find_animation_player(_pursuer)
 
@@ -294,6 +305,12 @@ func _build_world() -> void:
 	_sfx.name = "Sfx"
 	_sfx.volume_db = -8.0
 	add_child(_sfx)
+
+	_story_voice = StoryVoice.new()
+	_story_voice.name = "StoryVoiceDirector"
+	add_child(_story_voice)
+	_story_voice.configure(_music)
+	_story_voice.caption_requested.connect(_show_voice_caption)
 
 func _build_hud() -> void:
 	_hud = CanvasLayer.new()
@@ -332,14 +349,14 @@ func _build_hud() -> void:
 	var gap_head := HBoxContainer.new()
 	gap_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gap_row.add_child(gap_head)
-	_gap_label = _make_label("CHASE GAP 20.0 m", 16, Color(0.86, 0.93, 1.0, 1.0))
+	_gap_label = _make_label("CHASE GAP 8.0 m", 16, Color(0.86, 0.93, 1.0, 1.0))
 	gap_head.add_child(_gap_label)
 
 	_gap_bar = ProgressBar.new()
 	_gap_bar.min_value = 0.0
-	_gap_bar.max_value = 24.0
+	_gap_bar.max_value = 12.0
 	_gap_bar.step = 0.1
-	_gap_bar.value = 20.0
+	_gap_bar.value = 8.0
 	_gap_bar.show_percentage = false
 	_gap_bar.custom_minimum_size = Vector2(0.0, 16.0)
 	_gap_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -368,6 +385,13 @@ func _build_hud() -> void:
 	_status_label = _make_label("Swipe, use arrows, or press Enter to start.", 16, Color(1.0, 0.90, 0.62, 1.0))
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bottom.add_child(_status_label)
+	_voice_caption = _make_label("", 18, Color(1.0, 1.0, 1.0))
+	_voice_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_voice_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_voice_caption.add_theme_color_override("font_outline_color", Color.BLACK)
+	_voice_caption.add_theme_constant_override("outline_size", 6)
+	_voice_caption.custom_minimum_size.y = 46.0
+	bottom.add_child(_voice_caption)
 
 	var button_row := CenterContainer.new()
 	button_row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -410,8 +434,8 @@ func _build_hud() -> void:
 	story_box.add_child(kicker)
 
 	_story_title = _make_label("CASE FILE 01 — PLATFORM 7", 27, Color(1.0, 0.84, 0.28, 1.0))
-	_story_line = _make_label("ACP: Ticket check, sab clear? Toh daud!", 20, Color(0.96, 0.97, 1.0, 1.0))
-	_story_hint = _make_label("Dodge the crowd and reach the next coach.", 17, Color(0.72, 0.82, 0.92, 1.0))
+	_story_line = _make_label("Detective: Arre! Woh ticket lekar bhaag raha hai!", 20, Color(0.96, 0.97, 1.0, 1.0))
+	_story_hint = _make_label("Dodge obstacles and stay ahead of the detective.", 17, Color(0.72, 0.82, 0.92, 1.0))
 	_story_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_story_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_story_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -567,6 +591,9 @@ func _capture_frame(index: int) -> void:
 	print("captured gameplay frame: ", path)
 
 func _reset_run(auto_start: bool) -> void:
+	_story_voice.reset()
+	_pa_pending = auto_start
+	_chapter = 1
 	for child in _dynamic.get_children():
 		child.queue_free()
 	_obstacles.clear()
@@ -590,12 +617,12 @@ func _reset_run(auto_start: bool) -> void:
 	_score = 0.0
 	_distance = 0.0
 	_coin_count = 0
-	_gap = 20.0
+	_gap = 8.0
 	_next_chapter_score = CHAPTER_SCORE_STEP
 	_spawn_timer = 1.1
 	_player.position = Vector3(LANES[_lane], PLAYER_Y, 0.0)
 	_player_body.scale = Vector3.ONE
-	_pursuer.position = Vector3(0.0, PLAYER_Y, 9.0)
+	_pursuer.position = Vector3(0.0, PLAYER_Y, 8.0)
 	if auto_start:
 		_play_animation(_player_anim, "run", 1.0)
 		_play_animation(_pursuer_anim, "run", 1.15)
@@ -607,15 +634,20 @@ func _reset_run(auto_start: bool) -> void:
 	_running = auto_start
 	_start_button.text = "START CASE" if _chapter == 1 else "CONTINUE CASE"
 	_start_button.visible = not auto_start
-	_status_label.text = "Swipe left/right, tap up to jump, tap down to slide."
+	_status_label.text = "Swipe left/right, swipe up to jump, swipe down to slide."
 	if auto_start:
 		_story_panel.visible = false
-		if _music.stream != null and not _music.playing:
+		if presentation_audio_enabled and _music.stream != null and not _music.playing:
 			_music.play()
 	else:
 		_music.stop()
 
 func _on_start_pressed() -> void:
+	if _running:
+		return
+	if _gap <= 0.0:
+		_begin_chase()
+		return
 	_play_sfx("res://assets/audio/sfx/ISR_SFX_UiClick_001.wav")
 	if _story_panel.visible:
 		_begin_chase()
@@ -625,7 +657,7 @@ func _on_start_pressed() -> void:
 func _begin_chase() -> void:
 	_play_sfx("res://assets/audio/sfx/ISR_SFX_UiClick_001.wav")
 	_reset_run(true)
-	_announce(String(_chapter_entry(_chapter)["line"]), 2.4)
+	_story_voice.play_event("case_intro")
 
 func _show_story(chapter: int) -> void:
 	var entry := _chapter_entry(chapter)
@@ -639,6 +671,10 @@ func _show_story(chapter: int) -> void:
 func _chapter_entry(chapter: int) -> Dictionary:
 	var index := (chapter - 1) % CHAPTERS.size()
 	return CHAPTERS[index]
+
+func _show_voice_caption(text: String, _duration: float) -> void:
+	if is_instance_valid(_voice_caption):
+		_voice_caption.text = text
 
 func _announce(text: String, duration: float) -> void:
 	_status_label.text = text
@@ -656,6 +692,8 @@ func _advance_chapter() -> void:
 		_environment.ambient_light_color = Color(0.58, 0.48, 0.62, 1.0)
 	_play_sfx("res://assets/audio/sfx/ISR_SFX_PowerUp_001.wav")
 	_announce("CHAPTER %d — %s" % [_chapter, String(_chapter_entry(_chapter)["title"])], 2.6)
+	var story_cues := ["platform_seven", "express_coach", "next_station", "night_yard", "bridge_ahead"]
+	_story_voice.play_event(story_cues[index])
 
 func _end_run() -> void:
 	if not _running:
@@ -663,10 +701,12 @@ func _end_run() -> void:
 	_running = false
 	_gap = 0.0
 	_gap_label.text = "CHASE GAP 0.0 m"
-	_status_label.text = "Near capture! The criminal slipped away again."
+	_status_label.text = "Caught! Tap to try the chase again."
+	_story_voice.play_event("caught")
 	_music.stop()
 	_play_sfx("res://assets/audio/sfx/ISR_SFX_Crash_001.wav")
-	_show_story(_chapter)
+	_start_button.text = "TRY AGAIN"
+	_start_button.visible = true
 
 func _move_lane(direction: int) -> void:
 	if not _running:
@@ -696,9 +736,9 @@ func _update_player(delta: float) -> void:
 
 	var sliding := _slide_timer > 0.0
 	_player.position.y = PLAYER_Y + _jump_y - (0.28 if sliding else 0.0)
-	var target_scale := Vector3(1.0, 0.55, 1.0) if sliding else Vector3.ONE
-	_player_body.scale = _player_body.scale.lerp(target_scale, min(1.0, delta * 16.0))
-	_pursuer.position.z = 9.0 - (20.0 - _gap) * 0.18
+	_player_body.scale = Vector3.ONE
+	_pursuer.position.z = maxf(0.8, _gap)
+	_pursuer.position.x = lerpf(_pursuer.position.x, _player.position.x, minf(1.0, delta * 2.5))
 
 	var anim_name := "run"
 	if sliding:
@@ -806,6 +846,7 @@ func _spawn_obstacle(lane: int, kind: String, z: float) -> void:
 		half_length = 3.2
 		size = Vector3(2.2, 2.4, 8.0)
 		_play_sfx("res://assets/audio/sfx/ISR_SFX_TrainHorn_001.wav")
+		_story_voice.play_event("incoming_train")
 
 	var visual: Node3D = _instance_model(glb_path)
 	if visual != null:
@@ -968,10 +1009,11 @@ func _hit_obstacle() -> void:
 		_announce("SHIELD SAVED YOU!", 1.4)
 		_play_sfx("res://assets/audio/sfx/ISR_SFX_PowerUp_001.wav")
 		return
-	_gap -= 4.5 + float(_chapter) * 0.3
+	_gap -= 3.0
 	_score = max(0.0, _score - 40.0)
 	_play_sfx("res://assets/audio/sfx/ISR_SFX_Crash_001.wav")
-	_announce("ACP gained ground!", 1.2)
+	_announce("Detective gained ground!", 1.2)
+	_story_voice.play_event("gained_ground")
 	if _gap <= 0.0:
 		_end_run()
 
@@ -1000,6 +1042,8 @@ func _update_hud() -> void:
 	_power_label.text = "POWER %s" % power_text.to_upper()
 
 func _play_sfx(path: String) -> void:
+	if not presentation_audio_enabled:
+		return
 	var stream := load(path) as AudioStream
 	if stream != null:
 		_sfx.stream = stream
