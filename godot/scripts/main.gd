@@ -196,11 +196,16 @@ var _roof_center := -10000.0
 var _roof_courses: Array[Dictionary] = []
 var _camera_lift := 0.0
 var _capture_original_audio := false
+var _smoke_frames := 0
+var _smoke_shutdown := false
 var _app_backgrounded := false
 var _capture_voice_events: Array[String] = []
 var _coin_materials := {}
 
 func _ready() -> void:
+	_smoke_shutdown = "--smoke-shutdown" in OS.get_cmdline_user_args()
+	if _smoke_shutdown:
+		progress_persistence_enabled = false
 	# Capture/test sessions must never affect real progress.
 	if "--capture-gameplay" in OS.get_cmdline_user_args():
 		progress_persistence_enabled = false
@@ -219,6 +224,15 @@ func _ready() -> void:
 	_configure_gestures()
 
 func _process(delta: float) -> void:
+	if _smoke_shutdown:
+		_smoke_frames += 1
+		if _smoke_frames == 75:
+			# CI exits at frame 120. Drain the actual playing home audio
+			# while the engine is still mixing, not during server teardown.
+			_prepare_capture_shutdown()
+			print("SMOKE_AUDIO_DRAINED")
+		if _smoke_frames >= 75:
+			return
 	if not _paused and _story_voice != null:
 		_story_voice.advance(delta)
 		_update_night_ambience(delta)

@@ -44,11 +44,12 @@ jobs:
         run: |
           set -uo pipefail
           set +e
-          timeout 120 godot --headless --debug --ignore-error-breaks --path godot --quit-after 120 > "$RUNNER_TEMP/godot-smoke.log" 2>&1
+          timeout 120 godot --headless --debug --ignore-error-breaks --max-fps 60 --path godot --quit-after 120 -- --smoke-shutdown > "$RUNNER_TEMP/godot-smoke.log" 2>&1
           STATUS=$?
           set -e
           cat "$RUNNER_TEMP/godot-smoke.log"
           echo "godot_smoke_exit=$STATUS"
+          grep -F "SMOKE_AUDIO_DRAINED" "$RUNNER_TEMP/godot-smoke.log" || exit 1
           if grep -Eq "SCRIPT ERROR|Parse Error|ERROR:" "$RUNNER_TEMP/godot-smoke.log"; then
             echo "Godot smoke test found script errors"
             exit 1
