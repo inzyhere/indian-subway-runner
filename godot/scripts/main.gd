@@ -149,6 +149,7 @@ var _capture_waves: Array[Dictionary] = []
 var _capture_demo_jump := false
 var _capture_demo_slide := false
 var _capture_seen_metro := false
+var _capture_seen_moving_train := false
 var _capture_original_audio := false
 var _capture_voice_events: Array[String] = []
 var _coin_materials := {}
@@ -872,7 +873,7 @@ func _update_capture(delta: float) -> void:
 		_capture_index += 1
 		if _capture_index >= _capture_times.size():
 			_capture_requested = false
-			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro)
+			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train)
 
 func _capture_frame(index: int) -> void:
 	await RenderingServer.frame_post_draw
@@ -1088,7 +1089,7 @@ func _update_world(delta: float) -> void:
 
 	for i in range(_obstacles.size() - 1, -1, -1):
 		var node := _obstacles[i]["node"] as Node3D
-		node.position.z += _speed * delta
+		node.position.z += _speed * delta * float(_obstacles[i].get("approach_ratio",1.0))
 		_check_train_warning(_obstacles[i])
 		if node.position.z > float(_obstacles[i]["half_length"]) + 16.0:
 			node.queue_free()
@@ -1121,7 +1122,8 @@ func _spawn_wave(wave: Dictionary) -> void:
 		_capture_waves.append(wave.duplicate(true))
 	var center := float(wave["center"])
 	var safe_lane := int(wave["safe_lane"])
-	_spawn_obstacle(int(wave["blocked_lane"]), String(wave["kind"]), _distance - center)
+	var ratio := float(wave.get("approach_ratio",1.0))
+	_spawn_obstacle(int(wave["blocked_lane"]), String(wave["kind"]), (_distance - center)*ratio, ratio)
 	for offset in RoutePlanner.TRAIL_OFFSETS:
 		_spawn_coin(safe_lane, _distance - (center + float(offset)))
 	if not String(wave["reward"]).is_empty():
@@ -1131,7 +1133,7 @@ func _next_entity_id() -> int:
 	_entity_id += 1
 	return _entity_id
 
-func _spawn_obstacle(lane: int, kind: String, z: float) -> void:
+func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 1.0) -> void:
 	var node := Node3D.new()
 	node.position = Vector3(LANES[lane], 0.0, z)
 
@@ -1186,7 +1188,9 @@ func _spawn_obstacle(lane: int, kind: String, z: float) -> void:
 	_dynamic.add_child(node)
 	if _capture_witness_enabled and kind == "metro":
 		_capture_seen_metro = true
-	_obstacles.append({"id": _next_entity_id(), "node": node, "lane": lane, "kind": kind, "hit": false, "passed": false, "half_length": half_length, "warned": false})
+	if _capture_witness_enabled and HazardProfiles.is_train(kind) and approach_ratio > 1.0:
+		_capture_seen_moving_train = true
+	_obstacles.append({"id": _next_entity_id(), "node": node, "lane": lane, "kind": kind, "hit": false, "passed": false, "half_length": half_length, "warned": false, "approach_ratio": approach_ratio})
 
 func _coat_coin(model: Node3D) -> void:
 	for child in model.find_children("*", "MeshInstance3D", true, false):
@@ -1276,9 +1280,9 @@ func _powerup_color(kind: String) -> Color:
 		return Color(1.0, 0.35, 0.55, 1.0)
 	return Color(0.95, 0.75, 0.15, 1.0)
 
-func _relative_feet(node: Node3D, previous: bool) -> Vector3:
+func _relative_feet(node: Node3D, previous: bool, approach_ratio: float = 1.0) -> Vector3:
 	var base: Vector3 = _previous_feet if previous else Vector3(_motor.x, _motor.y, 0.0)
-	return base - Vector3(node.position.x, 0.0, node.position.z - (_tick_displacement if previous else 0.0))
+	return base - Vector3(node.position.x, 0.0, node.position.z - (_tick_displacement*approach_ratio if previous else 0.0))
 
 # At ticks 5–32 the measured low pose lies below the 1.145m beam.
 # Swept contacts require both endpoints low; transition remains standing height.
@@ -1294,7 +1298,7 @@ func _check_collisions() -> void:
 			continue
 		var kind := String(entry["kind"])
 		var time := INF
-		var p0 := _relative_feet(node, true)
+		var p0 := _relative_feet(node, true, float(entry.get("approach_ratio",1.0)))
 		var p1 := _relative_feet(node, false)
 		for shape in HazardProfiles.volumes(kind):
 			var offset := Vector3(float(shape["x"]), 0.0, 0.0)
@@ -1424,7 +1428,7 @@ func _check_train_warning(entry: Dictionary) -> void:
 		return
 	var train := entry["node"] as Node3D
 	var nose := train.position.z + float(entry["half_length"])
-	if nose < -28.0 or nose > 2.0:
+	if nose < -40.0 or nose > 2.0:
 		return
 	entry["warned"] = true
 	_story_voice.play_event("incoming_train")

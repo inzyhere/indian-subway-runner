@@ -81,6 +81,22 @@ func _run() -> void:
 	game._spawn_obstacle(1,"high",0)
 	game._check_collisions()
 	require(game._gap == 5.0, "sliding through luggage side post is a hit")
+	game._reset_run(true,42)
+	game._distance = 18.0
+	var wave := {"center":100.0,"blocked_lane":2,"safe_lane":1,"kind":"train","reward":"","approach_ratio":1.25}
+	game._spawn_wave(wave)
+	var moving: Dictionary = game._obstacles[-1]
+	var moving_node := moving["node"] as Node3D
+	var old_z := moving_node.position.z
+	var track_z: float = game._track_segments[2].position.z
+	require(is_equal_approx(old_z,-82.0*1.25),"moving train is spawned in its distance-relative coordinate")
+	game._speed = 24.0
+	game._tick_displacement = 24.0/60.0
+	game._update_world(1.0/60.0)
+	require(absf((moving_node.position.z-old_z)-0.5)<0.0001,"actual train travels faster than rail scroll")
+	require(absf((game._track_segments[2].position.z-track_z)-0.4)<0.0001,"actual track scroll unchanged")
+	var previous_relative: Vector3 = game._relative_feet(moving_node,true,1.25)
+	require(absf(previous_relative.z + old_z)<0.0001,"sweep uses actual previous train position")
 	game.queue_free()
 	await process_frame
 	print("runtime_contact_test failures=",failures)
