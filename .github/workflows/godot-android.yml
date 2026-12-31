@@ -132,7 +132,7 @@ jobs:
           root = ET.parse(manifest).getroot()
           app = root.find("application")
           assert root.get("package") == "com.inzyhere.indiansubwayrunner", root.attrib
-          assert root.get(android + "versionCode") == "6", root.attrib
+          assert root.get(android + "versionCode") == "7", root.attrib
           assert app is not None and app.get(android + "icon"), "No manifest launcher icon"
           assert app.get(android + "debuggable") == "true", "Not an internal debug build"
           print("Package:", root.get("package"), "versionCode:", root.get(android + "versionCode"))
