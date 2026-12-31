@@ -6,6 +6,8 @@ const Contacts = preload("res://scripts/player/swept_contacts.gd")
 const GestureRouter = preload("res://scripts/input/gesture_router.gd")
 const HazardProfiles = preload("res://scripts/world/hazard_profiles.gd")
 const RoutePlanner = preload("res://scripts/world/route_planner.gd")
+const AlignedTrack = preload("res://scripts/world/aligned_track.gd")
+const StationArt = preload("res://scripts/world/station_art.gd")
 
 const LANES = [-2.5, 0.0, 2.5]
 const TRACK_LENGTH := 36.0
@@ -55,9 +57,11 @@ var _player_anim: AnimationPlayer
 var _pursuer: Node3D
 var _pursuer_anim: AnimationPlayer
 var _camera: Camera3D
-var _camera_base := Vector3(0.0, 4.8, 9.0)
+var _camera_base := Vector3(0.0, 3.15, 5.85)
 var _dynamic: Node3D
 var _environment: Environment
+var _sky_material: ProceduralSkyMaterial
+var _sun: DirectionalLight3D
 var _music: AudioStreamPlayer
 var _sfx: AudioStreamPlayer
 var _story_voice: Node
@@ -116,7 +120,9 @@ var _capture_requested := false
 var _capture_dir := ""
 var _capture_elapsed := 0.0
 var _capture_index := 0
-var _capture_times: Array[float] = [1.0, 3.0, 5.0, 8.0, 11.0]
+var _capture_times: Array[float] = [1.0, 6.0, 9.0, 15.0, 23.0, 29.0]
+var _capture_witness_enabled := false
+var _capture_waves: Array[Dictionary] = []
 
 func _ready() -> void:
 	randomize()
@@ -142,6 +148,10 @@ func _physics_process(delta: float) -> void:
 	var dt: float = RunnerMotor.STEP
 	if absf(delta - dt) > 0.0001:
 		push_warning("Unexpected physics timestep; check project physics configuration.")
+	if _capture_witness_enabled:
+		while not _capture_waves.is_empty() and _distance >= float(_capture_waves[0]["switch_after_m"]):
+			var cue: Dictionary = _capture_waves.pop_front()
+			_move_lane(int(cue["safe_lane"]) - _motor.lane)
 	for action in _gesture.drain():
 		match action:
 			"left": _move_lane(-1)
@@ -236,25 +246,27 @@ func _build_world() -> void:
 
 	var environment := WorldEnvironment.new()
 	_environment = Environment.new()
-	_environment.background_mode = Environment.BG_COLOR
-	_environment.background_color = Color(0.02, 0.03, 0.06, 1.0)
-	_environment.ambient_light_color = Color(0.45, 0.52, 0.65, 1.0)
-	_environment.ambient_light_energy = 0.85
+	_environment.background_mode = Environment.BG_SKY
+	_sky_material = ProceduralSkyMaterial.new()
+	var sky := Sky.new()
+	sky.sky_material = _sky_material
+	_environment.sky = sky
+	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_environment.fog_enabled = true
-	_environment.fog_light_color = Color(0.05, 0.07, 0.12, 1.0)
-	_environment.fog_density = 0.012
+	_environment.fog_density = 0.0038
 	environment.environment = _environment
 	world.add_child(environment)
 
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
-	sun.light_energy = 1.9
-	sun.shadow_enabled = true
-	world.add_child(sun)
+	_sun = DirectionalLight3D.new()
+	_sun.rotation_degrees = Vector3(-38.0, -32.0, 0.0)
+	_sun.shadow_enabled = true
+	world.add_child(_sun)
+	StationArt.apply_light(_environment, _sky_material, _sun, 0)
 
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-24.0, 152.0, 0.0)
-	fill.light_energy = 0.55
+	fill.light_energy = 0.16
+	fill.light_color = Color(0.72, 0.84, 1.0)
 	world.add_child(fill)
 
 	var track_material := _make_material(Color(0.22, 0.25, 0.30, 1.0))
@@ -271,6 +283,7 @@ func _build_world() -> void:
 
 		var track_kit := _instance_model(MODEL_TRACK_KIT)
 		if track_kit != null:
+			AlignedTrack.rebuild(track_kit)
 			segment.add_child(track_kit)
 		else:
 			var floor_mesh := _make_box(Vector3(8.4, 0.3, TRACK_LENGTH), track_material)
@@ -299,6 +312,7 @@ func _build_world() -> void:
 				segment.add_child(station_kit)
 			var props_kit := _instance_model(MODEL_PROPS_KIT)
 			if props_kit != null:
+				StationArt.replace_tea_counter(props_kit)
 				segment.add_child(props_kit)
 
 	_player = Node3D.new()
@@ -322,9 +336,10 @@ func _build_world() -> void:
 	_camera = Camera3D.new()
 	_camera.name = "Camera"
 	_camera.position = _camera_base
-	_camera.fov = 66.0
+	_camera.fov = 65.0
+	_camera.near = 0.25
 	add_child(_camera)
-	_camera.look_at(Vector3(0.0, 1.25, -10.0), Vector3.UP)
+	_camera.look_at(Vector3(0.0, 1.05, -6.8), Vector3.UP)
 
 	_dynamic = Node3D.new()
 	_dynamic.name = "Dynamic"
@@ -591,6 +606,7 @@ func _setup_capture() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--capture-gameplay":
 			_capture_requested = true
+			_capture_witness_enabled = true
 		elif arg.begins_with("--capture-dir="):
 			_capture_dir = arg.substr("--capture-dir=".length())
 	if not _capture_requested:
@@ -603,8 +619,8 @@ func _setup_capture() -> void:
 	_capture_elapsed = 0.0
 	_capture_index = 0
 	_story_panel.visible = false
-	_begin_chase()
-	_status_label.text = "GAMEPLAY CAPTURE ACTIVE"
+	_begin_chase(421337)
+	_status_label.text = "Swipe left/right, swipe up to jump, swipe down to slide."
 
 func _update_capture(delta: float) -> void:
 	_capture_elapsed += delta
@@ -616,6 +632,7 @@ func _update_capture(delta: float) -> void:
 		_capture_index += 1
 		if _capture_index >= _capture_times.size():
 			_capture_requested = false
+			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed)
 
 func _capture_frame(index: int) -> void:
 	await RenderingServer.frame_post_draw
@@ -634,11 +651,13 @@ func _reset_run(auto_start: bool, seed_override: int = -1) -> void:
 	_motor.reset()
 	_gesture.cancel_all()
 	_entity_id = 0
+	_capture_waves.clear()
 	_paused = false
 	_previous_feet = Vector3.ZERO
 	_previous_sliding = false
 	_pa_pending = auto_start
 	_chapter = 1
+	StationArt.apply_light(_environment, _sky_material, _sun, 0)
 	for child in _dynamic.get_children():
 		child.queue_free()
 	_obstacles.clear()
@@ -700,9 +719,9 @@ func _on_start_pressed() -> void:
 		return
 	_show_story(_chapter)
 
-func _begin_chase() -> void:
+func _begin_chase(seed_override: int = -1) -> void:
 	_play_sfx("res://assets/audio/sfx/ISR_SFX_UiClick_001.wav")
-	_reset_run(true)
+	_reset_run(true, seed_override)
 	_story_voice.play_event("case_intro")
 
 func _show_story(chapter: int) -> void:
@@ -730,12 +749,7 @@ func _advance_chapter() -> void:
 	_chapter += 1
 	_next_chapter_score += CHAPTER_SCORE_STEP
 	var index := (_chapter - 1) % CHAPTERS.size()
-	if index % 2 == 0:
-		_environment.background_color = Color(0.03, 0.04, 0.09, 1.0)
-		_environment.ambient_light_color = Color(0.48, 0.55, 0.70, 1.0)
-	else:
-		_environment.background_color = Color(0.04, 0.03, 0.07, 1.0)
-		_environment.ambient_light_color = Color(0.58, 0.48, 0.62, 1.0)
+	StationArt.apply_light(_environment, _sky_material, _sun, index)
 	_play_sfx("res://assets/audio/sfx/ISR_SFX_PowerUp_001.wav")
 	_announce("CHAPTER %d — %s" % [_chapter, String(_chapter_entry(_chapter)["title"])], 2.6)
 	var story_cues := ["platform_seven", "express_coach", "next_station", "night_yard", "bridge_ahead"]
@@ -787,14 +801,14 @@ func _update_player(delta: float) -> void:
 	_play_animation(_player_anim, anim_name, clampf(_speed / START_SPEED, 0.85, 1.6))
 	_play_animation(_pursuer_anim, "run", clampf((_speed + 5.0) / START_SPEED, 1.0, 1.8))
 
-	_camera.position = _camera_base
+	_camera.position = _camera_base + Vector3(_player.position.x * 0.65, 0.0, 0.0)
 	if _camera_shake > 0.0:
 		_camera.position += Vector3(
 			_view_rng.randf_range(-0.16, 0.16),
 			_view_rng.randf_range(-0.10, 0.10),
 			0.0
 		)
-	_camera.look_at(Vector3(_player.position.x * 0.16, 1.25, -10.0), Vector3.UP)
+	_camera.look_at(Vector3(_player.position.x * 0.85, 1.05, -6.8), Vector3.UP)
 
 func _update_world(delta: float) -> void:
 	for segment in _track_segments:
@@ -832,6 +846,8 @@ func _update_world(delta: float) -> void:
 		wave = _route.pop_ready(_distance)
 
 func _spawn_wave(wave: Dictionary) -> void:
+	if _capture_witness_enabled:
+		_capture_waves.append(wave.duplicate(true))
 	var center := float(wave["center"])
 	var safe_lane := int(wave["safe_lane"])
 	_spawn_obstacle(int(wave["blocked_lane"]), String(wave["kind"]), _distance - center)
@@ -877,6 +893,7 @@ func _spawn_obstacle(lane: int, kind: String, z: float) -> void:
 		visual.scale = Vector3(visual_scale, visual_scale, visual_scale)
 		if kind == "train":
 			visual.position.y = HazardProfiles.TRAIN_RAIL_TOP
+			visual.rotation_degrees.y = 180.0
 	elif kind == "train":
 		push_error("Required measured train asset missing: " + MODEL_TRAIN)
 		node.free()
