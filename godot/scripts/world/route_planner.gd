@@ -1,9 +1,10 @@
 extends RefCounted
 
+const IntroCourse = preload("res://scripts/world/intro_course.gd")
 const RoofCourse = preload("res://scripts/world/roof_course.gd")
 const Profiles = preload("res://scripts/world/hazard_profiles.gd")
 const LOOKAHEAD := 72.0
-const FIRST_CENTER := 100.0
+const FIRST_CENTER := IntroCourse.FIRST_PROCEDURAL_CENTER
 # Worst case: two measured 15.64 m cars, player depth margins,
 # and 34 m/s boosted travel. 58 m leaves over 1.2 s clear space.
 const SPACING := 58.0
@@ -22,7 +23,7 @@ func reset(seed_value: int) -> void:
 	_rng.seed = seed_value
 	_next_center = FIRST_CENTER
 	_previous_safe_lane = 1
-	_previous_clear = 0.0
+	_previous_clear = IntroCourse.END
 	_index = 0
 	_pending = _make_next()
 
@@ -71,6 +72,7 @@ func _make_next() -> Dictionary:
 		"blocked_lane": blocked,
 		"safe_lane": safe_lane,
 		"kind": kind,
+		"companion_lane": (3-safe_lane-blocked) if _index % 5 == 1 else -1,
 		"approach_ratio": approach_ratio,
 		"reward": reward,
 		"roof": RoofCourse.enabled(_index),
@@ -79,7 +81,7 @@ func _make_next() -> Dictionary:
 		"switch_after_m": _previous_clear + MAX_ROUTE_SPEED * 0.65
 	}
 	_previous_safe_lane = safe_lane
-	_previous_clear = _next_center + maxf(Profiles.half_depth(kind),RoofCourse.COURSE_HALF if bool(row["roof"]) else 0.0) + 0.49
+	_previous_clear = _next_center + maxf(maxf(Profiles.half_depth(kind),Profiles.TRAIN_HALF_DEPTH if int(row["companion_lane"])>=0 else 0.0),RoofCourse.COURSE_HALF if bool(row["roof"]) else 0.0) + 0.49
 	_next_center += SPACING
 	_index += 1
 	return row

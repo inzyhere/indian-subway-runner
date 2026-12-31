@@ -35,6 +35,7 @@ func _run()->void:
 			await process_frame
 	require(game._running,"witness keeps real main-scene run active")
 	require(game._capture_demo_jump and game._capture_demo_slide,"witness exercises both original action poses")
+	require(game._capture_low_cleared and game._capture_high_cleared and game._capture_pursuer_action,"actual hurdle passes and delayed pursuit action")
 	require(game._distance>=500.0,"30 simulated seconds covered actual route")
 	require(game._gap>=8.0,"capture did not lose chase gap")
 	require(trains_seen>=2 and metro_seen and express_seen,"both measured real rail cars generated in game")
@@ -42,7 +43,8 @@ func _run()->void:
 	require(game._coin_count>0,"witness collects safe trail")
 	game._motor.x = 2.5
 	game._motor.lane = 2
-	game._update_player(1.0/60.0)
+	for tick in range(20):
+		game._update_player(1.0/60.0)
 	require(game._camera.position.x > 1.0, "camera tracks outer lane")
 	print("route_runtime_preview_test failures=",failures," distance=",game._distance," gap=",game._gap," trains=",trains_seen," coins=",game._coin_count)
 	game.queue_free()

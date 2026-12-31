@@ -27,13 +27,13 @@ static func replace_tea_counter(props: Node3D) -> bool:
 
 # Morning station, subdued night-yard, and a warm evening bridge palette.
 static func apply_light(env: Environment, sky_mat: ProceduralSkyMaterial, sun: DirectionalLight3D, chapter_index: int) -> void:
-	var top := Color(0.17, 0.39, 0.65)
-	var horizon := Color(0.74, 0.77, 0.78)
+	var top := Color(0.12, 0.36, 0.69)
+	var horizon := Color(0.55, 0.72, 0.83)
 	var ground := Color(0.43, 0.44, 0.42)
-	var ambient := Color(0.72, 0.83, 0.96)
+	var ambient := Color(0.63, 0.79, 0.95)
 	var sun_color := Color(1.0, 0.83, 0.66)
-	var energy := 0.57
-	var ambient_energy := 0.33
+	var energy := 0.77
+	var ambient_energy := 0.31
 	if chapter_index == 3:
 		top = Color(0.09, 0.16, 0.29)
 		horizon = Color(0.34, 0.43, 0.56)
