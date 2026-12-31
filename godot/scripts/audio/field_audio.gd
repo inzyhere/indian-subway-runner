@@ -93,6 +93,16 @@ func set_menu_ambience(value: bool) -> void:
 	elif not value and not _active:
 		_stop()
 
+# Keep the recorded station crowd at the station rather than carrying
+# a busy platform through fictional jungle and farmland.
+func mix_territory(biome: String, dt: float) -> void:
+	if not _enabled or _paused:
+		return
+	var station_gain := -22.0 if biome == "station" else -62.0
+	var bird_gain := -19.0 if biome in ["jungle","ghat_bridge"] else (-22.0 if biome == "farmland" else -25.0)
+	_station.volume_db = move_toward(_station.volume_db,station_gain,maxf(dt,0.0)*32.0)
+	_birds.volume_db = move_toward(_birds.volume_db,bird_gain,maxf(dt,0.0)*10.0)
+
 func _start_ambience() -> void:
 	if not _enabled or _paused:
 		return
@@ -107,6 +117,8 @@ func _stop() -> void:
 
 func reset() -> void:
 	_menu_ambience = false
+	_station.volume_db = -22.0
+	_birds.volume_db = -25.0
 	set_active(false)
 	_stop()
 	_gait = ""

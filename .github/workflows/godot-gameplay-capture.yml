@@ -85,6 +85,7 @@ jobs:
           grep -F "CAPTURE_INTRO completed" godot-capture.log
           grep -F "CAPTURE_HANDOFF speed=3.8" godot-capture.log
           grep -F "CAPTURE_SHUTDOWN drained" godot-capture.log
+          grep -E "CAPTURE_TERRITORY animals=true traffic=[1-9][0-9]* living_animals=6 road=true farmland=true jungle=true ghat=true randomized=[1-9][0-9]* mandir=true masjid=true" godot-capture.log
           grep -E "CAPTURE_FIELD gravel=[1-9][0-9]* metal=[1-9][0-9]* landings=[1-9][0-9]* moving_train_audio=[1-9][0-9]* coin_audio=[1-9][0-9]* jump_audio=[1-9][0-9]* roll_audio=[1-9][0-9]* breath_audio=[1-9][0-9]* cloth_audio=[1-9][0-9]* real_music=true" godot-capture.log
           grep -F "CAPTURE_VOICE id=platform_seven audio=true" godot-capture.log
           grep -F "CAPTURE_VOICE id=case_intro audio=false" godot-capture.log
