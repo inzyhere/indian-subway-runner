@@ -79,7 +79,7 @@ func _run()->void:
 	var manager:=Skins.new()
 	var pooled_parent:=Node3D.new()
 	root.add_child(pooled_parent)
-	require(manager.prewarm(pooled_parent,1.0),"prewarm actual seven runner models")
+	require(manager.prewarm(pooled_parent,1.0),"prewarm all nine runner outfits")
 	require(pooled_parent.get_child_count()==Catalog.ids("runner").size(),"one live cache per outfit")
 	var classic:=manager.activate("classic")
 	require(classic!=null and classic.visible,"first selection")

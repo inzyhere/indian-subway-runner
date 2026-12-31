@@ -5,6 +5,17 @@ signal foot_contact(half:int,on_roof:bool,landing:bool)
 const ROOT := "res://assets/audio/environment/real/"
 const GRAVEL := ["gravel_a", "gravel_b", "gravel_c"]
 const METAL := ["metal_a", "metal_b"]
+# Physical-recording one-shots, preloaded once. Priority only arbitrates
+# this single feedback voice; real foot contacts and coin streaks stay separate.
+const FEEDBACK := {
+	"powerup_activate":{"clip":"arcade_power_on","gain":-7.0,"priority":25,"cooldown_ms":350},
+	"powerup_expire":{"clip":"arcade_power_off","gain":-11.0,"priority":10,"cooldown_ms":500},
+	"magnet_activate":{"clip":"arcade_magnet_on","gain":-7.0,"priority":30,"cooldown_ms":500},
+	"near_miss":{"clip":"arcade_close_whoosh","gain":-11.0,"priority":40,"cooldown_ms":1100},
+	"box_open":{"clip":"arcade_box_open","gain":-9.0,"priority":60,"cooldown_ms":600,"menu":true},
+	"skin_unlock":{"clip":"arcade_unlock","gain":-8.0,"priority":55,"cooldown_ms":500,"menu":true},
+	"new_record":{"clip":"arcade_record_clap","gain":-12.0,"priority":50,"cooldown_ms":2000,"menu":true},
+}
 var _clips: Dictionary = {}
 var _step: AudioStreamPlayer
 var _station: AudioStreamPlayer
@@ -14,6 +25,11 @@ var _coin: AudioStreamPlayer
 var _action: AudioStreamPlayer
 var _breath: AudioStreamPlayer
 var _cloth: AudioStreamPlayer
+var _feedback_voice: AudioStreamPlayer
+var _feedback_priority := -1
+var _feedback_last: Dictionary = {}
+var feedback_events: Dictionary = {}
+var last_feedback_kind := ""
 var _exertion_time := 0.0
 var _breath_next := 8.0
 var breath_events := 0
@@ -42,7 +58,7 @@ func _player(label: String, gain: float, route: StringName=&"Foley") -> AudioStr
 	return p
 
 func configure() -> void:
-	for clip in GRAVEL + METAL + ["gravel_land", "metal_land", "station_crowd", "sparrow", "reaction", "coin_collect", "roll_gravel", "ui_click", "gravel_impact", "runner_breath", "runner_cloth"]:
+	for clip in GRAVEL + METAL + ["gravel_land", "metal_land", "station_crowd", "sparrow", "reaction", "coin_collect", "roll_gravel", "ui_click", "gravel_impact", "runner_breath", "runner_cloth"] + ["arcade_power_on","arcade_power_off","arcade_magnet_on","arcade_close_whoosh","arcade_box_open","arcade_unlock","arcade_record_clap"]:
 		_clips[clip] = load(ROOT + clip + ".ogg") as AudioStreamOggVorbis
 	_step = _player("RealFootContacts", -9.0)
 	_station = _player("RealStationCrowd", -22.0, &"Ambient")
@@ -55,6 +71,7 @@ func configure() -> void:
 	_breath.stream = _clips["runner_breath"]
 	_cloth = _player("RunnerCloth", -16.0)
 	_cloth.stream = _clips["runner_cloth"]
+	_feedback_voice = _player("ArcadeRecordedFeedback",-10.0,&"UI")
 	var station := (_clips["station_crowd"] as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
 	station.loop = true
 	_station.stream = station
@@ -71,7 +88,7 @@ func set_enabled(value: bool) -> void:
 
 func set_paused(value: bool) -> void:
 	_paused = value
-	for p in [_step, _station, _birds, _reaction, _coin, _action, _breath, _cloth]:
+	for p in [_step, _station, _birds, _reaction, _coin, _action, _breath, _cloth, _feedback_voice]:
 		p.stream_paused = value
 	if not value and (_active or _menu_ambience) and _enabled:
 		_start_ambience()
@@ -114,7 +131,7 @@ func _start_ambience() -> void:
 		_birds.play()
 
 func _stop() -> void:
-	for p in [_step, _station, _birds, _reaction, _coin, _action, _breath, _cloth]:
+	for p in [_step, _station, _birds, _reaction, _coin, _action, _breath, _cloth, _feedback_voice]:
 		p.stop()
 
 func reset() -> void:
@@ -135,6 +152,10 @@ func reset() -> void:
 	roll_events = 0
 	breath_events = 0
 	cloth_events = 0
+	feedback_events.clear()
+	_feedback_last.clear()
+	_feedback_priority=-1
+	last_feedback_kind=""
 	_exertion_time = 0.0
 	_breath_next = 8.0
 
@@ -145,6 +166,9 @@ func coin(pitch: float = 1.0) -> void:
 		coin_events += 1
 
 func action(kind: String, on_roof: bool = false) -> void:
+	if FEEDBACK.has(kind) or kind=="lane_change":
+		feedback(kind)
+		return
 	if not _enabled or _paused or (not _active and kind not in ["ui","impact","caught","recovery"]):
 		return
 	var sound := ""
@@ -172,12 +196,53 @@ func action(kind: String, on_roof: bool = false) -> void:
 			sound = "coin_collect"
 			gain = -8.0
 	if not sound.is_empty():
+		if kind in ["impact","caught"] and is_instance_valid(_feedback_voice) and _feedback_priority<45:
+			_feedback_voice.stop()
 		_action.stop()
 		_action.volume_db = gain
 		var route: StringName = &"UI" if kind in ["ui","reward"] else &"Foley"
 		_action.bus = route if AudioServer.get_bus_index(route)>=0 else &"Master"
 		_action.stream = _clips[sound]
 		_action.play()
+
+# Call only on committed game/receipt events, never from per-frame UI refresh.
+# Monotonic real-time per-kind throttles plus priority arbitration avoid noise
+# even if a caller repeats an event. No delayed or queued stale sound.
+func feedback(kind: String) -> bool:
+	if not _enabled or _paused:
+		return false
+	if kind=="lane_change":
+		# Existing movement rustle is a dedicated channel and already guards overlap.
+		var before:=cloth_events
+		cloth()
+		return cloth_events!=before
+	if not FEEDBACK.has(kind) or not is_instance_valid(_feedback_voice):
+		return false
+	var spec: Dictionary=FEEDBACK[kind]
+	var menu_event:=bool(spec.get("menu",false))
+	if not _active and not menu_event:
+		return false
+	var now:=Time.get_ticks_msec()
+	if now-int(_feedback_last.get(kind,-1000000000))<int(spec["cooldown_ms"]):
+		return false
+	var priority:=int(spec["priority"])
+	if _feedback_voice.playing and priority<=_feedback_priority:
+		return false
+	var clip_name:=String(spec["clip"])
+	var stream:=_clips.get(clip_name) as AudioStream
+	if stream==null or stream.get_length()<=0.0:
+		return false
+	_feedback_voice.stop()
+	_feedback_voice.stream=stream
+	_feedback_voice.volume_db=float(spec["gain"])
+	var bus_name: StringName=&"Foley" if kind=="near_miss" else &"UI"
+	_feedback_voice.bus=bus_name if AudioServer.get_bus_index(bus_name)>=0 else &"Master"
+	_feedback_voice.play()
+	_feedback_priority=priority
+	_feedback_last[kind]=now
+	feedback_events[kind]=int(feedback_events.get(kind,0))+1
+	last_feedback_kind=kind
+	return true
 
 func exertion(dt: float, speed: float) -> void:
 	# Human panting is sparse and tied to sustained pursuit, not every frame.
@@ -269,9 +334,11 @@ func route_buses() -> void:
 		_reaction.bus=&"Voice"
 	if is_instance_valid(_coin):
 		_coin.bus=&"UI"
+	if is_instance_valid(_feedback_voice):
+		_feedback_voice.bus=&"UI"
 
 func shutdown() -> void:
-	for p in [_step,_station,_birds,_reaction,_coin,_action,_breath,_cloth]:
+	for p in [_step,_station,_birds,_reaction,_coin,_action,_breath,_cloth,_feedback_voice]:
 		if is_instance_valid(p):
 			p.stop()
 			p.stream = null

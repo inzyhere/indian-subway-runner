@@ -85,3 +85,54 @@ Rebuild with `python tools/audio/build_spatial_assets.py <directory-of-verified-
 The Vorbis muxer may vary container serials on identical re-encodes; committed
 artifact hashes above identify the shipped bytes. Human listening review and
 physical Android speaker/mixing validation remain required before release.
+
+## Phase 05 distinct arcade feedback (actual CC0 foley)
+
+These are complete official Freesound HQ previews, CC0 text verified on each
+source page, decoded without errors, then edited into non-looping 32 kHz mono
+Vorbis. They contain recorded mechanical/object sounds or a single human
+clapping; no songs, synthesized audio, vocal impersonation, or dialogue
+inferred from effects. The clips are stylized arcade feedback, not claims of
+the exact sound of a real train near miss or an imaginary physical magnet.
+
+| Asset | Recorded source and creator | Excerpt / edit |
+|---|---|---|
+| arcade_box_open.ogg | FOSSarts, [opening carboard box - 1](https://freesound.org/people/FOSSarts/sounds/761725/) | 0.15–2.10 s, +1 dB; actual cardboard opening. |
+| arcade_unlock.ogg | Soparnik, [Door Unlock](https://freesound.org/people/Soparnik/sounds/830814/) | 0–0.70 s, −10 dB; actual home door unlock, metaphorical earned unlock feedback. |
+| arcade_record_clap.ogg | Vrymaa, [Applause - One person solo](https://freesound.org/people/Vrymaa/sounds/734612/) | 0.25–2.50 s, −2 dB; human clapping, not music or a crowd. |
+| arcade_power_on.ogg | AdrianoAnjos, [switch button on off](https://freesound.org/people/AdrianoAnjos/sounds/442527/) | 4.03–4.23 s; actual switch click. |
+| arcade_power_off.ogg | Same recording | 6.28–6.46 s, +8 dB; distinct quieter click. |
+| arcade_magnet_on.ogg | Same recording | 6.83–7.07 s; separate real mechanical snap before continuing magnet hum. |
+| arcade_close_whoosh.ogg | Dalesome, [Woosh (stick swung in the air)](https://freesound.org/people/Dalesome/sounds/352719/) | 0–0.56 s; recorded air movement, stylized close-pass signal only. |
+
+All source pages explicitly identify the [CC0 1.0 dedication](https://creativecommons.org/publicdomain/zero/1.0/).
+No credit is required by that dedication, but creators are credited above.
+All excerpts are high-pass 85 Hz/low-pass 7.8 kHz with brief edge fades;
+gain and exact fade lengths are in the reproducible build script.
+
+Verified HQ preview source SHA-256:
+
+```
+a8ffe1ed5926d9e646f4889847e4a849ddd7f8b862f9ddcc7fd29e6fc6e10603  761725.mp3
+e377fd0c204ac91a8cad7d370b1d61e259fa6037f1cf616227634d9c000dbfbd  830814.mp3
+01ab4cd7af3d18f49857efd87ec74a956b9d486f2d6e45dcbb64e3f5967a9bec  734612.mp3
+3ef3c4b8ac05979cbfd2feed22e9aafb7e4c2d7aa29fa39267e988183f8a3256  442527.mp3
+5dc0966b3f689fde08955ab18a3b8dc636cc3db96d105e90b427af54184c3016  352719.mp3
+```
+
+Committed derivative SHA-256 and decoded mean / peak dBFS:
+
+```
+b2e23b7f5bba4d0b48b78f6bcbbf41df0cf0f5f39a76cb420de56d67f511f62d  arcade_box_open.ogg     -26.9/-6.0
+b3cc9125252cb584a9b62c3138771888b81888531e40e2efdc41117d62bda66a  arcade_unlock.ogg       -31.4/-8.2
+f56f041761b5941f38f94065f6c027df77d63da340554d5cac1eae737bd130ac  arcade_record_clap.ogg  -27.6/-2.0
+ac461dff13dfcf6cc917852298ca25ddbe4969ff8d019a96030909f747df31a6  arcade_power_on.ogg     -35.6/-10.7
+ed4757de965b976c0fda79afe43e08d0ab455832218d3ea613a9dba55ea3a85a  arcade_power_off.ogg    -34.8/-12.1
+ffb7859be595277d2193dcdbcac3fe2ee61006813db282b6c0b425ad8fdd971a  arcade_magnet_on.ogg    -35.7/-8.9
+43058c22a5e11169ba9bf58873994c4720d19e6a97f194f8ef06275e0bd9065a  arcade_close_whoosh.ogg -27.2/-10.2
+```
+
+Rebuild from verified source previews using
+`python tools/audio/build_arcade_feedback.py <source-preview-directory>`.
+The decoded samples are reproducible by filter chain; Ogg serials can vary
+between builds. Human listening on actual phone speakers remains required.

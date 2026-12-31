@@ -67,3 +67,12 @@ static func apply(model: Node3D) -> void:
 		glyph.material_override=_ink
 		glyph.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		model.add_child(glyph)
+
+
+# Release script-owned references when the scene exits; scene meshes keep their own references.
+static func clear_cache()->void:
+	_silver=null
+	_gold=null
+	_ink=null
+	_disc=null
+	_symbol=null

@@ -5,6 +5,7 @@ const TRANSFER_SECONDS := 0.58
 const RECOVERY_SECONDS := 0.85
 enum Holder { OWNER, RUNNER }
 var holder := Holder.OWNER
+var transfer_count := 0
 var _body: MeshInstance3D
 var _screen: MeshInstance3D
 
@@ -30,10 +31,13 @@ func _part(label:String,size:Vector3,color:Color)->MeshInstance3D:
 
 func reset() -> void:
 	holder=Holder.OWNER
+	transfer_count=0
 	show()
 
 func transfer() -> void:
-	holder=Holder.RUNNER
+	if holder==Holder.OWNER:
+		holder=Holder.RUNNER
+		transfer_count+=1
 
 func recover() -> void:
 	holder=Holder.OWNER

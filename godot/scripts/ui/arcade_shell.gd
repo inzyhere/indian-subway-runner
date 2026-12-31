@@ -3,11 +3,13 @@ extends Control
 
 signal start_requested
 signal play_again_requested
+signal replay_story_requested
 signal characters_requested
 signal shop_requested
 signal missions_requested
 signal open_box_requested
 signal resume_requested
+signal restart_requested
 signal reward_acknowledged
 signal headstart_requested
 signal gifts_requested
@@ -31,6 +33,7 @@ var _title: Label
 var _summary: Label
 var _run_button: Button
 var _pause_settings: Button
+var _pause_restart: Button
 var _credits_stack: VBoxContainer
 var _credits_scroll: ScrollContainer
 var _credits_button: Button
@@ -98,7 +101,7 @@ func _build_home() -> void:
 	metrics.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_home.add_child(metrics)
 	var wallet_chip := Style.panel("WalletPill", Style.GOLD, 18, 10)
-	_wallet = Style.label("₹ 0", 22)
+	_wallet = Style.display_label("₹ 0", 22)
 	wallet_chip.add_child(_wallet)
 	metrics.add_child(wallet_chip)
 	var gap := Control.new()
@@ -114,7 +117,7 @@ func _build_home() -> void:
 	settings.tooltip_text = "Settings"
 	settings.pressed.connect(func(): settings_requested.emit())
 	metrics.add_child(settings)
-	var game_title := Style.label("INDIAN\nSUBWAY RUNNER", 36, Style.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	var game_title := Style.display_label("INDIAN\nSUBWAY RUNNER", 36, Style.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	game_title.name = "GameTitle"
 	game_title.add_theme_color_override("font_outline_color", Style.INK)
 	game_title.add_theme_constant_override("outline_size", Style.u(5))
@@ -132,6 +135,14 @@ func _build_home() -> void:
 	run_button.add_theme_font_size_override("font_size", Style.u(25))
 	run_button.pressed.connect(func(): start_requested.emit())
 	_home.add_child(run_button)
+	var replay_row:=CenterContainer.new()
+	replay_row.name="ReplayStoryAction"
+	replay_row.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_home.add_child(replay_row)
+	var replay:=Style.button("Replay Story",false,"reload",Style.PAPER)
+	replay.name="ReplayStory"
+	replay.pressed.connect(func(): replay_story_requested.emit())
+	replay_row.add_child(replay)
 	_inventory = HBoxContainer.new()
 	_inventory.name = "InventoryActions"
 	_inventory.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -150,26 +161,33 @@ func _build_home() -> void:
 	_inventory.add_child(_gifts_button)
 	_gifts_button.hide()
 	_inventory.hide()
-	var nav := HBoxContainer.new()
+	var nav := GridContainer.new()
 	nav.name = "BottomNavigation"
+	nav.columns = 2
 	nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	nav.add_theme_constant_override("separation", Style.u(8))
+	nav.add_theme_constant_override("h_separation",Style.u(8))
+	nav.add_theme_constant_override("v_separation",Style.u(6))
 	_home.add_child(nav)
-	var missions := Style.button("Missions",false,"flag",Style.INK)
-	missions.name = "Missions"
-	missions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	missions.pressed.connect(func(): missions_requested.emit())
-	nav.add_child(missions)
-	var characters := Style.button("Characters",false,"users",Style.SKY)
-	characters.name = "Characters"
-	characters.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	characters.pressed.connect(func(): characters_requested.emit())
-	nav.add_child(characters)
-	var shop := Style.button("Shop",false,"shopping-cart",Style.INK)
-	shop.name = "Shop"
-	shop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	shop.pressed.connect(func(): shop_requested.emit())
-	nav.add_child(shop)
+	# Two balanced columns preserve readable labels on tall, cutout-safe phones.
+	for route in [
+		["Characters","users",Style.SKY,"characters"],
+		["Shop","shopping-cart",Style.INK,"shop"],
+		["Missions","flag",Style.INK,"missions"],
+		["Records","podium",Style.INK,"records"]
+	]:
+		var button := Style.button(route[0],false,route[1],route[2])
+		button.name=String(route[0])
+		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		var destination:String=String(route[3])
+		button.pressed.connect(func(): _home_route(destination))
+		nav.add_child(button)
+
+func _home_route(destination:String) -> void:
+	match destination:
+		"characters": characters_requested.emit()
+		"shop": shop_requested.emit()
+		"missions": missions_requested.emit()
+		"records": records_requested.emit()
 
 func _build_modal() -> void:
 	_modal_layer = CenterContainer.new()
@@ -256,6 +274,11 @@ func _build_modal() -> void:
 	_pause_settings.pressed.connect(func(): settings_requested.emit())
 	body.add_child(_pause_settings)
 	_pause_settings.hide()
+	_pause_restart=Style.button("RESTART RUN",false,"reload",Style.SKY)
+	_pause_restart.name="PauseRestart"
+	_pause_restart.pressed.connect(func(): restart_requested.emit())
+	body.add_child(_pause_restart)
+	_pause_restart.hide()
 
 	_credits_stack = VBoxContainer.new()
 	_credits_stack.name = "CreditsBody"
@@ -397,6 +420,7 @@ func show_results(distance: float, coins: int, new_best: bool, pending: int, sco
 	_settings_scroll.hide()
 	_settings_stack.hide()
 	_pause_settings.hide()
+	_pause_restart.hide()
 	_credits_stack.hide()
 	set_notice("")
 	_home_button.text = "HOME"
@@ -504,6 +528,7 @@ func _show_settings_panel(home_settings: bool,music: bool,effects: bool,notice: 
 	_settings_scroll.visible=home_settings
 	_settings_stack.visible = home_settings
 	_pause_settings.visible = not home_settings
+	_pause_restart.visible=not home_settings
 	_music_toggle.set_pressed_no_signal(music)
 	_effects_toggle.set_pressed_no_signal(effects)
 	set_notice(notice)
@@ -527,6 +552,7 @@ func _show_credits() -> void:
 	_settings_scroll.hide()
 	_settings_stack.hide()
 	_pause_settings.hide()
+	_pause_restart.hide()
 	_credits_stack.show()
 	_credits_scroll.set_deferred("scroll_vertical",0)
 	_action_button.text = "BACK TO SETTINGS"

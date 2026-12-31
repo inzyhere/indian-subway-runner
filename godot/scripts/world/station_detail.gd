@@ -148,3 +148,10 @@ static func build(segment: Node3D, variant: int) -> void:
 		_batch(root,"IndianFootbridge",split[1],_box_mesh,true)
 		_batch(root,"IndianFootbridgeDeck",split[0],_box_mesh,true)
 		Cutaway.mark(root.get_node("IndianFootbridgeDeck") as GeometryInstance3D,AABB(Vector3(-5.5,BRIDGE_CLEARANCE,-3.3),Vector3(11.0,3.1,3.6)))
+
+
+# Release script-owned references when the scene exits; scene meshes keep their own references.
+static func clear_cache()->void:
+	_box_mesh=null
+	_sphere=null
+	_material=null

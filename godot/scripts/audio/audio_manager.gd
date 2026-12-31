@@ -3,6 +3,9 @@ extends Node3D
 ## and train players remain authoritative; no soundtrack reconstruction.
 const HOME_MUSIC_DB := -30.0
 const RUN_MUSIC_DB := -25.0
+const CINEMA_MUSIC_DB := -28.0
+const RESULTS_MUSIC_DB := -32.0
+const PAUSE_MUSIC_DB := -34.0
 const DUCK_DB := 5.0
 const TRAFFIC_VOICES := 2
 const TRAFFIC_RANGE := 34.0
@@ -203,7 +206,7 @@ func play_recovery(on_roof: bool=false) -> void:
 
 ## Called once per process tick. Source lists must be real actor records from
 ## Territory and PlatformCrowd. No injected imaginary vehicles/voices.
-func advance(dt: float,pursuit: bool,magnet_active: bool,traffic_rows: Array=[],crowd_rows: Array=[]) -> void:
+func advance(dt: float,pursuit: bool,magnet_active: bool,traffic_rows: Array=[],crowd_rows: Array=[],phase:String="",speed:float=18.0) -> void:
 	if not _configured or _stopped:
 		return
 	dt=clampf(dt,0.0,0.25)
@@ -221,6 +224,11 @@ func advance(dt: float,pursuit: bool,magnet_active: bool,traffic_rows: Array=[],
 				_refresh_spatial(traffic_rows,crowd_rows)
 	if not _backgrounded:
 		var target:=RUN_MUSIC_DB if pursuit and not _paused else HOME_MUSIC_DB
+		match phase:
+			"cinema": target=CINEMA_MUSIC_DB
+			"pause": target=PAUSE_MUSIC_DB
+			"caught","results","rewards": target=RESULTS_MUSIC_DB
+			"run": target=RUN_MUSIC_DB+clampf((speed-18.0)/18.0,0.0,1.0)*2.0
 		_base_db=move_toward(_base_db,target,dt*5.0)
 		var actively_ducked: bool = not freeze and ((_sfx_enabled and _duck_seconds>0.0) or (_voice_enabled and _story.audible_cue_active()))
 		_duck_db=move_toward(_duck_db,DUCK_DB if actively_ducked else 0.0,dt*(45.0 if actively_ducked else 8.0))

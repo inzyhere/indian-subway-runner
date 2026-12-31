@@ -70,7 +70,7 @@ func _run_test() -> void:
 	check(calls.pause==1,"Pause signal")
 	menu.show_home(345,1234)
 	var home: VBoxContainer = menu.get_node("SafeArea/Home")
-	var bottom: HBoxContainer = home.get_node("BottomNavigation")
+	var bottom: GridContainer = home.get_node("BottomNavigation")
 	await process_frame
 	check(home.visible and not menu.get_node("ModalScrim").visible,"Title keeps live view readable")
 	check(bottom.get_global_rect().end.y <= menu.get_global_rect().end.y,"Bottom nav within viewport")

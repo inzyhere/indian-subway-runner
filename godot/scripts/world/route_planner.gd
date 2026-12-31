@@ -66,13 +66,20 @@ static func _bridge(start:float,b:float,prior:int,parity:int)->Dictionary:
 	var p:=_initial(start,b,prior,"Bridge junction",4)
 	var center:=start+42.0
 	p["end"]=start+84.0
-	p["hazards"].append(_event("bridge_consist",prior,center))
-	var side:=_neighbor(prior,parity)
-	p["hazards"].append(_event("low",side,center))
+	# The bridge deck is an optional parkour/reward route, never the
+	# mandatory witness. A prior same-lane consist made every second
+	# bridge an unavoidable overhead hit for the standing route witness.
+	var bridge_lane:=_neighbor(prior,parity)
+	var blocked_lane:=_other(prior,bridge_lane)
+	p["bridge_demo"]={"lane":bridge_lane,"enter":start+1.0,"exit_lane":prior,"exit":center+33.0}
+	p["hazards"].append(_event("bridge_consist",bridge_lane,center))
+	p["hazards"].append(_event("low",blocked_lane,center))
 	for offset in [-21,-16,-11,9,14,19,25]:
-		p["pickups"].append(_pickup("coin",float(LANES[prior]),center+float(offset),RoofCourse.height_at(float(offset))+.95,"roof"))
+		p["pickups"].append(_pickup("coin",float(LANES[bridge_lane]),center+float(offset),RoofCourse.height_at(float(offset))+.95,"roof"))
 	for offset in [-3,0,3]:
-		p["pickups"].append(_pickup("coin",float(LANES[prior]),center+float(offset),RoofCourse.BRIDGE_HEIGHT+.95,"bridge"))
+		p["pickups"].append(_pickup("coin",float(LANES[bridge_lane]),center+float(offset),RoofCourse.BRIDGE_HEIGHT+.95,"bridge"))
+	_coins(p["pickups"],prior,center-20.0)
+	_coins(p["pickups"],prior,center+20.0)
 	return p
 
 static func plan_pattern(index:int,start:float,speed:float,prior_lane:int,seed_value:int=1)->Dictionary:
@@ -142,7 +149,7 @@ static func _pattern_a(start: float,b: float, prior: int, parity: int,speed: flo
 		_switch(p["witness"],safe,start+1.0)
 	p["exit_lane"]=safe
 	var side := _other(1,safe)
-	var first := start+b+2.5
+	var first := start+b+6.5
 	var second:=first+14.5
 	var third:=second+14.5
 	p["end"]=maxf(float(p["end"]),third+9.0+13.0)
@@ -288,6 +295,11 @@ static func hazard_half(kind: String) -> float:
 static func encounter(hazard: Dictionary) -> Vector2:
 	var d:=float(hazard["at"])
 	var half:=hazard_half(String(hazard["kind"]))
+	if hazard["kind"]=="ramp_coach":
+		# The climb starts 5.54m before its body. Side entry from below
+		# can hit the ramp, so include that actual footprint in proof.
+		var ramp_run:=ROOF_Y/tan(PI/6.0)
+		return Vector2(d-half-ramp_run,d+half)
 	if hazard["kind"]=="moving_coach":
 		var origin:=float(hazard["activation"])
 		# v/(v+u) is bounded for every allowed forward speed, even if v varies.
@@ -319,9 +331,12 @@ static func certify(p: Dictionary) -> bool:
 	windows.append({"span":Vector2(cursor,float(p["end"])),"lanes":[lane],"switch":false})
 	for h in p["hazards"]:
 		if h["kind"]=="bridge_consist":
-			# The existing traversable ramp/deck and independent ground bypass
-			# retain their dedicated fixed-step collision tests.
-			if int(h["lane"])!=int(p["entry_lane"]) or int(p["entry_lane"])!=int(p["exit_lane"]):
+			# Ground witness cannot share the consist lane and cannot jump
+			# into the overhead deck. The separate optional roof route keeps
+			# its dedicated actual fixed-step bridge traversal test.
+			if int(h["lane"])==int(p["entry_lane"]) or int(p["entry_lane"])!=int(p["exit_lane"]) or not p["witness"].is_empty():
+				return false
+			if RoofCourse.BRIDGE_HEIGHT-RoofCourse.BRIDGE_THICKNESS<=1.85+ACTION_PAD:
 				return false
 			var center:=float(h["at"])
 			if center-RoofCourse.COURSE_HALF<float(p["start"]) or center+RoofCourse.COURSE_HALF>float(p["end"]):

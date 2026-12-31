@@ -54,3 +54,8 @@ static func apply(visual:Node3D)->void:
 			var color_array=arrays[Mesh.ARRAY_COLOR]
 			node.set_surface_override_material(surface,_material(original,group,color_array!=null and not color_array.is_empty()))
 		node.layers=2
+
+
+# Release script-owned references when the scene exits; scene meshes keep their own references.
+static func clear_cache()->void:
+	_materials.clear()

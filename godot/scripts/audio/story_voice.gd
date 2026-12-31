@@ -6,6 +6,16 @@ signal caption_requested(text: String, duration: float)
 signal cue_started(id: String, audio_playing: bool)
 
 const CUES := {
+	# Original scripted subtitles only until a matching authorized performer
+	# recording is approved. Never resolve to unrelated reaction/PA audio.
+	"run_start": {"text":"चलो, शुरू करते हैं!","priority":22,"cooldown":45.0,"duration":1.5},
+	"phone_owner_reacts": {"text":"अरे! मेरा फोन!","priority":70,"cooldown":12.0,"duration":1.7},
+	"chase_start": {"text":"रुको!","priority":75,"cooldown":15.0,"duration":1.3},
+	"near_miss": {"text":"बाल-बाल बचे!","priority":45,"cooldown":12.0,"duration":1.5},
+	"powerup": {"text":"अब मज़ा आएगा!","priority":25,"cooldown":12.0,"duration":1.6},
+	"new_record": {"text":"कमाल कर दिया!","priority":60,"cooldown":15.0,"duration":1.7},
+	"caught_confirmed": {"text":"पकड़े गए!","priority":100,"cooldown":0.0,"duration":1.5},
+	"phone_recovered": {"text":"फोन मिल गया!","priority":105,"cooldown":8.0,"duration":1.5},
 	"case_intro": {"text": "फोन का मालिक चौंक गया।", "priority": 20, "cooldown": 8.0, "duration": 3.0},
 	"platform_seven": {"text": "घोषणा: [स्टेशन की वास्तविक घोषणा]", "priority": 30, "cooldown": 40.0, "group": "pa", "duration": 4.0},
 	"express_coach": {"text": "पीछे फोन का मालिक है।", "priority": 20, "cooldown": 25.0, "duration": 3.0},
@@ -19,6 +29,16 @@ const CUES := {
 }
 # Only documented, genuine field recordings. No synthesized speech, no
 # unreviewed files, and no caption presented as a transcript of another voice.
+const ORIGINAL_ENGLISH_CAPTIONS := {
+	"run_start":"Let's get moving!",
+	"phone_owner_reacts":"Hey! My phone!",
+	"chase_start":"Stop!",
+	"near_miss":"That was close!",
+	"powerup":"Now we're talking!",
+	"new_record":"What a run!",
+	"caught_confirmed":"Caught!",
+	"phone_recovered":"Got my phone back!",
+}
 const ENGLISH_CAPTIONS := {
 	"case_intro":"The phone owner looks surprised.",
 	"platform_seven":"Station announcement",
@@ -33,7 +53,7 @@ const ENGLISH_CAPTIONS := {
 }
 func caption_text(language:String,text:String)->String:
 	if text.is_empty() or language=="off": return ""
-	return String(ENGLISH_CAPTIONS.get(active_id,"")) if language=="english" else text
+	return String(ORIGINAL_ENGLISH_CAPTIONS.get(active_id,ENGLISH_CAPTIONS.get(active_id,""))) if language=="english" else text
 
 const REAL_ROOT := "res://assets/audio/environment/real/"
 const REAL_CUES := {"platform_seven": "station_pa"}

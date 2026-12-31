@@ -40,7 +40,8 @@ func configure(owner: Node, canvas: CanvasLayer, legacy: Control, pages: Control
 	captions.hide()
 	hud.pause_requested.connect(func(): game._set_paused(true))
 	shell.start_requested.connect(func(): game._on_start_pressed())
-	shell.play_again_requested.connect(func(): game._replay_story())
+	shell.play_again_requested.connect(func(): game._restart_story_intro())
+	shell.replay_story_requested.connect(func(): game._replay_story())
 	shell.headstart_requested.connect(func(): game._start_headstart())
 	shell.characters_requested.connect(func(): game._open_arcade("characters"))
 	shell.shop_requested.connect(func(): game._open_arcade("store"))
@@ -48,6 +49,7 @@ func configure(owner: Node, canvas: CanvasLayer, legacy: Control, pages: Control
 	shell.records_requested.connect(func(): game._open_arcade("records"))
 	shell.settings_requested.connect(func(): game._open_home_settings())
 	shell.resume_requested.connect(func(): game._close_menu())
+	shell.restart_requested.connect(func(): game._restart_paused_run())
 	shell.home_requested.connect(func():
 		if shell.can_leave(): game._go_home())
 	shell.audio_setting_changed.connect(func(key:String,enabled:bool): game._set_audio_setting(key,enabled))
@@ -93,6 +95,7 @@ func set_caption(text:String)->void:
 func sync() -> void:
 	if shell==null or hud==null:
 		return
+	game._sync_cinematic_overlay()
 	var next: String
 	if game._home_settings:
 		next="settings"

@@ -137,3 +137,8 @@ static func _batch(name: String, mesh: Mesh, transforms: Array[Transform3D],colo
 			mm.set_instance_color(i,colors[i])
 	node.multimesh = mm
 	return node
+
+
+# Release script-owned references when the scene exits; scene meshes keep their own references.
+static func clear_cache()->void:
+	_variants.clear()
