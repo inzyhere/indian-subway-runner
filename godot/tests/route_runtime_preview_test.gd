@@ -32,6 +32,10 @@ func _run()->void:
 	require(game._gap>=8.0,"capture did not lose chase gap")
 	require(trains_seen>=2,"real trains generated in game")
 	require(game._coin_count>0,"witness collects safe trail")
+	game._motor.x = 2.5
+	game._motor.lane = 2
+	game._update_player(1.0/60.0)
+	require(game._camera.position.x > 1.0, "camera tracks outer lane")
 	print("route_runtime_preview_test failures=",failures," distance=",game._distance," gap=",game._gap," trains=",trains_seen," coins=",game._coin_count)
 	game.queue_free()
 	await process_frame

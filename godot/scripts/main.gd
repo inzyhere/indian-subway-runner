@@ -801,14 +801,14 @@ func _update_player(delta: float) -> void:
 	_play_animation(_player_anim, anim_name, clampf(_speed / START_SPEED, 0.85, 1.6))
 	_play_animation(_pursuer_anim, "run", clampf((_speed + 5.0) / START_SPEED, 1.0, 1.8))
 
-	_camera.position = _camera_base
+	_camera.position = _camera_base + Vector3(_player.position.x * 0.65, 0.0, 0.0)
 	if _camera_shake > 0.0:
 		_camera.position += Vector3(
 			_view_rng.randf_range(-0.16, 0.16),
 			_view_rng.randf_range(-0.10, 0.10),
 			0.0
 		)
-	_camera.look_at(Vector3(_player.position.x * 0.32, 1.05, -6.8), Vector3.UP)
+	_camera.look_at(Vector3(_player.position.x * 0.85, 1.05, -6.8), Vector3.UP)
 
 func _update_world(delta: float) -> void:
 	for segment in _track_segments:
@@ -893,6 +893,7 @@ func _spawn_obstacle(lane: int, kind: String, z: float) -> void:
 		visual.scale = Vector3(visual_scale, visual_scale, visual_scale)
 		if kind == "train":
 			visual.position.y = HazardProfiles.TRAIN_RAIL_TOP
+			visual.rotation_degrees.y = 180.0
 	elif kind == "train":
 		push_error("Required measured train asset missing: " + MODEL_TRAIN)
 		node.free()
