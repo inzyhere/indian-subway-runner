@@ -32,7 +32,7 @@ func _run() -> void:
 	await process_frame
 	game._set_paused(true)
 	await process_frame
-	require(horn.stream_paused and game._story_voice._voice.stream_paused,"pause freezes spatial and story audio")
+	require(horn.stream_paused and game._field_audio._station.stream_paused,"pause freezes spatial and real ambient audio")
 	game._set_paused(false)
 	game._set_audio_setting("effects",false)
 	require(not horn.playing and not game._story_voice._voice.playing,"effects toggle stops both")
@@ -64,7 +64,7 @@ func _run() -> void:
 	game._story_voice.reset()
 	segment.position.z = -5.0
 	game._update_world(1.0/60.0)
-	require(game._story_voice.active_id=="vendor_chai" and game._story_voice._voice.playing,"nearby actual vendor triggers the original spoken call through the game")
+	require(game._story_voice.active_id=="vendor_chai" and not game._story_voice._voice.playing,"vendor context remains caption-only without verified human call")
 	game._reset_run(false,42)
 	require(not game._night_ambience.playing,"reset ends ambient audio")
 	game._story_voice.reset()

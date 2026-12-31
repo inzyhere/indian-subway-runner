@@ -28,11 +28,17 @@ func _run() -> void:
 	require(not director.play_event("incoming_train"), "per-cue cooldown")
 	require(director.play_event("platform_seven"), "PA eligible")
 	require(cues[-1].begins_with("घोषणा:"), "matching subtitle")
-	require(director._voice.stream is AudioStreamMP3 and director._voice.playing, "actual shipped original speech plays")
-	require(director._voice.stream.get_length() > 1.0, "decoded original sample duration")
+	require(director._voice.stream is AudioStreamOggVorbis and director._voice.playing, "genuine station announcement plays")
+	require(director._voice.stream.get_length() > 1.0, "decoded field recording duration")
+	director.set_audio_paused(true)
+	require(director._voice.stream_paused, "pause freezes actual recorded announcement")
+	director.set_audio_paused(false)
 	for id in StoryVoice.CUES:
 		var clip := director._resolve_stream(id)
-		require(clip is AudioStreamMP3 and clip.get_length() >= 0.7 and clip.get_length() <= 8.0, "actual original MP3 for " + id)
+		if StoryVoice.REAL_CUES.has(id):
+			require(clip is AudioStreamOggVorbis and clip.get_length() > 1.0 and clip.get_length() <= 15.0, "licensed actual field recording for " + id)
+		else:
+			require(clip == null, "no fabricated or substituted spoken line for " + id)
 	director.advance(10.0)
 	require(not director.play_event("next_station"), "global PA spacing avoids chatter pileup")
 	director.advance(40.0)
@@ -52,10 +58,7 @@ func _run() -> void:
 	require(cues[-1].begins_with("विक्रेता:") and not director._voice.playing, "muted voice still has matching caption")
 	director.set_audio_enabled(true)
 	require(not director._voice.playing, "enabling effects never replays old cues")
-	require(director.play_event("incoming_train") and director._voice.playing, "new warning preempts vendor with actual audio")
-	director.set_audio_paused(true)
-	require(director._voice.stream_paused, "pause freezes original dialogue")
-	director.set_audio_paused(false)
+	require(director.play_event("incoming_train") and not director._voice.playing, "warning uses caption and the separate spatial train horn, not invented speech")
 	director.reset()
 	# A playing MP3 decoder is released by the audio server on a later mix.
 	await create_timer(0.2).timeout

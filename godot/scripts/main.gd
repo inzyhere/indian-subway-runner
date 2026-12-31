@@ -1,5 +1,6 @@
 extends Node3D
 
+const FieldAudio = preload("res://scripts/audio/field_audio.gd")
 const StoryVoice = preload("res://scripts/audio/story_voice.gd")
 const OpeningMotion = preload("res://scripts/player/chase_opening.gd")
 const Pursuit = preload("res://scripts/player/chase_presentation.gd")
@@ -27,8 +28,8 @@ const CHARACTER_HEIGHT := 1.85
 const SLIDE_HEIGHT := 1.10
 const CHAPTER_SCORE_STEP := 450.0
 const CHAPTERS = [
-	{"title": "PLATFORM 7", "line": "Detective: Arre! Woh ticket lekar bhaag raha hai!", "hint": "Dodge obstacles and stay ahead of the detective."},
-	{"title": "EXPRESS COACH", "line": "Detective: Ticket mil gaya. Ab nazar rakho!", "hint": "Trains are coming. Keep one lane open."},
+	{"title": "PLATFORM 7", "line": "TC asks for a ticket. The boy has none!", "hint": "Dodge obstacles and stay ahead of the TC."},
+	{"title": "EXPRESS COACH", "line": "The ticket collector is still behind you!", "hint": "Trains are coming. Keep one lane open."},
 	{"title": "CHAI CHOWK", "line": "Announcer: Agla station Chai Chowk. Mind the gap.", "hint": "Coin trails mark the safe path."},
 	{"title": "NIGHT YARD", "line": "PA: Railway yard ahead.", "hint": "Use shields and boosts when the yard tightens."},
 	{"title": "BRIDGE JUNCTION", "line": "PA: Caution. Bridge ahead.", "hint": "Stay sharp. The gap is closing fast."}
@@ -78,6 +79,8 @@ var _night_ambience: AudioStreamPlayer
 const TRAIN_HORN = preload("res://assets/audio/environment/generic_train_horn.ogg")
 const NIGHT_LOOP = preload("res://assets/audio/environment/kolkata_night_loop.ogg")
 var _story_voice: Node
+var _field_audio: Node
+var _opening_reaction_played := false
 var _voice_caption: Label
 var presentation_audio_enabled := true
 var progress_persistence_enabled := true
@@ -496,6 +499,10 @@ func _build_world() -> void:
 	_story_voice.name = "StoryVoiceDirector"
 	add_child(_story_voice)
 	_story_voice.configure(_music)
+	_field_audio = FieldAudio.new()
+	add_child(_field_audio)
+	_field_audio.configure()
+	_field_audio.set_enabled(_effects_enabled())
 	_story_voice.caption_requested.connect(_show_voice_caption)
 	_story_voice.cue_started.connect(_on_story_cue_started)
 	_story_voice.set_audio_enabled(_effects_enabled())
@@ -530,7 +537,7 @@ func _build_hud() -> void:
 	score_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	score_stack.add_theme_constant_override("separation", 2)
 	score_panel.add_child(score_stack)
-	_chapter_label = _make_label("CASE 01 • PLATFORM 7", 15, Color(0.95,0.77,0.30))
+	_chapter_label = _make_label("CHAPTER 01 • PLATFORM 7", 15, Color(0.95,0.77,0.30))
 	_score_label = _make_label("SCORE 0", 25, Color.WHITE)
 	score_stack.add_child(_chapter_label)
 	score_stack.add_child(_score_label)
@@ -560,7 +567,7 @@ func _build_hud() -> void:
 	var gap_head := HBoxContainer.new()
 	gap_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gap_row.add_child(gap_head)
-	_gap_label = _make_label("DETECTIVE 8.0 m", 17, Color.WHITE)
+	_gap_label = _make_label("TC 8.0 m", 17, Color.WHITE)
 	_gap_label.add_theme_color_override("font_outline_color", Color(0.02,0.03,0.05))
 	_gap_label.add_theme_constant_override("outline_size", 4)
 	gap_head.add_child(_gap_label)
@@ -619,7 +626,7 @@ func _build_hud() -> void:
 	root.add_child(button_row)
 
 	_start_button = Button.new()
-	_start_button.text = "START CASE"
+	_start_button.text = "PLAY"
 	_start_button.custom_minimum_size = Vector2(270.0, 58.0)
 	_start_button.pressed.connect(_on_start_pressed)
 	_style_button(_start_button, Color(0.92, 0.62, 0.12, 0.96), Color(0.12, 0.08, 0.03, 1.0))
@@ -653,9 +660,9 @@ func _build_hud() -> void:
 	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	story_box.add_child(kicker)
 
-	_story_title = _make_label("CASE FILE 01 — PLATFORM 7", 27, Color(1.0, 0.84, 0.28, 1.0))
-	_story_line = _make_label("Detective: Arre! Woh ticket lekar bhaag raha hai!", 20, Color(0.96, 0.97, 1.0, 1.0))
-	_story_hint = _make_label("Dodge obstacles and stay ahead of the detective.", 17, Color(0.72, 0.82, 0.92, 1.0))
+	_story_title = _make_label("TICKET CHECK — PLATFORM 7", 27, Color(1.0, 0.84, 0.28, 1.0))
+	_story_line = _make_label("TC asks for a ticket. The boy has none!", 20, Color(0.96, 0.97, 1.0, 1.0))
+	_story_hint = _make_label("Dodge obstacles and stay ahead of the TC.", 17, Color(0.72, 0.82, 0.92, 1.0))
 	_story_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_story_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_story_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -722,10 +729,13 @@ func _build_hud() -> void:
 	_pause_music.toggled.connect(func(enabled): _set_audio_setting("music", enabled))
 	menu.add_child(_pause_music)
 	_pause_effects = CheckButton.new()
-	_pause_effects.text = "Sound effects & dialogue"
+	_pause_effects.text = "Sound effects & ambience"
 	_pause_effects.button_pressed = bool(_progress_data["effects"])
 	_pause_effects.toggled.connect(func(enabled): _set_audio_setting("effects", enabled))
 	menu.add_child(_pause_effects)
+	var credits := _make_label("Railway PA recording: chhavi (CC BY 4.0). Audio sources: project audio credits.", 13, Color(0.72,0.82,0.92))
+	credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	menu.add_child(credits)
 	_progress_status = _make_label("", 16, Color(1.0,0.8,0.55))
 	_progress_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	menu.add_child(_progress_status)
@@ -761,6 +771,7 @@ func _set_audio_setting(key: String, enabled: bool) -> void:
 		_music.play()
 	if key == "effects":
 		_story_voice.set_audio_enabled(_effects_enabled())
+		_field_audio.set_enabled(_effects_enabled())
 		if not enabled:
 			_sfx.stop()
 			_night_ambience.stop()
@@ -803,6 +814,7 @@ func _set_paused(value: bool) -> void:
 	_music.stream_paused = value
 	_sfx.stream_paused = value
 	_story_voice.set_audio_paused(value)
+	_field_audio.set_paused(value)
 	_night_ambience.stream_paused = value
 	for entry in _obstacles:
 		var horn = entry.get("horn_node")
@@ -961,12 +973,14 @@ func _update_capture(delta: float) -> void:
 		_capture_frame(_capture_index)
 		_capture_index += 1
 		if _capture_index >= _capture_times.size():
+			print("CAPTURE_FIELD gravel=", _field_audio.gravel_contacts, " metal=", _field_audio.metal_contacts, " landings=", _field_audio.landings)
 			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train, " roof=", _capture_seen_roof, " roof_ticks=", _capture_roof_ticks, " low_clear=", _capture_low_cleared, " high_clear=", _capture_high_cleared, " pursuer_action=", _capture_pursuer_action, " roll=", _capture_roll_seen)
 
 func _prepare_capture_shutdown() -> void:
 	# Movie Maker terminates at a fixed frame count. Drain active audio
 	# resources before its exit rather than leaving an in-flight cue/horn.
 	_story_voice.reset()
+	_field_audio.reset()
 	_music.stop()
 	_sfx.stop()
 	_night_ambience.stop()
@@ -996,6 +1010,11 @@ func _capture_frame(index: int) -> void:
 
 func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio: bool = false) -> void:
 	_opening_active = false
+	_field_audio.reset()
+	_field_audio.set_paused(false)
+	_field_audio.set_enabled(_effects_enabled())
+	_field_audio.set_active(auto_start)
+	_opening_reaction_played = false
 	_home_settings = false
 	if not preserve_intro_audio:
 		_story_voice.reset()
@@ -1086,7 +1105,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_gap_hud.visible = auto_start
 	_bottom_hud.visible = auto_start
 	_pause_button.visible = auto_start
-	_start_button.text = "START CASE" if _chapter == 1 else "CONTINUE CASE"
+	_start_button.text = "PLAY" if _chapter == 1 else "CONTINUE"
 	_start_button.visible = not auto_start
 	_status_label.text = "Swipe left/right, swipe up to jump, swipe down to slide."
 	if auto_start:
@@ -1124,12 +1143,14 @@ func _start_story_intro(seed_override: int = -1) -> void:
 		_route.reset(_run_seed)
 	_opening_seed = _run_seed
 	_opening_active = true
+	_field_audio.set_active(true)
+	_opening_reaction_played = false
 	_opening_elapsed = 0.0
 	_story_panel.visible = false
 	_home_title.visible = false
 	_start_button.visible = false
 	_bottom_hud.visible = true
-	_status_label.text = "CASE 01 • PLATFORM 7"
+	_status_label.text = "CHAPTER 01 • PLATFORM 7"
 	_story_voice.play_event("case_intro")
 	_play_animation(_player_anim, "idle", 1.0)
 	_play_animation(_pursuer_anim, "idle", 1.0)
@@ -1153,6 +1174,10 @@ func _update_opening(delta: float) -> void:
 	_opening_actor(_player,_player_body,_player_anim,runner_state)
 	_opening_actor(_pursuer,_pursuer,_pursuer_anim,detective_state)
 	_speed = float(runner_state["speed"])
+	_field_audio.sync_anim(_player_anim, false, false)
+	if _opening_elapsed >= 0.78 and not _opening_reaction_played:
+		_opening_reaction_played = true
+		_field_audio.reaction()
 	_camera.position = sample["camera"]
 	var target: Vector3 = sample["target"]
 	_camera.look_at(target,Vector3.UP)
@@ -1201,9 +1226,9 @@ func _finish_opening(target: Vector3) -> void:
 
 func _show_story(chapter: int) -> void:
 	var entry := _chapter_entry(chapter)
-	_story_title.text = "CASE %02d  •  %s" % [chapter, String(entry["title"])]
-	_story_line.text = "The ticket chase begins."
-	_story_hint.text = "Run the rails. Keep your lead."
+	_story_title.text = "CHAPTER %02d  •  %s" % [chapter, String(entry["title"])]
+	_story_line.text = "No ticket. The TC has spotted you."
+	_story_hint.text = "The boy bolts as the ticket collector approaches."
 	_home_title.visible = true
 	var sample: Dictionary = OpeningMotion.sample(0.0,_camera_base)
 	_opening_actor(_player,_player_body,_player_anim,sample["player"])
@@ -1217,7 +1242,7 @@ func _show_story(chapter: int) -> void:
 		var end_sample := OpeningMotion.sample(OPENING_SECONDS,_camera_base)
 		var end_pos: Vector3 = end_sample["player"]["position"]
 		_spawn_opening_course(end_pos.z)
-	_story_button.text = "PLAY" if _score <= 0.0 else "CONTINUE CASE"
+	_story_button.text = "PLAY" if _score <= 0.0 else "CONTINUE"
 	_story_panel.visible = true
 	_start_button.visible = false
 
@@ -1262,9 +1287,10 @@ func _end_run() -> void:
 	_play_animation(_player_anim, "idle", 1.0)
 	_play_animation(_pursuer_anim, "idle", 1.0)
 	_gap = 0.0
-	_gap_label.text = "DETECTIVE 0.0 m"
+	_gap_label.text = "TC 0.0 m"
 	_status_label.text = "Caught! Tap to try the chase again." if saved else "Caught! Progress could not be saved."
 	_story_voice.play_event("caught")
+	_field_audio.set_active(false)
 	_night_ambience.stop()
 	_stop_train_horns()
 	_music.stop()
@@ -1332,6 +1358,7 @@ func _update_player(delta: float) -> void:
 	else:
 		_play_animation(_pursuer_anim, "run", _game_run_rate(maxf(0.6,_speed-0.25)))
 
+	_field_audio.sync_anim(_player_anim, _motor.y > 0.0 or _motor.vy > 0.0, _roof_floor > 0.05)
 	_camera_lift = lerpf(_camera_lift, _roof_floor + minf(_motor.y,1.5)*0.35, minf(1.0,delta*10.0))
 	_camera.position = _camera_base + Vector3(float(cue["camera_x"]) + 0.95*clampf(_roof_floor/RoofCourse.HEIGHT,0.0,1.0), _camera_lift, 0.0)
 	if _camera_shake > 0.0:
@@ -1746,15 +1773,15 @@ func _hit_obstacle() -> void:
 	_gap -= 3.0
 	_score = max(0.0, _score - 40.0)
 	_play_sfx("res://assets/audio/sfx/ISR_SFX_Crash_001.wav")
-	_announce("Detective gained ground!", 1.2)
+	_announce("TC gained ground!", 1.2)
 	_story_voice.play_event("gained_ground")
 	if _gap <= 0.0:
 		_end_run()
 
 func _update_hud() -> void:
-	_chapter_label.text = "CASE %02d • %s" % [_chapter, String(_chapter_entry(_chapter)["title"])]
+	_chapter_label.text = "CHAPTER %02d • %s" % [_chapter, String(_chapter_entry(_chapter)["title"])]
 	_score_label.text = "SCORE %d" % int(_score)
-	_gap_label.text = "DETECTIVE %.1f m" % max(0.0, _gap)
+	_gap_label.text = "TC %.1f m" % max(0.0, _gap)
 	_gap_bar.value = clampf(_gap, 0.0, _gap_bar.max_value)
 	_coin_label.text = "COINS %d" % _coin_count
 	_distance_label.text = "DISTANCE %d m" % int(_distance)
