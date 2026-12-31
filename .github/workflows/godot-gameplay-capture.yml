@@ -81,6 +81,9 @@ jobs:
           test -s "$RUNNER_TEMP/gameplay-captures/gameplay_100.png"
           test -s "$RUNNER_TEMP/gameplay-captures/gameplay_98.png"
           test -s "$RUNNER_TEMP/gameplay-captures/gameplay_99.png"
+          test -s "$RUNNER_TEMP/gameplay-captures/gameplay_102.png"
+          test -s "$RUNNER_TEMP/gameplay-captures/gameplay_103.png"
+          grep -E "CAPTURE_TRAVERSAL bridge_phase=4 bridge_ticks=[1-9][0-9]* roof_coins=[1-9][0-9]* bridge_coins=[1-9][0-9]*" godot-capture.log
           grep -F "CAPTURE_WITNESS running=true" godot-capture.log | grep -F "jump=true slide=true metro=true moving=true roof=true" | grep -F "low_clear=true high_clear=true pursuer_action=true roll=true"
           grep -F "CAPTURE_INTRO completed" godot-capture.log
           grep -F "CAPTURE_HANDOFF speed=3.8" godot-capture.log
