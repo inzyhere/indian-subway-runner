@@ -5,10 +5,12 @@ extends RefCounted
 const PLATFORM_TOP := 0.52
 # main.gd adds PLAYER_Y (0.11) to cinematic feet; model rig foot datum is 0.
 const ACTOR_STAGE_Y := PLATFORM_TOP-0.11+0.015
-const PLAYER_START := Vector3(-6.55,ACTOR_STAGE_Y,0.65)
-const OWNER_START := Vector3(-5.55,ACTOR_STAGE_Y,-0.50)
-const CAMERA := Vector3(-6.60,2.60,5.25)
-const TARGET := Vector3(-6.00,1.70,0.0)
+## The inner walkway at positive Z is clear of the authored station
+## booths, crates, bench footprints and canopy supports in every variant.
+const PLAYER_START := Vector3(-5.70,ACTOR_STAGE_Y,3.65)
+const OWNER_START := Vector3(-5.05,ACTOR_STAGE_Y,5.10)
+const CAMERA := Vector3(-5.40,2.40,8.60)
+const TARGET := Vector3(-5.37,1.70,4.40)
 const FOV := 60.0
 
 static func sample(clock: float, base_fov: float=FOV) -> Dictionary:

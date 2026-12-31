@@ -76,6 +76,64 @@ func _assert_handoff(game:Node,run_id:int,phone_id:int,wallet:int,runs:int,next_
 	require(not game._cinema_overlay.visible and game._ui_flow.hud.visible,"cinematic controls leave; gameplay HUD takes ownership")
 	require(not game._skip_story_intro(),"second skip after handoff is inert")
 
+# Test actual authored geometry, not just camera projection. Using mesh
+# resource AABBs avoids an empty RenderingServer AABB on headless CI.
+# MultiMeshes are checked per visible instance (not a huge aggregate box).
+const STAGE_TEST_REGION:=AABB(Vector3(-8.0,0.0,2.0),Vector3(4.0,3.4,8.0))
+func _add_stage_box(boxes:Array[Dictionary],mesh:Mesh,transform:Transform3D,label:String)->void:
+	var local:=mesh.get_aabb()
+	if local.size.length_squared()<0.000001:return
+	if not STAGE_TEST_REGION.intersects(transform*local):return
+	boxes.append({"bounds":local,"inverse":transform.affine_inverse(),"label":label})
+
+func _stage_boxes(world:Node)->Array[Dictionary]:
+	var boxes:Array[Dictionary]=[]
+	for raw in world.find_children("*","GeometryInstance3D",true,false):
+		if not (raw as Node3D).is_visible_in_tree():continue
+		if raw is MeshInstance3D:
+			var part:=raw as MeshInstance3D
+			if part.mesh!=null:_add_stage_box(boxes,part.mesh,part.global_transform,str(part.get_path()))
+		elif raw is MultiMeshInstance3D:
+			var batch:=raw as MultiMeshInstance3D
+			if batch.multimesh==null or batch.multimesh.mesh==null:continue
+			var count:=batch.multimesh.visible_instance_count
+			if count<0:count=batch.multimesh.instance_count
+			for i in range(mini(count,batch.multimesh.instance_count)):
+				_add_stage_box(boxes,batch.multimesh.mesh,batch.global_transform*batch.multimesh.get_instance_transform(i),str(batch.get_path())+" #"+str(i))
+	return boxes
+
+func _assert_stage_geometry(game:Node)->void:
+	var timeline:=Timeline.new()
+	var world:=game.get_node("World")
+	# These actual seeds exercise alternate art cartridges. On the integrated
+	# source every explicit station theme is additionally forced once.
+	var seeds:Array[int]=[32,64,17,51,100,109,139,421337]
+	for j in range(seeds.size()):
+		game._reset_run(false,seeds[j])
+		game._show_story(1)
+		for entry in game.get_property_list():
+			if String(entry["name"])=="_station_variants":
+				game.get("_station_variants").apply(j)
+				break
+		var boxes:=_stage_boxes(world)
+		require(boxes.size()>0,"actual nearby platform and prop bounds were collected")
+		for t:float in [0.0,1.4,2.4,3.1,4.8,5.5]:
+			var shot:=timeline.full_sample(t,Vector3(0.0,4.8,6.8))
+			var eye:Vector3=shot["camera"]
+			for role in ["player","detective"]:
+				var feet:Vector3=shot[role]["position"]+Vector3.UP*game.PLAYER_Y
+				for offset:Vector3 in [Vector3(0,0.53,0),Vector3(0,1.05,0),Vector3(0,1.65,0),Vector3(-0.17,1.12,0),Vector3(0.17,1.12,0)]:
+					var target:=feet+offset
+					var blockers:Array[String]=[]
+					for entry in boxes:
+						var box:AABB=entry["bounds"]
+						var inv:Transform3D=entry["inverse"]
+						if box.intersects_segment(inv*eye,inv*target)!=null:
+							blockers.append(entry["label"])
+					require(blockers.is_empty(),"stage ray clear seed=%d t=%.2f %s: %s"%[seeds[j],t,role,str(blockers)])
+	game._reset_run(false,421337)
+	game._show_story(1)
+
 func _assert_actual_head_projection(game:Node)->void:
 	var camera:Camera3D=game._camera
 	var viewport_size:=camera.get_viewport().get_visible_rect().size
@@ -97,6 +155,7 @@ func _run()->void:
 	game.set_process(false)
 	game.set_physics_process(false)
 	await process_frame
+	_assert_stage_geometry(game)
 	var phone_id:int=game._phone.get_instance_id()
 	var actor_id:int=game._player.get_instance_id()
 	var shell_id:int=game._ui_flow.shell.get_instance_id()

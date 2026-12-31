@@ -95,12 +95,12 @@ func full_sample(t:float,game_camera:Vector3,base_fov:float=60.0)->Dictionary:
 	# Beginning and introduction: preserve both faces in a portrait two-shot.
 	# A subtle dolly emphasizes the waiting owner's ordinary attention.
 	var dolly:=_ease((t-1.4)/1.1)
-	result["camera"]=HomeStage.CAMERA.lerp(Vector3(-6.52,2.43,4.90),dolly)
-	result["target"]=HomeStage.TARGET.lerp(Vector3(-5.94,1.78,-0.15),dolly)
+	result["camera"]=HomeStage.CAMERA.lerp(Vector3(-5.32,2.31,8.35),dolly)
+	result["target"]=HomeStage.TARGET.lerp(Vector3(-5.36,1.78,4.35),dolly)
 	if t>=2.5 and t<3.1:
 		# Environmental cutaway: station roof/sign/sky, no hand or phone action.
 		var u:=_ease((t-2.5)/0.18)*(1.0-_ease((t-2.92)/0.18))
-		result["target"]=(result["target"] as Vector3).lerp(Vector3(-5.90,3.85,-4.5),u)
+		result["target"]=(result["target"] as Vector3).lerp(Vector3(-5.4,3.85,0.0),u)
 		result["fade"]=_fade_near(t,TRANSFER_AT,0.14)
 	elif t>=3.1:
 		# The next shot is a readable reaction, then a wider platform view.
@@ -117,22 +117,22 @@ func full_sample(t:float,game_camera:Vector3,base_fov:float=60.0)->Dictionary:
 		if t>=4.2:
 			var turn:=_ease((t-4.2)/0.45)
 			var u:=clampf((t-4.55)/1.25,0.0,1.0)
-			var speed:=0.64*6.0*u*(1.0-u)/1.25
-			runner["position"]=(runner["position"] as Vector3)-Vector3(0.0,0.0,0.64*_ease(u))
-			runner["velocity"]=Vector3(0.0,0.0,-speed)
+			var speed:=0.50*6.0*u*(1.0-u)/1.25
+			runner["position"]=(runner["position"] as Vector3)+Vector3(0.0,0.0,0.50*_ease(u))
+			runner["velocity"]=Vector3(0.0,0.0,speed)
 			runner["speed"]=speed
-			runner["yaw"]=lerp_angle(float(runner["yaw"]),PI,turn)
+			runner["yaw"]=lerp_angle(float(runner["yaw"]),0.0,turn)
 			if speed>0.08:
 				runner["animation"]="walk"
 				runner["pose_time"]=(t-4.55)*0.55
 		if t>=4.55:
 			var turn:=_ease((t-4.55)/0.45)
 			var u:=clampf((t-4.9)/0.96,0.0,1.0)
-			var speed:=0.39*6.0*u*(1.0-u)/0.96
-			owner["position"]=(owner["position"] as Vector3)-Vector3(0.0,0.0,0.39*_ease(u))
-			owner["velocity"]=Vector3(0.0,0.0,-speed)
+			var speed:=0.30*6.0*u*(1.0-u)/0.96
+			owner["position"]=(owner["position"] as Vector3)+Vector3(0.0,0.0,0.30*_ease(u))
+			owner["velocity"]=Vector3(0.0,0.0,speed)
 			owner["speed"]=speed
-			owner["yaw"]=lerp_angle(float(owner["yaw"]),PI,turn)
+			owner["yaw"]=lerp_angle(float(owner["yaw"]),0.0,turn)
 			if speed>0.08:
 				owner["animation"]="walk"
 				owner["pose_time"]=(t-4.9)*0.48
