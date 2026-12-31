@@ -1,6 +1,8 @@
 extends Node3D
 
 const FieldAudio = preload("res://scripts/audio/field_audio.gd")
+const ArcadeMenu = preload("res://scripts/ui/arcade_menu.gd")
+const ArcadeStyle = preload("res://scripts/ui/arcade_theme.gd")
 const StoryVoice = preload("res://scripts/audio/story_voice.gd")
 const OpeningMotion = preload("res://scripts/player/chase_opening.gd")
 const Pursuit = preload("res://scripts/player/chase_presentation.gd")
@@ -169,6 +171,9 @@ var _opening_seed := -1
 var _capture_started := false
 var _capture_shutdown := false
 var _home_settings := false
+var _arcade_menu: Control
+var _wallet_label: Label
+var _pause_home_button: Button
 var _home_title: VBoxContainer
 var _pause_title: Label
 var _pause_resume: Button
@@ -191,6 +196,7 @@ var _roof_center := -10000.0
 var _roof_courses: Array[Dictionary] = []
 var _camera_lift := 0.0
 var _capture_original_audio := false
+var _app_backgrounded := false
 var _capture_voice_events: Array[String] = []
 var _coin_materials := {}
 
@@ -338,14 +344,29 @@ func _input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		_app_backgrounded = true
+		_sync_music()
+		if is_instance_valid(_field_audio):
+			_field_audio.set_paused(true)
 		if _gesture != null:
 			_gesture.cancel_all()
 		if (_running or _opening_active) and is_instance_valid(_pause_panel):
 			_set_paused(true)
+	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED]:
+		_app_backgrounded = false
+		_sync_music()
+		if is_instance_valid(_field_audio) and not _paused:
+			_field_audio.set_paused(false)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := (event as InputEventKey).keycode
+		if is_instance_valid(_arcade_menu) and _arcade_menu.visible:
+			if key==KEY_ESCAPE: _close_arcade()
+			return
+		if _home_settings:
+			if key==KEY_ESCAPE: _close_menu()
+			return
 		if (_running or _opening_active) and key == KEY_ESCAPE:
 			_set_paused(not _paused)
 			return
@@ -466,7 +487,7 @@ func _build_world() -> void:
 	_player_body.scale = Vector3.ONE * CHARACTER_SCALE
 	_player_body.rotation.y = PI
 	_player.add_child(_player_body)
-	CharacterFinish.apply(_player_body)
+	CharacterFinish.apply_outfit(_player_body,String(_progress_data.get("selected_outfit","classic")))
 	_player_anim = _find_animation_player(_player_body)
 	_configure_character_clips(_player_anim)
 
@@ -498,12 +519,10 @@ func _build_world() -> void:
 
 	_music = AudioStreamPlayer.new()
 	_music.name = "Music"
-	_music.volume_db = -14.0
-	var music_stream := load("res://assets/audio/music/ISR_Loop_Main_001.wav") as AudioStream
-	if music_stream != null:
-		if music_stream is AudioStreamWAV:
-			(music_stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
-		_music.stream = music_stream
+	_music.volume_db = -20.0
+	var music_stream := (load("res://assets/audio/music/bansuri_real.ogg") as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
+	music_stream.loop = true
+	_music.stream = music_stream
 	add_child(_music)
 
 	_sfx = AudioStreamPlayer.new()
@@ -564,14 +583,17 @@ func _build_hud() -> void:
 	_score_label = _make_label("SCORE 0", 25, Color.WHITE)
 	score_stack.add_child(_chapter_label)
 	score_stack.add_child(_score_label)
-	_coin_label = _make_chip(top, "COINS 0", 122.0, 19)
+	_coin_label = _make_chip(top, "0", 118.0, 22, "coin")
 	_coin_label.add_theme_color_override("font_color", Color(1.0,0.82,0.34))
 	_coin_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pause_button = Button.new()
-	_pause_button.text = "Ⅱ"
+	_pause_button.text = ""
+	_pause_button.icon = ArcadeStyle.icon("pause")
+	_pause_button.expand_icon = true
+	_pause_button.add_theme_constant_override("icon_max_width",32)
 	_pause_button.tooltip_text = "Pause"
 	_pause_button.custom_minimum_size = Vector2(60, 54)
-	_style_button(_pause_button, Color(0.08, 0.14, 0.21, 0.95), Color.WHITE)
+	ArcadeStyle.style_button(_pause_button, ArcadeStyle.TEAL, ArcadeStyle.PAPER, "pause")
 	_pause_button.pressed.connect(func(): _set_paused(true))
 	top.add_child(_pause_button)
 	_pause_button.visible = false
@@ -623,7 +645,7 @@ func _build_hud() -> void:
 	stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats.add_theme_constant_override("separation", 10)
 	bottom.add_child(stats)
-	_distance_label = _make_chip(stats, "DISTANCE 0 m", 168.0, 17)
+	_distance_label = _make_chip(stats, "DISTANCE 0 m", 184.0, 17, "flag")
 	_power_label = _make_chip(stats, "POWER NONE", 190.0, 17)
 
 	_status_label = _make_label("Swipe, use arrows, or press Enter to start.", 16, Color(1.0, 0.90, 0.62, 1.0))
@@ -652,25 +674,25 @@ func _build_hud() -> void:
 	_start_button.text = "PLAY"
 	_start_button.custom_minimum_size = Vector2(270.0, 58.0)
 	_start_button.pressed.connect(_on_start_pressed)
-	_style_button(_start_button, Color(0.92, 0.62, 0.12, 0.96), Color(0.12, 0.08, 0.03, 1.0))
+	ArcadeStyle.style_button(_start_button, ArcadeStyle.GOLD, ArcadeStyle.INK, "reload")
 	button_row.add_child(_start_button)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	center.offset_top = -342
+	center.offset_top = -410
 	center.offset_bottom = -30
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(center)
 
 	_story_panel = PanelContainer.new()
-	_story_panel.custom_minimum_size = Vector2(630.0, 280.0)
+	_story_panel.custom_minimum_size = Vector2(652.0, 344.0)
 	_story_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_story_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.11, 0.13, 0.93), Color(0.95, 0.70, 0.22, 1.0), 1, 26, 20))
+	_story_panel.add_theme_stylebox_override("panel", ArcadeStyle.panel(Color("#143d45"),ArcadeStyle.GOLD,25,14,6))
 	center.add_child(_story_panel)
 
 	var story_margin := MarginContainer.new()
-	story_margin.add_theme_constant_override("margin_left", 26)
-	story_margin.add_theme_constant_override("margin_right", 26)
+	story_margin.add_theme_constant_override("margin_left", 12)
+	story_margin.add_theme_constant_override("margin_right", 12)
 	story_margin.add_theme_constant_override("margin_top", 22)
 	story_margin.add_theme_constant_override("margin_bottom", 22)
 	_story_panel.add_child(story_margin)
@@ -697,24 +719,34 @@ func _build_hud() -> void:
 	_story_button = Button.new()
 	_story_button.text = "PLAY"
 	_story_button.custom_minimum_size = Vector2(260.0, 78.0)
-	_story_button.pressed.connect(func(): _start_story_intro())
-	_style_button(_story_button, Color(0.98, 0.72, 0.19, 1.0), Color(0.12, 0.08, 0.03, 1.0))
+	_story_button.pressed.connect(func(): _field_audio.action("ui");_start_story_intro())
+	ArcadeStyle.style_button(_story_button, ArcadeStyle.GOLD, ArcadeStyle.INK, "next")
 	_story_button.add_theme_font_size_override("font_size", 32)
 	story_box.add_child(_story_button)
 	_story_panel.visible = false
-	_best_label = _make_label("", 18, Color(0.72, 0.82, 0.92))
-	_best_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var menu_row := HBoxContainer.new()
-	menu_row.add_theme_constant_override("separation", 14)
-	story_box.add_child(menu_row)
+	_best_label = _make_label("", 19, ArcadeStyle.PAPER)
 	_best_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	menu_row.add_child(_best_label)
-	var settings := Button.new()
-	settings.text = "SETTINGS"
-	settings.custom_minimum_size = Vector2(160,52)
-	_style_button(settings, Color(0.08, 0.21, 0.22), Color.WHITE)
-	settings.pressed.connect(_open_home_settings)
-	menu_row.add_child(settings)
+	var stats_row := HBoxContainer.new()
+	stats_row.add_theme_constant_override("separation",10)
+	story_box.add_child(stats_row)
+	stats_row.add_child(_best_label)
+	_wallet_label = _make_chip(stats_row,"0",126,23,"coin")
+	_wallet_label.add_theme_color_override("font_color",ArcadeStyle.GOLD)
+	var menu_row := HBoxContainer.new()
+	menu_row.add_theme_constant_override("separation",8)
+	story_box.add_child(menu_row)
+	for entry in [["Characters","users","characters",ArcadeStyle.TEAL],["Store","shopping-cart","store",ArcadeStyle.CORAL],["Records","podium","records",ArcadeStyle.BLUE],["Settings","cog","settings",ArcadeStyle.TEAL]]:
+		var nav := ArcadeStyle.button(String(entry[0]),String(entry[1]),entry[3],Vector2(0,72))
+		nav.add_theme_font_size_override("font_size",17)
+		nav.add_theme_constant_override("icon_max_width",23)
+		var dest := String(entry[2])
+		nav.pressed.connect(func():
+			_field_audio.action("ui")
+			if dest=="settings":
+				_open_home_settings()
+			else:
+				_open_arcade(dest))
+		menu_row.add_child(nav)
 	_home_title = VBoxContainer.new()
 	_home_title.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_home_title.offset_top = 34
@@ -737,7 +769,7 @@ func _build_hud() -> void:
 	_pause_panel = PanelContainer.new()
 	_pause_panel.custom_minimum_size = Vector2(500, 0)
 	_pause_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_pause_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.02,0.05,0.10,0.97), Color(0.93,0.70,0.22), 2, 20, 24))
+	_pause_panel.add_theme_stylebox_override("panel", ArcadeStyle.panel(Color("#143d45"),ArcadeStyle.GOLD,24,22,6))
 	pause_center.add_child(_pause_panel)
 	var menu := VBoxContainer.new()
 	menu.add_theme_constant_override("separation", 16)
@@ -747,16 +779,26 @@ func _build_hud() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu.add_child(title)
 	_pause_music = CheckButton.new()
-	_pause_music.text = "Music"
+	_pause_music.text = "  Music"
+	_pause_music.icon = ArcadeStyle.icon("music-on")
+	_pause_music.expand_icon = true
+	_pause_music.add_theme_constant_override("icon_max_width",32)
+	_pause_music.custom_minimum_size.y = 54
+	_pause_music.add_theme_font_size_override("font_size",23)
 	_pause_music.button_pressed = bool(_progress_data["music"])
 	_pause_music.toggled.connect(func(enabled): _set_audio_setting("music", enabled))
 	menu.add_child(_pause_music)
 	_pause_effects = CheckButton.new()
-	_pause_effects.text = "Sound effects & ambience"
+	_pause_effects.text = "  Sound effects & ambience"
+	_pause_effects.icon = ArcadeStyle.icon("sound-on")
+	_pause_effects.expand_icon = true
+	_pause_effects.add_theme_constant_override("icon_max_width",32)
+	_pause_effects.custom_minimum_size.y = 54
+	_pause_effects.add_theme_font_size_override("font_size",23)
 	_pause_effects.button_pressed = bool(_progress_data["effects"])
 	_pause_effects.toggled.connect(func(enabled): _set_audio_setting("effects", enabled))
 	menu.add_child(_pause_effects)
-	var credits := _make_label("Railway PA recording: chhavi (CC BY 4.0). Audio sources: project audio credits.", 13, Color(0.72,0.82,0.92))
+	var credits := _make_label("Railway PA: chhavi (CC BY 4.0) • Bansuri: Prithoo (public domain) • Icons: Kenney (CC0).", 13, Color(0.72,0.82,0.92))
 	credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	menu.add_child(credits)
 	_progress_status = _make_label("", 16, Color(1.0,0.8,0.55))
@@ -766,13 +808,29 @@ func _build_hud() -> void:
 	resume.text = "RESUME"
 	_pause_resume = resume
 	resume.custom_minimum_size.y = 64
-	_style_button(resume, Color(0.92,0.62,0.12), Color(0.12,0.08,0.03))
-	resume.pressed.connect(_close_menu)
+	ArcadeStyle.style_button(resume, ArcadeStyle.GOLD, ArcadeStyle.INK, "next")
+	resume.pressed.connect(func(): _field_audio.action("ui");_close_menu())
 	menu.add_child(resume)
+	_pause_home_button = ArcadeStyle.button("END RUN & HOME","home",ArcadeStyle.CORAL,Vector2(0,64))
+	_pause_home_button.pressed.connect(_go_home)
+	menu.add_child(_pause_home_button)
 	_pause_panel.visible = false
+	_arcade_menu = ArcadeMenu.new()
+	root.add_child(_arcade_menu)
+	_arcade_menu.configure()
+	_arcade_menu.close_requested.connect(_close_arcade)
+	_arcade_menu.screen_requested.connect(_open_arcade)
+	_arcade_menu.home_requested.connect(_go_home)
+	_arcade_menu.retry_requested.connect(func(): _start_story_intro())
+	_arcade_menu.purchase_requested.connect(_buy_outfit)
+	_arcade_menu.selection_requested.connect(_select_outfit)
+	_arcade_menu.clicked.connect(func(): _field_audio.action("ui"))
+
 	_refresh_progress_status()
 
 func _refresh_progress_status() -> void:
+	if is_instance_valid(_wallet_label):
+		_wallet_label.text = str(int(_progress_data.get("coins_wallet",0)))
 	if is_instance_valid(_best_label):
 		_best_label.text = "BEST %d  •  %d m" % [int(_progress_data["best_score"]), int(_progress_data["best_distance_m"])]
 	if is_instance_valid(_progress_status):
@@ -788,10 +846,8 @@ func _set_audio_setting(key: String, enabled: bool) -> void:
 	if progress_persistence_enabled and not _progress.commit(updated):
 		_progress_status.text = "Setting applied for this session; save unavailable."
 	_progress_data = updated
-	if key == "music" and not enabled:
-		_music.stop()
-	elif key == "music" and _running and not _paused and presentation_audio_enabled and not _capture_original_audio:
-		_music.play()
+	if key == "music":
+		_sync_music()
 	if key == "effects":
 		_story_voice.set_audio_enabled(_effects_enabled())
 		_field_audio.set_enabled(_effects_enabled())
@@ -800,11 +856,75 @@ func _set_audio_setting(key: String, enabled: bool) -> void:
 			_night_ambience.stop()
 			_stop_train_horns()
 
+func _open_arcade(screen: String) -> void:
+	if _running or _opening_active or _paused or _home_settings:
+		return
+	_gesture.cancel_all()
+	_story_panel.visible = false
+	_home_title.visible = false
+	_top_hud.visible = false
+	_gap_hud.visible = false
+	_bottom_hud.visible = false
+	_button_hud.visible = false
+	_arcade_menu.show_screen(screen,_progress_data)
+
+func _close_arcade() -> void:
+	_go_home()
+
+func _go_home() -> void:
+	_gesture.cancel_all()
+	if _running:
+		# Intentional end-run is not a collision or caught dialogue.
+		_running = false
+		if progress_persistence_enabled and _progress.record_finished_run(int(_score),int(_distance),_coin_count,_progress_data):
+			_progress_data = _progress.data.duplicate(true)
+	var needs_reset := _score>0.0 or _gap<=0.0 or _opening_active or _paused
+	if needs_reset:
+		_reset_run(false)
+	_home_settings = false
+	_pause_panel.visible = false
+	if is_instance_valid(_arcade_menu) and _arcade_menu.visible:
+		_arcade_menu.hide_screen()
+	_top_hud.visible = false
+	_gap_hud.visible = false
+	_bottom_hud.visible = false
+	_button_hud.visible = true
+	_show_story(1)
+
+func _buy_outfit(id: String) -> void:
+	var next := ProgressStore.purchase_candidate(_progress_data,id)
+	if next.is_empty():
+		_arcade_menu.refresh(_progress_data,"Already owned or not enough earned coins.")
+		return
+	if progress_persistence_enabled and not _progress.commit(next):
+		_arcade_menu.refresh(_progress_data,"Could not save purchase. No coins deducted.")
+		return
+	_progress_data = next
+	CharacterFinish.apply_outfit(_player_body,id)
+	_refresh_progress_status()
+	_arcade_menu.refresh(_progress_data,"Unlocked and equipped!")
+
+func _select_outfit(id: String) -> void:
+	var next := ProgressStore.select_candidate(_progress_data,id)
+	if next.is_empty():
+		_arcade_menu.refresh(_progress_data,"Unlock this look in the Store first.")
+		return
+	if progress_persistence_enabled and not _progress.commit(next):
+		_arcade_menu.refresh(_progress_data,"Could not save selection.")
+		return
+	_progress_data = next
+	CharacterFinish.apply_outfit(_player_body,id)
+	_refresh_progress_status()
+	_arcade_menu.refresh(_progress_data,"Equipped!")
+
 func _open_home_settings() -> void:
+	if _running or _opening_active:
+		return
 	_home_settings = true
 	_story_panel.visible = false
 	_pause_title.text = "SETTINGS"
 	_pause_resume.text = "BACK"
+	_pause_home_button.visible = false
 	_pause_panel.visible = true
 
 func _close_menu() -> void:
@@ -823,6 +943,7 @@ func _set_paused(value: bool) -> void:
 	_pause_panel.visible = value
 	_pause_title.text = "CHASE PAUSED"
 	_pause_resume.text = "RESUME"
+	_pause_home_button.visible = true
 	_pause_button.visible = not value
 	if value:
 		_player_anim.pause()
@@ -834,7 +955,7 @@ func _set_paused(value: bool) -> void:
 			if _motor.slide_ticks <= 0 and _motor.y <= 0.0 and _motor.vy <= 0.0:
 				_play_animation(_player_anim, "run", _game_run_rate(_speed))
 			_play_animation(_pursuer_anim, "run", _game_run_rate(_speed))
-	_music.stream_paused = value
+	_music.stream_paused = _app_backgrounded
 	_sfx.stream_paused = value
 	_story_voice.set_audio_paused(value)
 	_field_audio.set_paused(value)
@@ -844,8 +965,7 @@ func _set_paused(value: bool) -> void:
 			var sound = entry.get(key)
 			if is_instance_valid(sound):
 				sound.stream_paused = value
-	if not value and _running and not _capture_original_audio and presentation_audio_enabled and bool(_progress_data["music"]) and _music.stream != null and not _music.playing:
-		_music.play()
+	_sync_music()
 
 func _panel_style(bg: Color, border: Color, border_width: int = 2, radius: int = 10, margin: int = 12) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -869,14 +989,28 @@ func _style_button(button: Button, bg: Color, text_color: Color) -> void:
 	button.add_theme_color_override("font_color", text_color)
 	button.add_theme_font_size_override("font_size", 20)
 
-func _make_chip(parent: Node, text: String, min_width: float, font_size: int) -> Label:
+func _make_chip(parent: Node, text: String, min_width: float, font_size: int, glyph: String = "") -> Label:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(min_width, 44.0)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.045, 0.065, 0.84), Color.TRANSPARENT, 0, 18, 12))
 	parent.add_child(panel)
 	var label := _make_label(text, font_size, Color(0.92, 0.96, 1.0, 1.0))
-	panel.add_child(label)
+	if glyph.is_empty():
+		panel.add_child(label)
+	else:
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(row)
+		var icon := TextureRect.new()
+		icon.texture = ArcadeStyle.icon(glyph)
+		icon.custom_minimum_size = Vector2(27,27)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.modulate = ArcadeStyle.GOLD
+		row.add_child(icon)
+		row.add_child(label)
 	return label
 
 func _make_label(text: String, font_size: int = 18, color: Color = Color(1.0, 1.0, 1.0, 1.0)) -> Label:
@@ -997,7 +1131,7 @@ func _update_capture(delta: float) -> void:
 		_capture_frame(_capture_index)
 		_capture_index += 1
 		if _capture_index >= _capture_times.size():
-			print("CAPTURE_FIELD gravel=", _field_audio.gravel_contacts, " metal=", _field_audio.metal_contacts, " landings=", _field_audio.landings, " moving_train_audio=", _capture_wheel_audio, " coin_audio=", _field_audio.coin_events)
+			print("CAPTURE_FIELD gravel=", _field_audio.gravel_contacts, " metal=", _field_audio.metal_contacts, " landings=", _field_audio.landings, " moving_train_audio=", _capture_wheel_audio, " coin_audio=", _field_audio.coin_events, " jump_audio=", _field_audio.jump_events, " roll_audio=", _field_audio.roll_events, " real_music=", _music.playing)
 			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train, " roof=", _capture_seen_roof, " roof_ticks=", _capture_roof_ticks, " low_clear=", _capture_low_cleared, " high_clear=", _capture_high_cleared, " pursuer_action=", _capture_pursuer_action, " roll=", _capture_roll_seen)
 
 func _prepare_capture_shutdown() -> void:
@@ -1034,11 +1168,14 @@ func _capture_frame(index: int) -> void:
 	print("captured gameplay frame: ", path)
 
 func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio: bool = false) -> void:
+	if auto_start and is_instance_valid(_arcade_menu):
+		_arcade_menu.hide_screen(true)
 	_opening_active = false
 	_field_audio.reset()
 	_field_audio.set_paused(false)
 	_field_audio.set_enabled(_effects_enabled())
 	_field_audio.set_active(auto_start)
+	_field_audio.set_menu_ambience(not auto_start)
 	_opening_reaction_played = false
 	_capture_wheel_audio = 0
 	_home_settings = false
@@ -1062,7 +1199,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_capture_waves.clear()
 	_paused = false
 	_pause_panel.visible = false
-	_music.stream_paused = false
+	_music.stream_paused = _app_backgrounded
 	_sfx.stream_paused = false
 	_story_voice.set_audio_paused(false)
 	_story_voice.set_audio_enabled(_effects_enabled())
@@ -1134,13 +1271,11 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_pause_button.visible = auto_start
 	_start_button.text = "PLAY" if _chapter == 1 else "CONTINUE"
 	_start_button.visible = not auto_start
+	_button_hud.visible = true
 	_status_label.text = "Swipe left/right, swipe up to jump, swipe down to slide."
 	if auto_start:
 		_story_panel.visible = false
-		if presentation_audio_enabled and not _capture_original_audio and bool(_progress_data["music"]) and _music.stream != null and not _music.playing:
-			_music.play()
-	else:
-		_music.stop()
+	_sync_music()
 
 func _on_start_pressed() -> void:
 	if _running or _opening_active or _home_settings:
@@ -1148,20 +1283,23 @@ func _on_start_pressed() -> void:
 	if _gap <= 0.0:
 		_start_story_intro()
 		return
-	_play_sfx("res://assets/audio/sfx/ISR_SFX_UiClick_001.wav")
+	_field_audio.action("ui")
 	if _story_panel.visible:
 		_start_story_intro()
 		return
 	_show_story(_chapter)
 
 func _begin_chase(seed_override: int = -1) -> void:
-	_play_sfx("res://assets/audio/sfx/ISR_SFX_UiClick_001.wav")
+	_field_audio.action("ui")
 	_reset_run(true, seed_override)
 	_story_voice.play_event("case_intro")
 
 func _start_story_intro(seed_override: int = -1) -> void:
-	if _running or _opening_active:
+	if _running or _opening_active or _home_settings:
 		return
+	if is_instance_valid(_arcade_menu):
+		_arcade_menu.hide_screen(true)
+	_button_hud.visible = true
 	if not _story_panel.visible:
 		_reset_run(false,seed_override)
 		_show_story(1)
@@ -1171,6 +1309,7 @@ func _start_story_intro(seed_override: int = -1) -> void:
 	_opening_seed = _run_seed
 	_opening_active = true
 	_field_audio.set_active(true)
+	_field_audio.set_menu_ambience(false)
 	_opening_reaction_played = false
 	_opening_elapsed = 0.0
 	_story_panel.visible = false
@@ -1249,8 +1388,7 @@ func _finish_opening(target: Vector3) -> void:
 	_update_hud()
 	_crowd.update(0.0)
 	_update_wire_visibility()
-	if presentation_audio_enabled and not _capture_original_audio and bool(_progress_data["music"]) and _music.stream != null and not _music.playing:
-		_music.play()
+	_sync_music()
 	if _capture_requested:
 		print("CAPTURE_INTRO completed")
 		print("CAPTURE_HANDOFF speed=",_speed," relative_pursuer=",_pursuer.position.z," player_z=",_player.position.z)
@@ -1296,7 +1434,7 @@ func _advance_chapter() -> void:
 	_next_chapter_score += CHAPTER_SCORE_STEP
 	var index := (_chapter - 1) % CHAPTERS.size()
 	StationArt.apply_light(_environment, _sky_material, _sun, index)
-	_play_sfx("res://assets/audio/sfx/ISR_SFX_PowerUp_001.wav")
+	_field_audio.action("reward")
 	_announce("CHAPTER %d — %s" % [_chapter, String(_chapter_entry(_chapter)["title"])], 2.6)
 	var story_cues := ["platform_seven", "express_coach", "next_station", "night_yard", "bridge_ahead"]
 	_story_voice.play_event(story_cues[index])
@@ -1324,12 +1462,16 @@ func _end_run() -> void:
 	_status_label.text = "Caught! Tap to try the chase again." if saved else "Caught! Progress could not be saved."
 	_story_voice.play_event("caught")
 	_field_audio.set_active(false)
+	_field_audio.set_menu_ambience(true)
 	_night_ambience.stop()
 	_stop_train_horns()
-	_music.stop()
-	_play_sfx("res://assets/audio/sfx/ISR_SFX_Crash_001.wav")
+	_sync_music()
+	_field_audio.action("impact",_roof_floor>0.05)
 	_start_button.text = "TRY AGAIN"
 	_start_button.visible = true
+	_button_hud.visible = false
+	if is_instance_valid(_arcade_menu):
+		_arcade_menu.show_screen("results",_progress_data,{"score":int(_score),"distance":int(_distance),"coins":_coin_count})
 
 func _move_lane(direction: int) -> void:
 	if _running:
@@ -1337,11 +1479,11 @@ func _move_lane(direction: int) -> void:
 
 func _jump() -> void:
 	if _running and _motor.jump():
-		_play_sfx("res://assets/audio/sfx/ISR_SFX_Jump_001.wav")
+		_field_audio.action("jump",_roof_floor>0.05)
 
 func _slide() -> void:
 	if _running and _motor.slide():
-		_play_sfx("res://assets/audio/sfx/ISR_SFX_Slide_001.wav")
+		_field_audio.action("roll",_roof_floor>0.05)
 
 static func score_speed_target(score: float) -> float:
 	return START_SPEED+minf(MAX_SPEED-START_SPEED,maxf(0.0,score)/200.0)
@@ -1799,7 +1941,7 @@ func _apply_powerup(kind: String) -> void:
 		_boost_timer = 5.0
 		_announce("POWER-UP: SPRINT BOOST", 1.6)
 	_score += 10.0
-	_play_sfx("res://assets/audio/sfx/ISR_SFX_PowerUp_001.wav")
+	_field_audio.action("reward")
 
 func _hit_obstacle() -> void:
 	if _invulnerability > 0.0:
@@ -1809,11 +1951,11 @@ func _hit_obstacle() -> void:
 	if _shield_charges > 0:
 		_shield_charges -= 1
 		_announce("SHIELD SAVED YOU!", 1.4)
-		_play_sfx("res://assets/audio/sfx/ISR_SFX_PowerUp_001.wav")
+		_field_audio.action("reward")
 		return
 	_gap -= 3.0
 	_score = max(0.0, _score - 40.0)
-	_play_sfx("res://assets/audio/sfx/ISR_SFX_Crash_001.wav")
+	_field_audio.action("impact",_roof_floor>0.05)
 	_announce("TC gained ground!", 1.2)
 	_story_voice.play_event("gained_ground")
 	if _gap <= 0.0:
@@ -1824,7 +1966,7 @@ func _update_hud() -> void:
 	_score_label.text = "SCORE %d" % int(_score)
 	_gap_label.text = "TC %.1f m" % max(0.0, _gap)
 	_gap_bar.value = clampf(_gap, 0.0, _gap_bar.max_value)
-	_coin_label.text = "COINS %d" % _coin_count
+	_coin_label.text = str(_coin_count)
 	_distance_label.text = "DISTANCE %d m" % int(_distance)
 
 	var parts: Array[String] = []
@@ -1907,10 +2049,20 @@ func _update_night_ambience(delta: float) -> void:
 		if not active and _night_ambience.volume_db <= -49.9:
 			_night_ambience.stop()
 
-func _play_sfx(path: String) -> void:
-	if _capture_original_audio or not _effects_enabled():
+func _sync_music() -> void:
+	if not is_instance_valid(_music):
 		return
-	var stream := load(path) as AudioStream
-	if stream != null:
-		_sfx.stream = stream
-		_sfx.play()
+	if not presentation_audio_enabled or not bool(_progress_data.get("music",true)):
+		_music.stop()
+		return
+	if _app_backgrounded:
+		_music.stream_paused = true
+		return
+	if not _music.playing:
+		_music.play()
+	_music.stream_paused = false
+
+func _exit_tree() -> void:
+	if is_instance_valid(_music):
+		_music.stop()
+		_music.stream = null

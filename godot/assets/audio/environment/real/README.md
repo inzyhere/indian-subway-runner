@@ -16,6 +16,9 @@ matching recording; no substitute synthetic or falsely captioned voice is used.
 | station_crowd | [Jadavpur Station, Kolkata by Sukanta Majumdar](https://archive.org/details/aporee_55126_63013) — Public Domain Mark 1.0 | 12s/12s |
 | train_wheels | [SFX platform & train PA + wheels.wav by chhavi](https://freesound.org/people/chhavi/sounds/566506/) — CC0 | 104s/11s, highpass, slight gain and fades; actual train motion ambience |
 | coin_collect | [Coin_Drop_With_Coins by Mediasaur](https://freesound.org/people/Mediasaur/sounds/788073/) — CC0 | 0s/0.345s; actual coin drop, trimmed and faded. |
+| roll_gravel | [Boots Gravel Feet Slide 1_6 by Joao_Janz, 0.05s/0.60s, +8 dB and fades](https://freesound.org/people/Joao_Janz/sounds/504382/) — CC0 | real recorded foley |
+| ui_click | [Button Click by DeWildAshDev, 0s/0.25s, faded](https://freesound.org/people/DeWildAshDev/sounds/858919/) — CC0 | real recorded foley |
+| gravel_impact | [Human jumping down to gravel with impact by DeqstersLab, 0.18s/0.7s, faded](https://freesound.org/people/DeqstersLab/sounds/819656/) — CC0 | real recorded foley |
 | station_pa | [train local-train_ladies.mp3 by chhavi](https://freesound.org/people/chhavi/sounds/471832/) — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 60s/9s; edited excerpt of recorded Mumbai local train announcement. |
 
 Each clip is retained with its original creator attribution and source license;
@@ -37,4 +40,7 @@ fda8f558b81c6953ff47c5ef42f92182216a496fe62d660f4677adc8c8d01ec9  gravel_c.ogg
 1ac925f5b7481b532ac85c9c337701d9f45f6418587a3b9302f682cda89bade8  station_pa.ogg
 4b82d14eeefea0935900b98d60e021c33e4fdcd0556eda156a0403fc4c0425de  train_wheels.ogg
 23896f6532b7cd8be40affc431720b0fa4583650d910d842f19b5a1d13336490  coin_collect.ogg
+a1c7ac67440f6ef9f95dd73749f4ad5aba9aeed4135a2d6db35e8fed6c13eac3  roll_gravel.ogg
+14d930d1dd3cd003738401d5cba99f9a6adff6d4f70b9a1c9d0be70f0dd5d324  ui_click.ogg
+677d57ec84a7acf249202dae1dac1104553c61f13fe90f412769888f947d55e2  gravel_impact.ogg
 ```

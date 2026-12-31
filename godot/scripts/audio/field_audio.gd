@@ -10,10 +10,14 @@ var _station: AudioStreamPlayer
 var _birds: AudioStreamPlayer
 var _reaction: AudioStreamPlayer
 var _coin: AudioStreamPlayer
+var _action: AudioStreamPlayer
+var jump_events := 0
+var roll_events := 0
 var coin_events := 0
 var _enabled := true
 var _paused := false
 var _active := false
+var _menu_ambience := false
 var _gait := ""
 var _half := -1
 var _airborne := false
@@ -30,7 +34,7 @@ func _player(label: String, gain: float) -> AudioStreamPlayer:
 	return p
 
 func configure() -> void:
-	for clip in GRAVEL + METAL + ["gravel_land", "metal_land", "station_crowd", "sparrow", "reaction", "coin_collect"]:
+	for clip in GRAVEL + METAL + ["gravel_land", "metal_land", "station_crowd", "sparrow", "reaction", "coin_collect", "roll_gravel", "ui_click", "gravel_impact"]:
 		_clips[clip] = load(ROOT + clip + ".ogg") as AudioStreamOggVorbis
 	_step = _player("RealFootContacts", -9.0)
 	_station = _player("RealStationCrowd", -22.0)
@@ -38,6 +42,7 @@ func configure() -> void:
 	_reaction = _player("HumanReaction", -9.0)
 	_coin = _player("CoinCollection", -3.0)
 	_coin.stream = _clips["coin_collect"]
+	_action = _player("RecordedAction", -10.0)
 	var station := (_clips["station_crowd"] as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
 	station.loop = true
 	_station.stream = station
@@ -49,13 +54,15 @@ func set_enabled(value: bool) -> void:
 	_enabled = value
 	if not value:
 		_stop()
-	elif _active and not _paused:
+	elif (_active or _menu_ambience) and not _paused:
 		_start_ambience()
 
 func set_paused(value: bool) -> void:
 	_paused = value
-	for p in [_step, _station, _birds, _reaction, _coin]:
+	for p in [_step, _station, _birds, _reaction, _coin, _action]:
 		p.stream_paused = value
+	if not value and (_active or _menu_ambience) and _enabled:
+		_start_ambience()
 
 func set_active(value: bool) -> void:
 	if _active == value:
@@ -69,6 +76,13 @@ func set_active(value: bool) -> void:
 		_half = -1
 		_airborne = false
 
+func set_menu_ambience(value: bool) -> void:
+	_menu_ambience = value
+	if value and not _active:
+		_start_ambience()
+	elif not value and not _active:
+		_stop()
+
 func _start_ambience() -> void:
 	if not _enabled or _paused:
 		return
@@ -78,10 +92,11 @@ func _start_ambience() -> void:
 		_birds.play()
 
 func _stop() -> void:
-	for p in [_step, _station, _birds, _reaction, _coin]:
+	for p in [_step, _station, _birds, _reaction, _coin, _action]:
 		p.stop()
 
 func reset() -> void:
+	_menu_ambience = false
 	set_active(false)
 	_stop()
 	_gait = ""
@@ -92,11 +107,39 @@ func reset() -> void:
 	metal_contacts = 0
 	landings = 0
 	coin_events = 0
+	jump_events = 0
+	roll_events = 0
 
 func coin() -> void:
 	if _active and _enabled and not _paused:
 		_coin.play()
 		coin_events += 1
+
+func action(kind: String, on_roof: bool = false) -> void:
+	if not _enabled or _paused or (not _active and kind not in ["ui","impact"]):
+		return
+	var sound := ""
+	var gain := -9.0
+	match kind:
+		"jump":
+			sound = "metal_a" if on_roof else "gravel_a"
+			jump_events += 1
+		"roll":
+			sound = "metal_b" if on_roof else "roll_gravel"
+			roll_events += 1
+		"impact":
+			sound = "metal_land" if on_roof else "gravel_impact"
+			gain = -13.0
+		"ui":
+			sound = "ui_click"
+			gain = -12.0
+		"reward":
+			sound = "coin_collect"
+			gain = -8.0
+	if not sound.is_empty():
+		_action.volume_db = gain
+		_action.stream = _clips[sound]
+		_action.play()
 
 func reaction() -> void:
 	if _enabled and not _paused and _active:
@@ -155,3 +198,9 @@ func _play_contact(sample_name: String) -> void:
 		return
 	_step.stream = _clips[sample_name]
 	_step.play()
+
+func _exit_tree() -> void:
+	for p in [_step,_station,_birds,_reaction,_coin,_action]:
+		if is_instance_valid(p):
+			p.stop()
+			p.stream = null
