@@ -24,6 +24,11 @@ static func _prepare() -> void:
 static func _row(pos: Vector3, size: Vector3, color: Color, rotation: float = 0.0) -> Dictionary:
 	return {"transform":Transform3D(Basis(Vector3.UP,rotation).scaled(size),pos),"color":color}
 
+static func _beam(a: Vector3, b: Vector3, width: float, color: Color) -> Dictionary:
+	var difference := b-a
+	var basis := Basis.looking_at(difference.normalized(),Vector3.UP)
+	return {"transform":Transform3D(basis.scaled_local(Vector3(width,width,difference.length())),(a+b)*0.5),"color":color}
+
 static func _batch(parent: Node3D, label: String, rows: Array[Dictionary], mesh: Mesh, shadow: bool = false) -> void:
 	if rows.is_empty():
 		return
@@ -102,6 +107,20 @@ static func build(segment: Node3D, variant: int) -> void:
 	if variant%3==1:
 		var z := -1.5
 		bridge.append(_row(Vector3(0,BRIDGE_CLEARANCE+0.30,z),Vector3(18.7,0.60,2.65),sandstone))
+		# Covered steel foot-overbridge: corrugated gabled roofing and
+		# diagonal lattice sides above the deck, visible at the horizon.
+		var roof_y := BRIDGE_CLEARANCE+2.66
+		for roof_side in [-1.0,1.0]:
+			var slope := float(roof_side)*0.24
+			var roof_basis := Basis(Vector3.RIGHT,slope).scaled_local(Vector3(18.9,0.15,1.65))
+			bridge.append({"transform":Transform3D(roof_basis,Vector3(0,roof_y,z+roof_side*0.78)),"color":Color(0.18,0.39,0.52)})
+		for section in range(8):
+			var ax := -8.8+float(section)*2.2
+			var bx := ax+2.2
+			for side in [-1.0,1.0]:
+				var zz: float = z+float(side)*1.17
+				bridge.append(_beam(Vector3(ax,BRIDGE_CLEARANCE+0.70,zz),Vector3(bx,BRIDGE_CLEARANCE+2.44,zz),0.13,teal))
+				bridge.append(_beam(Vector3(ax,BRIDGE_CLEARANCE+2.44,zz),Vector3(bx,BRIDGE_CLEARANCE+0.70,zz),0.095,teal))
 		for side in [-1.0,1.0]:
 			bridge.append(_row(Vector3(side*8.95,BRIDGE_CLEARANCE/2.0,z),Vector3(0.72,BRIDGE_CLEARANCE,0.82),teal))
 			bridge.append(_row(Vector3(side*8.95,0.60,z),Vector3(1.2,1.2,1.2),sandstone))

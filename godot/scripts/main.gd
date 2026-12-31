@@ -14,6 +14,7 @@ const RoutePlanner = preload("res://scripts/world/route_planner.gd")
 const AlignedTrack = preload("res://scripts/world/aligned_track.gd")
 const CharacterFinish = preload("res://scripts/world/character_finish.gd")
 const ContactShadow = preload("res://scripts/world/contact_shadow.gd")
+const SignalArt = preload("res://scripts/world/railway_signal_art.gd")
 const StationDetail = preload("res://scripts/world/station_detail.gd")
 const Surfaces = preload("res://scripts/world/railway_surfaces.gd")
 const StationArt = preload("res://scripts/world/station_art.gd")
@@ -267,8 +268,10 @@ func _physics_process(delta: float) -> void:
 	_score += dt * _speed
 	_distance += dt * _speed
 	if _pa_pending and _distance >= 60.0:
-		_pa_pending = false
-		_story_voice.play_event("platform_seven")
+		# A higher priority approaching-train warning may reject the PA.
+		# Retry after it clears rather than silently dropping the real announcement.
+		if _story_voice.play_event("platform_seven"):
+			_pa_pending = false
 	_gap = min(12.0, _gap + dt * 0.18)
 	if _distance >= _next_chapter_score:
 		_advance_chapter()
@@ -418,6 +421,7 @@ func _build_world() -> void:
 		var track_kit := _instance_model(MODEL_TRACK_KIT)
 		if track_kit != null:
 			AlignedTrack.rebuild(track_kit)
+			SignalArt.replace(track_kit,i)
 			segment.add_child(track_kit)
 		else:
 			var floor_mesh := _make_box(Vector3(8.4, 0.3, TRACK_LENGTH), track_material)

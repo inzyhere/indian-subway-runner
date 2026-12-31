@@ -32,8 +32,8 @@ static func apply_light(env: Environment, sky_mat: ProceduralSkyMaterial, sun: D
 	var ground := Color(0.40, 0.42, 0.34)
 	var ambient := Color(0.43, 0.65, 0.88)
 	var sun_color := Color(1.0, 0.77, 0.47)
-	var energy := 0.98
-	var ambient_energy := 0.39
+	var energy := 0.82
+	var ambient_energy := 0.30
 	if chapter_index == 3:
 		top = Color(0.09, 0.16, 0.29)
 		horizon = Color(0.34, 0.43, 0.56)
@@ -56,7 +56,12 @@ static func apply_light(env: Environment, sky_mat: ProceduralSkyMaterial, sun: D
 	env.background_color = horizon
 	env.fog_light_color = horizon
 	env.fog_density = 0.011 if chapter_index < 3 else 0.009
-	env.fog_sun_scatter = 0.15
+	env.fog_sun_scatter = 0.07
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 2.0
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.16
+	env.adjustment_contrast = 1.05
 	env.ambient_light_color = ambient
 	env.ambient_light_energy = ambient_energy
 	sun.light_color = sun_color

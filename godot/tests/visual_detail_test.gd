@@ -2,6 +2,7 @@ extends SceneTree
 const Surfaces = preload("res://scripts/world/railway_surfaces.gd")
 const Detail = preload("res://scripts/world/station_detail.gd")
 const Aligned = preload("res://scripts/world/aligned_track.gd")
+const SignalArt = preload("res://scripts/world/railway_signal_art.gd")
 const Shadow = preload("res://scripts/world/contact_shadow.gd")
 var failures := 0
 func _initialize() -> void:
@@ -20,6 +21,11 @@ func _run() -> void:
 	var mat := ballast.material_override as StandardMaterial3D
 	require(mat.albedo_texture.get_width()==512 and mat.normal_enabled and mat.normal_texture!=null,"original high-detail ballast with normal map")
 	require(Surfaces.surface("ballast")==mat,"material resources shared between segments")
+	SignalArt.replace(track,1)
+	var signals := track.get_node("DecorativeIndianSignals")
+	require(signals.get_child_count()==2,"two original detailed platform signals per segment")
+	for prop in signals.get_children():
+		require(absf((prop as Node3D).position.x)>4.2 and prop.get_child_count()>=20,"decorative signal outside playable corridor with housing, lamps and ladder")
 	var platform := (load("res://assets/models/SM_Platform_Kit.glb") as PackedScene).instantiate() as Node3D
 	segment.add_child(platform)
 	Surfaces.decorate_platform(platform)

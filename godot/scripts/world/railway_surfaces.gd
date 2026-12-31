@@ -12,7 +12,7 @@ static func surface(key: String) -> StandardMaterial3D:
 	match key:
 		"ballast":
 			m.roughness = 0.95
-			m.uv1_scale = Vector3(1.0,1.0,1.0)
+			m.uv1_scale = Vector3(1.55,1.55,1.0)
 		"concrete":
 			m.roughness = 0.91
 			m.uv1_scale = Vector3(1.15,1.15,1.15)

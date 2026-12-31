@@ -36,3 +36,11 @@ and references the project's actual red-shirt/blue-jeans runner and older
 dark-suited TC. It is a separate illustration, not claimed as an in-engine
 screenshot. Godot uses the PNG as its true startup splash; no logo copy from
 the supplied reference. See godot/project.godot.
+
+Follow-up: the supplied [VIS-All railway signals collection](https://sketchfab.com/VIS-All/collections/railway-signals-5ad577d580eb4cc38631e9238ae7d145) returned 20 model records from Sketchfab's public API on 31 Dec. All reported isDownloadable=false; the German KS signal sets use a Standard license and the public model page carries NoAI restrictions. No model files, viewer data, or proprietary geometry were downloaded. Instead, original purely decorative Indian-style colour-light signal props replace the old simple placeholders; the props are outside the playable corridor and not real control logic. Their individual head, lenses, housing, mast and ladder are independently authored.
+ 
+Actual first visual pass captured 40s and all route/mechanics witnesses, but
+the first moving train warning preempted the station PA at 60m. Fixed by
+retaining the pending PA until accepted; regression now tests deferred PA.
+Refined filmic exposure and colour, bridge steel cross-braces and roof, and
+revised the splash boy from smiling to visibly scared per owner feedback.
