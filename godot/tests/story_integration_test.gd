@@ -19,7 +19,7 @@ func _run() -> void:
 	game.set_physics_process(false)
 	require(game._ui_flow.shell.current_screen()=="home" and game._ui_flow.shell.is_visible_in_tree() and not game._story_panel.is_visible_in_tree(), "home shows live story world with floating modern title")
 	require(game._skin_manager.actor("classic")==game._player_body, "actual prewarmed Inzy model")
-	require(game.MODEL_PURSUER.resource_path.ends_with("/makehuman/detective.glb"), "ticket collector chases from behind")
+	require(game._owner_manager.actor(game._selected_owner)==game._pursuer and game._selected_owner!="classic", "owner actor chases from behind")
 	# Capture CLI is initialized after the authored home course. Verify the
 	# witness detects the real visible Metro without respawning the course.
 	require(not game._capture_seen_metro, "capture witness initially inactive")
@@ -38,7 +38,7 @@ func _run() -> void:
 	game._on_start_pressed()
 	require(game._camera.position.is_equal_approx(before_camera) and game._player.position.is_equal_approx(before_runner) and game._pursuer.position.is_equal_approx(before_pursuer),"play keeps the exact home scene without a teleport")
 	require(game._opening_active and not game._running and not game._story_panel.visible, "home starts animated opening once")
-	require(game._voice_caption.text.begins_with("टीसी:"), "intro routed internally")
+	require(game._voice_caption.text.begins_with("फोन का मालिक"), "intro routed internally")
 	require(not game._voice_caption.visible and not game._status_label.visible,"no subtitle or instruction strip over intro")
 	require(is_instance_valid(game._inzy_expression), "Inzy expression modifier attached to original rig")
 	var start_segment: Vector3 = game._track_segments[0].position
@@ -73,14 +73,28 @@ func _run() -> void:
 	game._story_voice.advance(10.0)
 	game._physics_process(1.0/60.0)
 	require(not game._pa_pending and game._voice_caption.text.begins_with("घोषणा:"), "deferred genuine PA triggers after warning")
-	game._gap = 0.0
-	game._end_run()
+	var frozen:float=game._distance
+	var score:float=game._score
+	var runs:int=game._progress_data["runs"]
+	game._hit_obstacle()
+	require(game._caught_active and not game._running and game.run_phase()==game.RunPhase.CAUGHT_ANIMATION,"first genuine impact latches caught immediately")
+	require(game._progress_data["runs"]==runs+1,"receipt persisted once at first impact")
+	game._hit_obstacle()
+	game._set_paused(true)
+	game._physics_process(1.0/60.0)
+	require(game._caught_elapsed==0.0 and game._distance==frozen,"paused caught state freezes animation and world")
+	game._set_paused(false)
+	for tick in range(54): game._physics_process(1.0/60.0)
+	require(game._phone_recovered and game._phone.holder==game._phone.Holder.OWNER,"phone recovered by owner after caught presentation")
+	require(game._distance==frozen and game._score==score and game._progress_data["runs"]==runs+1,"catch presentation does not add movement, score or a second receipt")
 	require(not game._running and game._ui_flow.shell.current_screen()=="results" and game._ui_flow.shell.is_visible_in_tree(), "caught state exposes retry")
-	require(game._voice_caption.text.begins_with("टीसी ने"), "catch preempts platform speech")
+	require(game._voice_caption.text.begins_with("फोन वापस"), "catch preempts platform speech")
 	game._chapter = 5
 	game._on_start_pressed()
-	require(game._running and not game._opening_active and game._chapter == 1 and game._distance == 0.0, "instant retry resets run and chapter without replaying full opening")
-	require(game._gap == 8.0, "retry restores starting gap")
+	require(game._opening_active and not game._running and game._chapter == 1 and game._distance == 0.0, "retry resets and repeats short story introduction")
+	for tick in range(144): game._physics_process(1.0/60.0)
+	require(game._running and game._phone.holder==game._phone.Holder.RUNNER,"same-world replay transfers narrative phone")
+	require(game._gap == 8.0 and not game._phone_recovered, "retry restores presentation-only chase distance and narrative state")
 	game._story_voice.reset()
 	game._music.stop()
 	game._sfx.stop()

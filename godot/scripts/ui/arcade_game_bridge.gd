@@ -21,7 +21,7 @@ func configure(owner: Node, canvas: CanvasLayer, legacy: Control, pages: Control
 	canvas.add_child(shell)
 	hud.pause_requested.connect(func(): game._set_paused(true))
 	shell.start_requested.connect(func(): game._on_start_pressed())
-	shell.play_again_requested.connect(func(): game._begin_chase())
+	shell.play_again_requested.connect(func(): game._replay_story())
 	shell.headstart_requested.connect(func(): game._start_headstart())
 	shell.characters_requested.connect(func(): game._open_arcade("characters"))
 	shell.shop_requested.connect(func(): game._open_arcade("store"))
@@ -75,6 +75,8 @@ func sync() -> void:
 		next="pause"
 	elif game._arcade_menu.visible and game._arcade_menu.current not in ["","results"]:
 		next="page"
+	elif game._caught_active:
+		next="caught"
 	elif game._opening_active:
 		next="opening"
 	elif game._running:
@@ -98,12 +100,12 @@ func sync() -> void:
 			shell.hide()
 			_last_coin=game._coin_count
 			_run_projection()
-		"opening","page":
+		"opening","caught","page":
 			shell.hide()
 		"pause":
 			shell.show_pause(bool(game._progress_data["music"]),bool(game._progress_data["effects"]),"")
 		"settings":
-			shell.show_settings(bool(game._progress_data["music"]),bool(game._progress_data["effects"]),"")
+			shell.show_settings(bool(game._progress_data["music"]),bool(game._progress_data["effects"]),"",game._paused)
 		"results":
 			_show_results()
 		"gifts":
@@ -143,7 +145,7 @@ func _show_results() -> void:
 		shell.show_reward(game._progress_data["last_reveal"],_pending())
 
 func _show_saved_gifts() -> void:
-	if game._running or game._opening_active or game._paused or game._home_settings:
+	if game._running or game._opening_active or game._caught_active or game._paused or game._home_settings:
 		return
 	_mode="gifts"
 	hud.hide()
@@ -152,7 +154,7 @@ func _show_saved_gifts() -> void:
 		shell.show_reward(game._progress_data["last_reveal"],_pending())
 
 func _open_reward() -> void:
-	if game._running or game._opening_active:
+	if game._running or game._opening_active or game._caught_active:
 		return
 	var reward: Dictionary=game._open_mystery_box()
 	shell.show_reward(reward,_pending())

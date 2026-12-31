@@ -1,6 +1,7 @@
 extends RefCounted
 ## Original Indian railway details, mostly batched and recycled with each
 ## 20-unit segment. None of these meshes are gameplay colliders.
+const Cutaway = preload("res://scripts/world/decorative_overpass_visibility.gd")
 const BRIDGE_CLEARANCE := 8.1
 const DETAIL_RANGE := 70.0
 static var _box_mesh: BoxMesh
@@ -142,4 +143,8 @@ static func build(segment: Node3D, variant: int) -> void:
 	_batch(root,"RailFasteners",metal,_box_mesh)
 	_batch(root,"PlatformFixtures",props,_box_mesh,true)
 	_batch(root,"LayeredTreeCanopies",foliage,_sphere,true)
-	_batch(root,"IndianFootbridge",bridge,_box_mesh,true)
+	if not bridge.is_empty():
+		var split := Cutaway.split_overhead(bridge,"transform")
+		_batch(root,"IndianFootbridge",split[1],_box_mesh,true)
+		_batch(root,"IndianFootbridgeDeck",split[0],_box_mesh,true)
+		Cutaway.mark(root.get_node("IndianFootbridgeDeck") as GeometryInstance3D,AABB(Vector3(-5.5,BRIDGE_CLEARANCE,-3.3),Vector3(11.0,3.1,3.6)))

@@ -25,6 +25,8 @@ var _state: Dictionary = {}
 var _result: Dictionary = {}
 var _preview_id := "classic"
 var _title: Label
+var _back_button: Button
+var _nav_buttons: Dictionary = {}
 var _wallet: Label
 var _notice: Label
 var _body: VBoxContainer
@@ -36,6 +38,8 @@ var _preview_actor: Node3D
 var _preview_actors: Dictionary = {}
 var _preview_animators: Dictionary = {}
 var _preview_library: AnimationLibrary
+var _preview_libraries: Dictionary = {}
+var _preview_profiles: Dictionary = {}
 var _preview_name: Label
 var _motion: Tween
 var _closing := false
@@ -47,7 +51,7 @@ func configure() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var backdrop := ColorRect.new()
 	backdrop.name = "StageScrim"
-	backdrop.color = Color(0.07,0.15,0.22,0.57)
+	backdrop.color = Color(0.063,0.157,0.239,0.78)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 	_safe = MarginContainer.new()
@@ -60,13 +64,14 @@ func configure() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation",Style.u(6))
 	column.add_child(header)
-	var back := Style.button("",false,"arrow-left")
+	var back := Style.button("",false,"arrow-left",Style.SKY)
+	_back_button = back
 	back.custom_minimum_size = Style.v(50,48)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	back.tooltip_text = "Back"
 	back.pressed.connect(func(): clicked.emit();close_requested.emit())
 	header.add_child(back)
-	_title = Style.label("CHARACTERS",21,Style.PAPER)
+	_title = Style.label("CHARACTERS",22,Style.GOLD)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title.add_theme_color_override("font_outline_color",Style.INK)
@@ -105,6 +110,7 @@ func configure() -> void:
 		var button := Style.button(String(row[0]),false,String(row[1]))
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var destination := String(row[2])
+		_nav_buttons[destination] = button
 		button.pressed.connect(func():
 			clicked.emit()
 			if destination=="home":
@@ -138,7 +144,9 @@ func show_screen(screen: String, data: Dictionary, results: Dictionary = {}) -> 
 		_preview_id = String(data.get("selected_outfit","classic"))
 		_render()
 	show()
+	_sync_nav()
 	if new_page:
+		call_deferred("_focus_back")
 		if _motion != null:
 			_motion.kill()
 		_motion = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -160,6 +168,28 @@ func refresh(data: Dictionary, notice: String = "") -> void:
 	if current=="characters":
 		_preview_id = String(data.get("selected_outfit","classic"))
 	_render()
+	_sync_nav()
+	call_deferred("_focus_back")
+
+func _focus_back() -> void:
+	if is_visible_in_tree() and not current.is_empty() and is_instance_valid(_back_button):
+		_back_button.grab_focus()
+
+func _sync_nav() -> void:
+	for id in _nav_buttons:
+		var button := _nav_buttons[id] as Button
+		var active: bool = String(id)==current
+		button.disabled = active
+		if active:
+			button.add_theme_stylebox_override("disabled",Style.box(Style.SKY,15,8))
+			button.add_theme_color_override("font_disabled_color",Style.INK)
+			button.add_theme_color_override("icon_disabled_color",Style.INK)
+
+func handle_back() -> bool:
+	if not visible or current.is_empty():
+		return false
+	close_requested.emit()
+	return true
 
 func hide_screen(immediate: bool = false) -> void:
 	current = ""
@@ -206,7 +236,7 @@ func _render() -> void:
 	match current:
 		"characters":
 			_title.text = "CHARACTERS"
-			_add_text("Choose Inzy's look. No gameplay advantage.")
+			_add_text("Choose your runner. Swipe the live preview. Outfits keep the same movement.")
 			_build_preview()
 			for row in SkinCatalog.rows():
 				_outfit_card(row,false)
@@ -232,8 +262,8 @@ func _render() -> void:
 			_mission_card("Collect 1,000 lifetime coins",int(_state.get("coins_total",0)),1000)
 		"results":
 			# Legacy callers stay compatible; new game shell owns live result modal.
-			_title.text = "RUN COMPLETE"
-			_add_text("The ticket collector caught up. Try another run!")
+			_title.text = "PHONE RECOVERED"
+			_add_text("The owner recovered the phone. Your earned run results are below.")
 			_stat_card("podium","SCORE",str(int(_result.get("score",0))))
 			_stat_card("flag","DISTANCE","%d m" % int(_result.get("distance",0)))
 			_stat_card("coin","COINS COLLECTED","+%d" % int(_result.get("coins",0)))
@@ -242,18 +272,26 @@ func _render() -> void:
 			_body.add_child(retry)
 
 func _add_text(content: String) -> void:
-	var card := _card()
-	var label := Style.label(content,15)
+	var label := Style.label(content,15,Style.PAPER)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	card.add_child(label)
+	label.add_theme_color_override("font_outline_color",Style.INK)
+	label.add_theme_constant_override("outline_size",Style.u(2))
+	_body.add_child(label)
 
-func _card() -> PanelContainer:
-	var card := Style.panel("Card",Style.PAPER,16,12)
+func _card(fill: Color = Style.PAPER, edge: Color = Color.TRANSPARENT) -> PanelContainer:
+	var card := Style.panel("Card",fill,16,12,edge)
 	_body.add_child(card)
 	return card
 
 func _stat_card(icon_id: String, caption: String, value: String) -> void:
-	var card := _card()
+	var fill := Style.PAPER
+	match icon_id:
+		"podium": fill = Style.INK
+		"coin": fill = Style.GOLD
+		"flag","next": fill = Style.SKY
+		"star": fill = Style.NAVY_LIGHT
+	var text_color := Style.INK if fill.get_luminance()>0.32 else Style.PAPER
+	var card := _card(fill,Style.GOLD if icon_id=="podium" else Color.TRANSPARENT)
 	var row := HBoxContainer.new()
 	card.add_child(row)
 	var icon_node := TextureRect.new()
@@ -261,38 +299,38 @@ func _stat_card(icon_id: String, caption: String, value: String) -> void:
 	icon_node.custom_minimum_size = Style.v(32,32)
 	icon_node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon_node.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon_node.modulate = Style.INK
+	icon_node.modulate = text_color
 	row.add_child(icon_node)
-	var label := Style.label(caption,14)
+	var label := Style.label(caption,14,text_color)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(label)
-	row.add_child(Style.label(value,21,Style.INK))
+	row.add_child(Style.label(value,24 if icon_id=="podium" else 21,Style.GOLD if icon_id=="podium" else text_color))
 
 func _mission_card(title: String,value: int,target: int) -> void:
-	var card := _card()
+	var card := _card(Style.NAVY_LIGHT,Style.SKY if value>=target else Color.TRANSPARENT)
 	var col := VBoxContainer.new()
 	card.add_child(col)
-	col.add_child(Style.label(title,17))
+	col.add_child(Style.label(title,17,Style.PAPER))
 	var bar := ProgressBar.new()
 	bar.custom_minimum_size.y = Style.u(10)
 	bar.max_value = float(target)
 	bar.value = clampi(value,0,target)
 	bar.show_percentage = false
-	bar.add_theme_stylebox_override("background",Style.box(Color("#D8E4EC"),5,0))
+	bar.add_theme_stylebox_override("background",Style.box(Style.INK,5,0))
 	bar.add_theme_stylebox_override("fill",Style.box(Style.SKY,5,0))
 	col.add_child(bar)
-	col.add_child(Style.label("COMPLETE" if value>=target else "%d / %d" % [maxi(value,0),target],14,Style.MUTED))
+	col.add_child(Style.label("COMPLETE" if value>=target else "%d / %d" % [maxi(value,0),target],14,Style.GOLD))
 
 func _magnet_card() -> void:
-	var card := _card()
+	var card := _card(Style.INK,Style.GOLD)
 	var col := VBoxContainer.new()
 	card.add_child(col)
 	var level := clampi(int(_state.get("magnet_level",0)),0,MAGNET_COSTS.size())
-	col.add_child(Style.label("COIN MAGNET • LEVEL %d" % level,19))
-	col.add_child(Style.label("Duration: %ds" % (10+2*level),15,Style.MUTED))
+	col.add_child(Style.label("COIN MAGNET • LEVEL %d" % level,19,Style.GOLD))
+	col.add_child(Style.label("Duration: %ds" % (10+2*level),15,Style.PAPER))
 	if level >= MAGNET_COSTS.size():
-		col.add_child(Style.label("MAX LEVEL",15,Style.MUTED))
+		col.add_child(Style.label("MAX LEVEL",15,Style.SKY))
 		return
 	var price: int = MAGNET_COSTS[level]
 	var button := Style.button("UPGRADE  ₹ %d" % price,true,"next")
@@ -304,8 +342,9 @@ func _outfit_card(row: Dictionary, buying: bool) -> void:
 	var id := String(row["id"])
 	var owned: bool = _state.get("owned_outfits",["classic"]).has(id)
 	var selected := String(_state.get("selected_outfit","classic"))==id
-	var price := int(Store.OUTFIT_COSTS[id])
-	var card := _card()
+	var price := int(row.get("cost",Store.OUTFIT_COSTS.get(id,0)))
+	var token_cost := clampi(int(row.get("token_cost",1)),0,1000)
+	var card := _card(Style.PAPER,Style.SKY if selected else Style.SUBTLE)
 	var content := HBoxContainer.new()
 	content.add_theme_constant_override("separation",Style.u(8))
 	card.add_child(content)
@@ -331,9 +370,10 @@ func _outfit_card(row: Dictionary, buying: bool) -> void:
 	var actions := VBoxContainer.new()
 	actions.size_flags_horizontal = Control.SIZE_SHRINK_END
 	content.add_child(actions)
-	var action_text := "SELECTED" if selected else ("SELECT" if owned else ("₹ %d" % price if buying else "PREVIEW"))
+	var action_text := "SELECTED" if selected else ("SELECT" if owned else (("FREE" if price==0 else "₹ %d" % price) if buying else "PREVIEW"))
 	var action_icon := "check" if selected else ("user" if owned else ("coin" if buying else "lock"))
 	var action := Style.button(action_text,true,action_icon)
+	action.name="SelectSkin_"+id
 	action.custom_minimum_size.x = Style.u(90)
 	action.disabled = selected or (buying and not owned and int(_state.get("coins_wallet",0)) < price)
 	action.pressed.connect(func():
@@ -349,17 +389,17 @@ func _outfit_card(row: Dictionary, buying: bool) -> void:
 			_apply_preview()
 			_notice.text = "%s • unlock for %d coins in Shop" % [String(row["name"]),price])
 	actions.add_child(action)
-	if buying and not owned and int(_state.get("skin_tokens",0))>0:
-		var token := Style.button("1 TOKEN",false,"star")
+	if buying and not owned and price>0 and token_cost>0 and int(_state.get("skin_tokens",0))>=token_cost:
+		var token := Style.button("%d TOKEN%s" % [token_cost,"" if token_cost==1 else "S"],false,"star",Style.SKY)
 		token.pressed.connect(func(): clicked.emit();token_redeem_requested.emit(id))
 		actions.add_child(token)
 
 func _warm_preview() -> void:
-	var panel := _card()
+	var panel := _card(Style.INK,Style.SKY)
 	_preview_card = panel
 	var box := VBoxContainer.new()
 	panel.add_child(box)
-	_preview_name = Style.label("",19,Style.INK,HORIZONTAL_ALIGNMENT_CENTER)
+	_preview_name = Style.label("",21,Style.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	box.add_child(_preview_name)
 	_preview = SubViewportContainer.new()
 	_preview.name = "Turntable"
@@ -392,17 +432,27 @@ func _warm_preview() -> void:
 			_preview_animators[id] = animator
 			var lib := animator.get_animation_library(&"") if animator.has_animation_library(&"") else null
 			if SkinManager.compatible_library(lib,lib):
-				if _preview_library==null:
-					_preview_library=lib
-				elif SkinManager.compatible_library(_preview_library,lib):
+				var profile := String(row.get("rig_profile","legacy_runner"))
+				_preview_profiles[id] = profile
+				var shared := _preview_libraries.get(profile) as AnimationLibrary
+				if shared==null:
+					_preview_libraries[profile]=lib
+					if _preview_library==null:
+						_preview_library=lib
+				elif SkinManager.compatible_library(shared,lib):
 					animator.remove_animation_library(&"")
-					if animator.add_animation_library(&"",_preview_library)!=OK:
+					if animator.add_animation_library(&"",shared)!=OK:
 						push_error("Menu preview could not bind the shared animation library: "+id)
+				else:
+					# Never retarget a different rig merely because it shares actor role.
+					profile += ":"+id
+					_preview_profiles[id] = profile
+					_preview_libraries[profile] = lib
 				SkinManager.configure_loops(animator)
 			elif animator.has_animation("idle"):
 				animator.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
 	camera_for_preview()
-	box.add_child(Style.label("Swipe to rotate",13,Style.MUTED,HORIZONTAL_ALIGNMENT_CENTER))
+	box.add_child(Style.label("Swipe to rotate • live preview",13,Style.PAPER,HORIZONTAL_ALIGNMENT_CENTER))
 	_park_preview()
 
 func camera_for_preview() -> void:
@@ -419,7 +469,7 @@ func camera_for_preview() -> void:
 	var fill := WorldEnvironment.new()
 	fill.environment = Environment.new()
 	fill.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	fill.environment.ambient_light_color = Color(0.60,0.81,0.96)
+	fill.environment.ambient_light_color = Color(0.92,0.79,0.63)
 	fill.environment.ambient_light_energy = 0.62
 	_preview_world.add_child(fill)
 

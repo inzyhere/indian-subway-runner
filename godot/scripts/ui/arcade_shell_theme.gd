@@ -1,10 +1,13 @@
 extends RefCounted
 ## Shared UI primitives; no asset dependency or runtime shader effects.
-const INK := Color("#15314B")
-const PAPER := Color("#F9FCFF")
-const SKY := Color("#34D2B0")
-const GOLD := Color("#FFCF52")
-const MUTED := Color("#647C90")
+const INK := Color("#10283D")
+const PAPER := Color("#FFF3D8")
+const SKY := Color("#18B8A6")
+const GOLD := Color("#FFBF36")
+const TERRACOTTA := Color("#C65335")
+const SUBTLE := Color("#E9DCC0")
+const NAVY_LIGHT := Color("#24445B")
+const MUTED := Color("#51687A")
 const LegacyIcons = preload("res://scripts/ui/arcade_theme.gd")
 const SCALE := 1.5
 
@@ -36,35 +39,39 @@ static func label(value: String, font_size: int, color: Color = INK, align: Hori
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return result
 
-static func button(value: String, primary: bool = false, symbol: String = "") -> Button:
+static func button(value: String, primary: bool = false, symbol: String = "", accent: Color = Color.TRANSPARENT) -> Button:
 	var result := Button.new()
 	result.text = value
-	result.custom_minimum_size = v(46, 48)
+	result.custom_minimum_size = v(48, 48)
+	result.focus_mode = Control.FOCUS_ALL
 	result.add_theme_font_size_override("font_size", u(17))
-	result.add_theme_color_override("font_color", INK)
-	result.add_theme_color_override("font_hover_color", INK)
-	result.add_theme_color_override("font_pressed_color", INK)
+	var fill := accent if accent.a>0.0 else (GOLD if primary else INK)
+	var text_color := INK if fill.get_luminance()>0.32 else PAPER
+	result.add_theme_color_override("font_color", text_color)
+	result.add_theme_color_override("font_hover_color", text_color)
+	result.add_theme_color_override("font_pressed_color", text_color)
+	result.add_theme_color_override("font_focus_color", text_color)
 	result.add_theme_color_override("font_disabled_color", MUTED)
-	var fill := GOLD if primary else PAPER
-	result.add_theme_stylebox_override("normal", box(fill, 18, 8))
-	result.add_theme_stylebox_override("hover", box(fill.lightened(0.08), 18, 8))
-	result.add_theme_stylebox_override("pressed", box(fill.darkened(0.12), 18, 8))
-	result.add_theme_stylebox_override("disabled", box(Color("#D5DFE6"), 18, 8))
-	result.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, 18, 8, SKY))
+	result.add_theme_stylebox_override("normal", box(fill, 15, 8))
+	result.add_theme_stylebox_override("hover", box(fill.lightened(0.10), 15, 8))
+	result.add_theme_stylebox_override("pressed", box(fill.darkened(0.12), 15, 8))
+	result.add_theme_stylebox_override("disabled", box(SUBTLE, 15, 8))
+	result.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, 15, 8, GOLD if fill.get_luminance()<0.32 else INK))
 	if not symbol.is_empty():
 		result.icon = LegacyIcons.icon(symbol)
 		result.expand_icon = true
 		result.add_theme_constant_override("icon_max_width", u(22))
-		result.add_theme_color_override("icon_normal_color", INK)
-		result.add_theme_color_override("icon_hover_color", INK)
-		result.add_theme_color_override("icon_pressed_color", INK)
+		result.add_theme_color_override("icon_normal_color", text_color)
+		result.add_theme_color_override("icon_hover_color", text_color)
+		result.add_theme_color_override("icon_pressed_color", text_color)
 		result.add_theme_color_override("icon_disabled_color", MUTED)
+		result.add_theme_color_override("icon_focus_color",text_color)
 	return result
 
-static func panel(name_value: String, fill: Color, radius: int, pad: int) -> PanelContainer:
+static func panel(name_value: String, fill: Color, radius: int, pad: int, edge: Color = Color.TRANSPARENT) -> PanelContainer:
 	var result := PanelContainer.new()
 	result.name = name_value
-	result.add_theme_stylebox_override("panel", box(fill, radius, pad))
+	result.add_theme_stylebox_override("panel", box(fill, radius, pad,edge))
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return result
 

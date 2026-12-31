@@ -55,7 +55,7 @@ func _run()->void:
 	camera.look_at(Vector3(0,.90,0))
 	camera.current=true
 	var index:=0
-	for id in Catalog.ids():
+	for id in Catalog.LEGACY_IDS:
 		var model:=Catalog.model(id).instantiate() as Node3D
 		world.add_child(model)
 		model.position.x=(-1.9+1.27*index)

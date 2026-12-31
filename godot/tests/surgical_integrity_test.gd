@@ -17,7 +17,7 @@ func _run()->void:
 				var arrays:=node.mesh.surface_get_arrays(i)
 				assert(arrays[Mesh.ARRAY_TEX_UV]!=null and arrays[Mesh.ARRAY_TANGENT]!=null and arrays[Mesh.ARRAY_COLOR]!=null)
 				var mat:=node.get_surface_override_material(i) as StandardMaterial3D
-				assert(mat!=null and mat.albedo_texture!=null and mat.albedo_texture.get_width()==2048 and mat.normal_enabled and mat.ao_enabled)
+				assert(mat!=null and mat.albedo_texture!=null and mat.albedo_texture.get_width() in [1024,2048] and mat.normal_enabled and mat.ao_enabled)
 				assert(mat.ao_texture==mat.roughness_texture and mat.ao_texture==mat.metallic_texture)
 				slots[mat.resource_name]=true
 				var weights:PackedFloat32Array=arrays[Mesh.ARRAY_WEIGHTS]
@@ -31,7 +31,7 @@ func _run()->void:
 		if actor==game._player_body:
 			assert(tri>=7000 and tri<8000,"actual mobile hero budget, not a primitive stand-in")
 		else:
-			assert(tri>10000 and tri<=25000,"preserve detailed original TC")
+			assert(tri>=7000 and tri<=12000,"budgeted actual owner rig")
 		print("ACTOR_SURFACES vertices_derived_triangles=",tri," materials=",slots.keys())
 	game._reset_run(true,42)
 	await process_frame
@@ -39,12 +39,9 @@ func _run()->void:
 	var hud:Control=game._ui_flow.hud
 	var left:Control=hud.get_node("SafeArea/TopRow/LeftStack")
 	var right:Control=hud.get_node("SafeArea/TopRow/RightStack")
-	var tc:Control=hud._gap_label
-	var bar:Control=hud._gap_bar
 	assert(hud.is_visible_in_tree() and not game._top_hud.is_visible_in_tree())
 	assert(not left.get_global_rect().intersects(right.get_global_rect()))
-	assert(not tc.get_global_rect().intersects(bar.get_global_rect()))
-	assert(bar.size.x<=220.0 and tc.get_theme_font_size("font_size")>=19)
+	assert(hud.find_child("CompactTC",true,false)==null,"obsolete TC meter removed")
 	assert(game._stance_modifier._iks.size()==2)
 	game._spawn_coin(1,-4)
 	var coin:Node3D=game._coins.back()["node"]

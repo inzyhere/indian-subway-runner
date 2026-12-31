@@ -28,6 +28,13 @@ var _scrim: ColorRect
 var _card: PanelContainer
 var _title: Label
 var _summary: Label
+var _run_button: Button
+var _pause_settings: Button
+var _credits_stack: VBoxContainer
+var _credits_scroll: ScrollContainer
+var _credits_button: Button
+var _settings_from_pause := false
+var _settings_notice := ""
 var _wallet: Label
 var _best: Button
 var _new_best: Label
@@ -57,7 +64,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_scrim = ColorRect.new()
 	_scrim.name = "ModalScrim"
-	_scrim.color = Color(0.05, 0.13, 0.20, 0.42)
+	_scrim.color = Color(0.063,0.157,0.239,0.58)
 	_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_scrim)
 	_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -99,25 +106,26 @@ func _build_home() -> void:
 	_best.name = "BestRecords"
 	_best.pressed.connect(func(): records_requested.emit())
 	metrics.add_child(_best)
-	var settings := Style.button("",false,"cog")
+	var settings := Style.button("",false,"cog",Style.SKY)
 	settings.name = "Settings"
 	settings.tooltip_text = "Settings"
 	settings.pressed.connect(func(): settings_requested.emit())
 	metrics.add_child(settings)
-	var game_title := Style.label("INDIAN\nSUBWAY RUNNER", 34, Style.PAPER, HORIZONTAL_ALIGNMENT_CENTER)
+	var game_title := Style.label("INDIAN\nSUBWAY RUNNER", 36, Style.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	game_title.name = "GameTitle"
 	game_title.add_theme_color_override("font_outline_color", Style.INK)
 	game_title.add_theme_constant_override("outline_size", Style.u(5))
 	_home.add_child(game_title)
-	var tagline := Style.label("No ticket. The TC spotted Inzy!",15,Style.PAPER,HORIZONTAL_ALIGNMENT_CENTER)
+	var tagline := Style.label("One phone. One wild chase.",17,Style.PAPER,HORIZONTAL_ALIGNMENT_CENTER)
 	tagline.add_theme_color_override("font_outline_color",Style.INK)
 	tagline.add_theme_constant_override("outline_size",Style.u(3))
 	_home.add_child(tagline)
 	# This spacer leaves the live 3D characters and railway platform unobstructed.
 	_home.add_child(Style.spacer())
-	var run_button := Style.button("TAP TO RUN", true,"next")
+	var run_button := Style.button("RUN", true,"next")
+	_run_button = run_button
 	run_button.name = "TapToRun"
-	run_button.custom_minimum_size.y = Style.u(60)
+	run_button.custom_minimum_size.y = Style.u(68)
 	run_button.add_theme_font_size_override("font_size", Style.u(25))
 	run_button.pressed.connect(func(): start_requested.emit())
 	_home.add_child(run_button)
@@ -126,13 +134,13 @@ func _build_home() -> void:
 	_inventory.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_inventory.add_theme_constant_override("separation",Style.u(8))
 	_home.add_child(_inventory)
-	_headstart_button = Style.button("HEADSTART",false,"next")
+	_headstart_button = Style.button("HEADSTART",false,"next",Style.SKY)
 	_headstart_button.name = "Headstart"
 	_headstart_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_headstart_button.pressed.connect(func(): headstart_requested.emit())
 	_inventory.add_child(_headstart_button)
 	_headstart_button.hide()
-	_gifts_button = Style.button("GIFTS",false,"star")
+	_gifts_button = Style.button("GIFTS",false,"star",Style.TERRACOTTA)
 	_gifts_button.name = "Gifts"
 	_gifts_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_gifts_button.pressed.connect(func(): gifts_requested.emit())
@@ -144,17 +152,17 @@ func _build_home() -> void:
 	nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	nav.add_theme_constant_override("separation", Style.u(8))
 	_home.add_child(nav)
-	var missions := Style.button("Missions",false,"flag")
+	var missions := Style.button("Missions",false,"flag",Style.INK)
 	missions.name = "Missions"
 	missions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	missions.pressed.connect(func(): missions_requested.emit())
 	nav.add_child(missions)
-	var characters := Style.button("Characters",false,"users")
+	var characters := Style.button("Characters",false,"users",Style.SKY)
 	characters.name = "Characters"
 	characters.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	characters.pressed.connect(func(): characters_requested.emit())
 	nav.add_child(characters)
-	var shop := Style.button("Shop",false,"shopping-cart")
+	var shop := Style.button("Shop",false,"shopping-cart",Style.INK)
 	shop.name = "Shop"
 	shop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	shop.pressed.connect(func(): shop_requested.emit())
@@ -165,9 +173,9 @@ func _build_modal() -> void:
 	_modal_layer.name = "Modal"
 	_modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_safe.add_child(_modal_layer)
-	_card = Style.panel("SummaryCard", Style.PAPER, 24, 18)
+	_card = Style.panel("SummaryCard", Style.PAPER, 24, 18,Style.GOLD)
 	# Width must remain below logical portrait safe width, including side margins.
-	_card.custom_minimum_size.x = Style.u(268)
+	_card.custom_minimum_size.x = Style.u(276)
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
 	_modal_layer.add_child(_card)
 
@@ -176,16 +184,21 @@ func _build_modal() -> void:
 	body.add_theme_constant_override("separation", Style.u(10))
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.add_child(body)
-	_title = Style.label("RUN COMPLETE", 26, Style.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	_title = Style.label("PHONE RECOVERED", 24, Style.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	_title.name = "Title"
+	_title.custom_minimum_size.y = Style.u(46)
+	_title.add_theme_stylebox_override("normal",Style.box(Style.INK,12,8))
 	body.add_child(_title)
-	_new_best = Style.label("★ NEW HIGH SCORE!", 16, Color("#156F5D"), HORIZONTAL_ALIGNMENT_CENTER)
+	_new_best = Style.label("★ NEW HIGH SCORE!", 16, Style.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	_new_best.name = "NewBest"
+	_new_best.add_theme_stylebox_override("normal",Style.box(Style.SKY,11,6))
 	body.add_child(_new_best)
-	_summary = Style.label("Distance  0 m\nCoins  ₹ 0", 22, Style.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	_summary = Style.label("Distance  0 m\nCoins  ₹ 0", 20, Style.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	_summary.name = "Summary"
+	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_summary.add_theme_stylebox_override("normal",Style.box(Style.SUBTLE,14,10))
 	body.add_child(_summary)
-	_notice = Style.label("",14,Color("#B24A32"),HORIZONTAL_ALIGNMENT_CENTER)
+	_notice = Style.label("",14,Style.TERRACOTTA,HORIZONTAL_ALIGNMENT_CENTER)
 	_notice.name = "Notice"
 	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(_notice)
@@ -196,26 +209,57 @@ func _build_modal() -> void:
 	body.add_child(_settings_stack)
 	_music_toggle = CheckButton.new()
 	_music_toggle.name = "Music"
-	_music_toggle.text = "Music"
-	_music_toggle.custom_minimum_size.y = Style.u(40)
+	_music_toggle.text = "BGM • Music"
+	_music_toggle.custom_minimum_size.y = Style.u(48)
 	_music_toggle.add_theme_font_size_override("font_size", Style.u(16))
-	for theme_key in ["font_color","font_pressed_color","font_hover_color","font_hover_pressed_color"]:
+	for theme_key in ["font_color","font_pressed_color","font_hover_color","font_hover_pressed_color","font_focus_color"]:
 		_music_toggle.add_theme_color_override(theme_key,Style.INK)
 	_music_toggle.toggled.connect(func(enabled): audio_setting_changed.emit("music",enabled))
 	_settings_stack.add_child(_music_toggle)
 	_effects_toggle = CheckButton.new()
 	_effects_toggle.name = "Effects"
-	_effects_toggle.text = "Sound & ambience"
-	_effects_toggle.custom_minimum_size.y = Style.u(40)
+	_effects_toggle.text = "SFX • Voice & ambience"
+	_effects_toggle.custom_minimum_size.y = Style.u(48)
 	_effects_toggle.add_theme_font_size_override("font_size", Style.u(16))
-	for theme_key in ["font_color","font_pressed_color","font_hover_color","font_hover_pressed_color"]:
+	for theme_key in ["font_color","font_pressed_color","font_hover_color","font_hover_pressed_color","font_focus_color"]:
 		_effects_toggle.add_theme_color_override(theme_key,Style.INK)
 	_effects_toggle.toggled.connect(func(enabled): audio_setting_changed.emit("effects",enabled))
 	_settings_stack.add_child(_effects_toggle)
-	var credits := Style.label("Railway PA: chhavi (CC BY 4.0)\nMusic: BaDoink (CC0) • Icons: Kenney (CC0)",11,Style.MUTED,HORIZONTAL_ALIGNMENT_CENTER)
-	credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_settings_stack.add_child(credits)
+	for toggle in [_music_toggle,_effects_toggle]:
+		toggle.add_theme_stylebox_override("focus",Style.box(Color.TRANSPARENT,10,0,Style.INK))
+	_credits_button = Style.button("CREDITS",false,"star",Style.SKY)
+	_credits_button.name = "Credits"
+	_credits_button.pressed.connect(_show_credits)
+	_settings_stack.add_child(_credits_button)
 	_settings_stack.hide()
+
+	_pause_settings = Style.button("SETTINGS",false,"cog",Style.SKY)
+	_pause_settings.name = "PauseSettings"
+	_pause_settings.pressed.connect(func(): settings_requested.emit())
+	body.add_child(_pause_settings)
+	_pause_settings.hide()
+
+	_credits_stack = VBoxContainer.new()
+	_credits_stack.name = "CreditsBody"
+	_credits_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(_credits_stack)
+	_credits_scroll = ScrollContainer.new()
+	_credits_scroll.name = "Scroll"
+	_credits_scroll.custom_minimum_size = Style.v(250,300)
+	_credits_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_credits_scroll.focus_mode = Control.FOCUS_ALL
+	_credits_stack.add_child(_credits_scroll)
+	var credits := RichTextLabel.new()
+	credits.name = "Sources"
+	credits.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	credits.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	credits.scroll_active = false
+	credits.fit_content = true
+	credits.add_theme_font_size_override("normal_font_size",Style.u(14))
+	credits.add_theme_color_override("default_color",Style.INK)
+	credits.text = "DEVELOPMENT\nInzy · Indian Subway Runner\n\nPLAYBACK AND UI\nRobot Farm — BaDoink, CC0\nKenney Game Icons, CC0\nMakeHuman Community assets · CC0\nQuaternius animations, CC0\n\nFIELD AND FOLEY\nRailway PA — chhavi, CC BY 4.0, edited excerpt: freesound.org/people/chhavi/sounds/471832/\nTrain wheels — chhavi, CC0\nGravel — Nox_Sound, CC0\nMetal footsteps — RFCaldas, CC0\nJadavpur station — Sukanta Majumdar, Public Domain Mark 1.0\nSparrow — Gypsypkd, public domain\nTrain horn — HarveyHenkelmann, CC0\nCoin — Mediasaur, CC0\nRoll — Joao_Janz, CC0\nUI click — DeWildAshDev, CC0\nImpact — DeqstersLab, CC0\nBreath — darranambler, CC0\nCloth — brandondelehoy, CC0\nReaction — bolkmar, CC0\nNight ambience — prabuddhamukhopadhyay, Public Domain Mark 1.0\nTruck pass — AdrianoAnjos, CC0\nIndian market — florianreichelt, CC0\nMagnet foley — FOSSarts, CC0 (transformer recording)\nSplash — original generated illustration, not gameplay screenshot\n\nFull asset source, changes and license records:\ngithub.com/inzyhere/indian-subway-runner/tree/main/godot/assets"
+	_credits_scroll.add_child(credits)
+	_credits_stack.hide()
 
 	var gift_area := Control.new()
 	gift_area.name = "GiftReveal"
@@ -239,8 +283,9 @@ func _build_modal() -> void:
 		sparkle.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		sparkle.hide()
 		_sparkles.append(sparkle)
-	_reward_label = Style.label("", 19, Color("#156F5D"), HORIZONTAL_ALIGNMENT_CENTER)
+	_reward_label = Style.label("", 19, Style.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	_reward_label.name = "Reward"
+	_reward_label.add_theme_stylebox_override("normal",Style.box(Style.SKY,12,8))
 	_reward_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(_reward_label)
 	_gift_button = Style.button("OPEN MYSTERY BOX", true)
@@ -258,8 +303,8 @@ func _build_modal() -> void:
 	_action_button = Style.button("PLAY AGAIN", true)
 	_action_button.name = "PrimaryAction"
 	_action_button.pressed.connect(func():
-		if _screen in ["pause","settings"]:
-			resume_requested.emit()
+		if _screen in ["pause","settings","credits"]:
+			handle_back()
 		elif _screen == "results" and _gift_phase == "idle":
 			if _save_failed:
 				retry_save_requested.emit()
@@ -268,7 +313,7 @@ func _build_modal() -> void:
 			else:
 				play_again_requested.emit())
 	body.add_child(_action_button)
-	_home_button = Style.button("HOME",false,"home")
+	_home_button = Style.button("HOME",false,"home",Style.TERRACOTTA)
 	_home_button.name = "ReturnHome"
 	_home_button.pressed.connect(func():
 		if can_leave():
@@ -304,6 +349,7 @@ func show_home(wallet: int, best: int) -> void:
 	_scrim.hide()
 	_modal_layer.hide()
 	show()
+	_focus(_run_button)
 
 # Optional inventory projection: root consumes a headstart only after commit.
 func set_headstarts(count: int) -> void:
@@ -325,12 +371,14 @@ func show_results(distance: float, coins: int, new_best: bool, pending: int, sco
 	_home.hide()
 	_scrim.show()
 	_modal_layer.show()
-	_title.text = "RUN COMPLETE"
+	_title.text = "PHONE RECOVERED"
 	_new_best.visible = new_best
 	_summary.text = "Distance  %d m\nCoins  ₹ %d" % [roundi(maxf(distance, 0.0)), maxi(0, coins)]
 	if score >= 0:
 		_summary.text = "Score  %d\n" % score + _summary.text
 	_settings_stack.hide()
+	_pause_settings.hide()
+	_credits_stack.hide()
 	set_notice("")
 	_home_button.text = "HOME"
 	_home_button.show()
@@ -343,6 +391,7 @@ func show_results(distance: float, coins: int, new_best: bool, pending: int, sco
 	_action_button.text = "PLAY AGAIN"
 	_action_button.disabled = false
 	show()
+	_focus(_action_button)
 
 ## Saved inventory may be opened without pretending a new run happened.
 func show_gifts(pending: int) -> void:
@@ -363,11 +412,15 @@ func set_save_failed(failed: bool) -> void:
 	_gift_button.disabled = failed or _pending<=0 or _gift_phase!="idle"
 	_home_button.disabled = failed or _gift_phase!="idle"
 	set_notice("Progress could not be saved. Retry before leaving." if failed else "")
+	if failed:
+		_focus(_action_button)
 
 func show_pause(music: bool = true,effects: bool = true,notice: String = "") -> void:
 	_show_settings_panel(false,music,effects,notice)
 
-func show_settings(music: bool,effects: bool,notice: String = "") -> void:
+func show_settings(music: bool,effects: bool,notice: String = "",from_pause: bool = false) -> void:
+	_settings_from_pause = from_pause
+	_settings_notice = notice
 	_show_settings_panel(true,music,effects,notice)
 
 func _show_settings_panel(home_settings: bool,music: bool,effects: bool,notice: String) -> void:
@@ -381,7 +434,9 @@ func _show_settings_panel(home_settings: bool,music: bool,effects: bool,notice: 
 	_title.text = "SETTINGS" if home_settings else "PAUSED"
 	_new_best.hide()
 	_summary.text = "Your preferences." if home_settings else "Catch your breath."
-	_settings_stack.show()
+	_credits_stack.hide()
+	_settings_stack.visible = home_settings
+	_pause_settings.visible = not home_settings
 	_music_toggle.set_pressed_no_signal(music)
 	_effects_toggle.set_pressed_no_signal(effects)
 	set_notice(notice)
@@ -391,8 +446,47 @@ func _show_settings_panel(home_settings: bool,music: bool,effects: bool,notice: 
 	_reward_label.hide()
 	_gift_button.hide()
 	_action_button.disabled = false
-	_action_button.text = "BACK" if home_settings else "RESUME"
+	_action_button.text = "BACK TO PAUSE" if home_settings and _settings_from_pause else ("BACK" if home_settings else "RESUME")
 	show()
+	_focus(_music_toggle if home_settings else _action_button)
+
+func _show_credits() -> void:
+	if _screen!="settings":
+		return
+	_settings_notice = _notice.text
+	_screen = "credits"
+	_title.text = "CREDITS"
+	_summary.text = "The people and assets behind the game."
+	_settings_stack.hide()
+	_pause_settings.hide()
+	_credits_stack.show()
+	_credits_scroll.set_deferred("scroll_vertical",0)
+	_action_button.text = "BACK TO SETTINGS"
+	set_notice("")
+	_focus(_action_button)
+
+## Root calls this before legacy Escape/Android Back handling.
+## A blocked reward/save consumes Back but cannot abandon its receipt.
+func handle_back() -> bool:
+	if not is_visible_in_tree() or _screen=="home":
+		return false
+	if _screen=="credits":
+		show_settings(_music_toggle.button_pressed,_effects_toggle.button_pressed,_settings_notice,_settings_from_pause)
+	elif _screen in ["pause","settings"]:
+		resume_requested.emit()
+	elif _screen=="results" and can_leave():
+		home_requested.emit()
+	return true
+
+func _focus(target: Control) -> void:
+	# Layout/visibility may settle next frame; never focus a hidden or disabled control.
+	if target==null:
+		return
+	call_deferred("_apply_focus",target)
+
+func _apply_focus(target: Control) -> void:
+	if is_instance_valid(target) and target.is_visible_in_tree() and (not target is BaseButton or not (target as BaseButton).disabled):
+		target.grab_focus()
 
 func set_notice(text: String) -> void:
 	_notice.text = text
@@ -459,6 +553,7 @@ func show_reward(reward: Dictionary, pending: int) -> void:
 	_continue_button.disabled = false
 	_action_button.disabled = true
 	_home_button.disabled = true
+	_focus(_continue_button)
 	_gift_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_gift_tween.set_parallel(true)
 	for i in _sparkles.size():
@@ -482,6 +577,7 @@ func acknowledge_reward(success: bool) -> void:
 	if not success:
 		_reward_label.text = "Your reward is saved. Continue to dismiss."
 		_continue_button.disabled = false
+		_focus(_continue_button)
 		return
 	_cancel_gift_motion()
 	_reward_label.hide()
@@ -491,3 +587,4 @@ func acknowledge_reward(success: bool) -> void:
 	_gift_button.text = "OPEN ANOTHER  (%d)" % _pending
 	_gift_button.disabled = false
 	_action_button.disabled = false
+	_focus(_gift_button if _pending>0 else _action_button)

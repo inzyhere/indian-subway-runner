@@ -31,7 +31,14 @@ func _run()->void:
 	game.set_physics_process(false)
 	game._capture_witness_enabled=true
 	await _save(root,"mobile-home")
-	game._begin_chase(421337)
+	# Real storyboard and handoff before the full deterministic route.
+	game._start_story_intro(421337)
+	for t in range(36): game._physics_process(STEP)
+	assert(game._opening_active and game._phone.holder==game._phone.Holder.RUNNER)
+	await _save(root,"mobile-phone-handoff")
+	for t in range(108): game._physics_process(STEP)
+	assert(game._running)
+	# Use existing fixed-step controller and route, not a synthetic scene.
 	var phase:=0
 	var transfer_frame:=false
 	for tick in range(2160):
@@ -61,7 +68,13 @@ func _run()->void:
 	assert(game._magnet_timer>0.0 and game._ui_flow.hud._magnet_panel.is_visible_in_tree())
 	await _save(root,"mobile-magnet-ui-witness")
 	game._apply_powerup("gift")
-	game._end_run()
+	game._hit_obstacle() # scripted first-impact event, actual state and receipt
+	for i in range(24): game._physics_process(STEP)
+	assert(game._caught_active and not game._running)
+	await _save(root,"mobile-caught")
+	for i in range(30): game._physics_process(STEP)
+	assert(game._phone_recovered)
+	await _save(root,"mobile-phone-recovered")
 	assert(game._ui_flow.shell.current_screen()=="results" and game._progress_data["pending_boxes"].size()>0)
 	game._ui_flow._open_reward()
 	assert(not game._progress_data["last_reveal"].is_empty())

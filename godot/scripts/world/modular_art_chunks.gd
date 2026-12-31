@@ -115,14 +115,20 @@ func _build(kind:String,variant:int)->Node3D:
 	match kind:
 		"station","road_overpass":
 			var x:=side*6.75
-			var z:=-8.0-variant*1.5
+			var z:=-7.5-variant*1.8
 			Trim.place(static_geo,"StallWall",Vector3(x,1.25,z),Vector3(.18,2.5,3.4),"trim_arch",0,true,true)
 			Trim.place(static_geo,"StallPlinth",Vector3(x,0.15,z),Vector3(1.7,.3,3.65),"trim_arch",2,true)
 			Trim.place(static_geo,"WeatheredCounter",Vector3(x-side*.60,.87,z),Vector3(.55,.80,2.8),"trim_stalls",2,true)
 			var roof:=Trim.place(static_geo,"TinAwning",Vector3(x-side*.28,2.55,z),Vector3(2.2,.16,3.8),"trim_stalls",0,false,true)
 			roof.rotation.z=side*.10
-			var shade:=Trim.place(static_geo,"ClothShade",Vector3(x-side*.90,2.22,z),Vector3(.18,.65,3.4),"trim_stalls",1)
+			var shade:=Trim.place(static_geo,"ClothShade",Vector3(x-side*.90,2.22,z),Vector3(.18,.65,3.4),"trim_stalls",1,true)
 			shade.rotation.z=side*.18
+			# Layered shop facade: alternating patterned shutters beneath the existing canopy.
+			# Reuse current trim texture/material, only at startup, outside the rail corridor.
+			for k in range(2):
+				Trim.place(static_geo,"WeatheredShutter%d"%k,Vector3(x-side*.14,1.50,z+(-.85+1.7*k)),Vector3(.12,1.38,1.54),"trim_stalls",3,true)
+			var skirt:=Trim.place(static_geo,"MarqueeValance",Vector3(x-side*1.07,2.21,z),Vector3(.06,.25,3.5),"trim_stalls",1)
+			skirt.rotation.z=side*.12
 			_sign(static_geo,"चाय • CHAI" if variant%2==0 else "नाश्ता • SNACKS",Vector3(x-side*1.13,2.35,z),-side*PI/2)
 			if kind=="road_overpass":
 				# Genuine existing licensed Indian tea-stall model; not a block substitute.
@@ -147,8 +153,11 @@ func _build(kind:String,variant:int)->Node3D:
 
 		"ghat_bridge":
 			for i in range(5):
-				Trim.place(static_geo,"GhatStoneStep%d"%i,Vector3(side*(5.1+i*.48),-.15-i*.39,-10),Vector3(.56,.30,13.0),"trim_arch",2,true)
+				Trim.place(static_geo,"GhatStoneStep%d"%i,Vector3(side*(5.35+i*.64),-.17-i*.37,-10),Vector3(.71,.30,13.0),"trim_arch",2,true)
 			Trim.place(static_geo,"GhatRetainingWall",Vector3(-side*6.75,-.20,-10),Vector3(.48,1.4,16),"trim_arch",2,true,true)
+			# Three low-cost stone return panels define the stepped terrace edges.
+			for i in range(3):
+				Trim.place(static_geo,"GhatWeatheredReturn%d"%i,Vector3(side*8.05,-.85,-4.7-i*5.3),Vector3(.36,1.36,.32),"trim_arch",0,true)
 			_sign(static_geo,"घाट • GHAT",Vector3(-side*6.48,1.05,-12),side*PI/2)
 		"farmland","jungle":
 			var rows:Array[Transform3D]=[]

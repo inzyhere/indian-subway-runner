@@ -21,7 +21,7 @@ func _run() -> void:
 	game._tick_displacement = 0.5
 	game._previous_feet = Vector3.ZERO
 	game._check_collisions()
-	require(game._gap == 5.0, "actual position collides even though target lane is different")
+	require(game._caught_active and not game._running, "actual position collides even though target lane is different")
 	game._reset_run(true)
 	game._spawn_obstacle(1,"low",0)
 	game._spawn_coin(1,0)
@@ -36,7 +36,7 @@ func _run() -> void:
 	game._tick_displacement = 0.6
 	game._spawn_obstacle(1, "low", 0)
 	game._check_collisions()
-	require(game._gap == 8.0,"actual lifted feet clear low barrier")
+	require(game._running and not game._caught_active,"actual lifted feet clear low barrier")
 	game._reset_run(true)
 	game._motor.slide_ticks = 30
 	game._previous_slide_ticks = 31
@@ -44,7 +44,7 @@ func _run() -> void:
 	game._tick_displacement = 0.5
 	game._spawn_obstacle(1,"high", 0)
 	game._check_collisions()
-	require(game._gap == 8.0,"ground slide clears overhead volume")
+	require(game._running and not game._caught_active,"ground slide clears overhead volume")
 	game._reset_run(true)
 	game._motor.slide_ticks = 37
 	game._previous_slide_ticks = 0
@@ -52,26 +52,26 @@ func _run() -> void:
 	game._tick_displacement = 0.5
 	game._spawn_obstacle(1,"high",0)
 	game._check_collisions()
-	require(game._gap == 5.0,"entering slide is not prematurely treated as low")
+	require(game._caught_active and not game._running,"entering slide is not prematurely treated as low")
 	game._reset_run(true, 42)
 	game._spawn_obstacle(1, "train", -7.7)
 	game._tick_displacement = 0.5
 	game._previous_feet = Vector3.ZERO
 	game._check_collisions()
-	require(game._gap == 5.0, "full measured car front collision, not old half-length")
+	require(game._caught_active and not game._running, "full measured car front collision, not old half-length")
 	game._reset_run(true, 42)
 	game._spawn_obstacle(1, "metro", -7.25)
 	game._tick_displacement = 0.5
 	game._previous_feet = Vector3.ZERO
 	game._check_collisions()
-	require(game._gap == 5.0, "measured Metro front collision")
+	require(game._caught_active and not game._running, "measured Metro front collision")
 	game._reset_run(true, 42)
 	game._motor.x = 2.6
 	game._previous_feet = Vector3(2.6,0,0)
 	game._spawn_obstacle(1,"train",0)
 	game._tick_displacement = 0.0
 	game._check_collisions()
-	require(game._gap == 8.0, "adjacent lane clears train envelope")
+	require(game._running and not game._caught_active, "adjacent lane clears train envelope")
 	game._reset_run(true,42)
 	game._motor.x = 0.94
 	game._motor.slide_ticks = 30
@@ -80,7 +80,7 @@ func _run() -> void:
 	game._tick_displacement = 0.5
 	game._spawn_obstacle(1,"high",0)
 	game._check_collisions()
-	require(game._gap == 5.0, "sliding through luggage side post is a hit")
+	require(game._caught_active and not game._running, "sliding through luggage side post is a hit")
 	game._reset_run(true,42)
 	game._distance = 18.0
 	var wave := {"center":100.0,"blocked_lane":2,"safe_lane":1,"kind":"train","reward":"","approach_ratio":1.25}

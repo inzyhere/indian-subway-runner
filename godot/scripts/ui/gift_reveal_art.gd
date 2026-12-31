@@ -13,10 +13,10 @@ func _draw() -> void:
 	var c := size * 0.5
 	var w := minf(minf(size.x,size.y),144.0)
 	var s := w / 96.0
-	var dark := Color("#174566")
-	var turquoise := Color("#34D2B0")
-	var yellow := Color("#FFCF52")
-	var ribbon := Color("#FBAF41")
+	var dark := Color("#10283D")
+	var turquoise := Color("#18B8A6")
+	var yellow := Color("#FFBF36")
+	var ribbon := Color("#C65335")
 	draw_rect(Rect2(c + Vector2(-30, -12)*s, Vector2(60, 41)*s), dark)
 	draw_rect(Rect2(c + Vector2(-27, -9)*s, Vector2(54, 35)*s), turquoise)
 	draw_rect(Rect2(c + Vector2(-6,-9)*s, Vector2(12, 35)*s), yellow)

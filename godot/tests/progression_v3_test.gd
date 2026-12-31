@@ -31,7 +31,7 @@ func _run() -> void:
 	var store = Store.new(base)
 	store.load_progress()
 	require(store.data["coins_wallet"]==140 and store.data["coins_total"]==500 and store.data["best_score"]==250 and not store.data["music"],"v2 wallet/stats/settings preserved")
-	require(store.data["owned_outfits"]==["classic","metro","monsoon"] and store.data["selected_outfit"]=="monsoon","all existing outfit IDs/select preserved")
+	require(store.data["owned_outfits"]==["classic","metro","monsoon","aarav","meera","anaya"] and store.data["selected_outfit"]=="monsoon","all existing outfit IDs/select preserved")
 	var id: int = store.begin_run()
 	require(id>0 and store.generation==9,"durable first v3 begin")
 	require(FileAccess.file_exists(old_path),"prior v2 generation retained at first v3 write")

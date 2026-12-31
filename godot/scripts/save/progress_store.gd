@@ -4,7 +4,8 @@ const VERSION := 3
 const MAX_COUNT := 1000000000
 const MAX_BOXES := 128
 const MAX_BYTES := 128 * 1024
-const OUTFIT_COSTS := {"classic":0,"metro":100,"monsoon":250,"sunset":500}
+const OUTFIT_COSTS := {"classic":0,"metro":100,"monsoon":250,"sunset":500,"aarav":0,"meera":0,"anaya":0}
+const FREE_ROSTER:Array[String]=["aarav","meera","anaya"]
 const MAX_COUNTER := MAX_COUNT
 var directory: String
 var data: Dictionary
@@ -24,7 +25,7 @@ static func defaults() -> Dictionary:
 	return {
 		"best_score": 0, "best_distance_m": 0, "runs": 0,
 		"coins_total": 0, "coins_wallet": 0, "skin_tokens": 0, "headstarts": 0,
-		"owned_outfits": ["classic"], "selected_outfit": "classic",
+		"owned_outfits": ["classic","aarav","meera","anaya"], "selected_outfit": "classic",
 		"magnet_level": 0, "pending_boxes": [], "last_reveal": {},
 		"seed": rng.randi(), "next_box_id": 1, "next_run_id": 1,
 		"active_run": 0, "last_finished_run": 0, "active_headstart": false, "music": true, "effects": true
@@ -97,6 +98,10 @@ static func _valid_payload(value: Variant) -> bool:
 ## JSON decodes numbers as float; validate first, then normalize counters.
 static func _normalize_payload(value: Dictionary) -> Dictionary:
 	var result := value.duplicate(true)
+	# Additive free base roster for validated old saves; preserve paid IDs.
+	for id in FREE_ROSTER:
+		if not result["owned_outfits"].has(id) and result["owned_outfits"].size()<256:
+			result["owned_outfits"].append(id)
 	for key: String in ["best_score", "best_distance_m", "runs", "coins_total", "coins_wallet", "skin_tokens", "headstarts", "next_box_id", "next_run_id", "active_run", "last_finished_run", "seed", "magnet_level"]:
 		result[key] = int(result[key])
 	for box: Dictionary in result["pending_boxes"]:

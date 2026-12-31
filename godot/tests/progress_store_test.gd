@@ -51,7 +51,7 @@ func _run() -> void:
 	write(old_dir.path_join("runner_progress_0.json"),JSON.stringify({"version":1,"generation":4,"payload":legacy,"checksum":Store._checksum(1,4,legacy)}))
 	var wallet = Store.new(old_dir)
 	var migrated: Dictionary = wallet.load_progress()
-	require(migrated["coins_wallet"]==300 and migrated["coins_total"]==300 and migrated["owned_outfits"]==["classic"],"v1 wallet migrated once")
+	require(migrated["coins_wallet"]==300 and migrated["coins_total"]==300 and migrated["owned_outfits"]==["classic","aarav","meera","anaya"],"v1 wallet migrated once")
 	require(wallet.purchase_outfit("metro") and wallet.data["coins_wallet"]==200 and wallet.data["selected_outfit"]=="metro","atomic purchase and select")
 	require(not wallet.purchase_outfit("metro") and not wallet.purchase_outfit("sunset") and wallet.data["coins_wallet"]==200,"duplicate and insufficient purchases never debit")
 	var wallet2 = Store.new(old_dir)

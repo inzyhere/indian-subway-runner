@@ -26,7 +26,7 @@ func update(x: float,y: float,floor_height: float,slide: int,air: int,vx: float,
 		reset()
 	samples[cursor] = {"x":x,"y":y,"floor":floor_height,"slide":slide,"air":air,"vx":vx}
 	var escape := smoothstep(3.0,6.0,elapsed) * smoothstep(5.0,9.0,gap)
-	var target_z := lerpf(1.25,5.4,escape)
+	var target_z := lerpf(1.25,3.7,escape)
 	follow_z = lerpf(follow_z,target_z,1.0-exp(-dt*4.8))
 	var delay := clampi(roundi(follow_z/maxf(1.0,speed)/STEP),5,CAPACITY-1)
 	var past := samples[posmod(cursor-delay,CAPACITY)]

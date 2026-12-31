@@ -1,0 +1,172 @@
+{
+  "license": "CC0 graphical assets; original fictional adults",
+  "archive_listing": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+  "archive_download": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+  "archive_sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+  "mpfb_source": "https://github.com/makehumancommunity/mpfb2/tree/d0a32e57a7f915cb2f2b95410e2117648c7bbb7e",
+  "mpfb_source_zip_sha256": "b50c69cea33cce250ca49d838079904da7fb84a21943f3cb7fc5a9bb3e0165f8",
+  "source_runner_glb_sha256": "3ae79ffa3b5193cf2ae4aed645605fd4e130ad7b69d286518d26c52b7367cd21",
+  "source_rohan_glb_sha256": "24c47f2cce1e60e46e632c059005617feaa0cd8b56eb501eb70f73d71600fa83",
+  "parts": {
+    "aarav": [
+      "young_asian_male",
+      "male_casualsuit06",
+      "shoes05",
+      "short02",
+      "eyebrow001",
+      "brown_eye",
+      "low-poly"
+    ],
+    "meera": [
+      "young_asian_female",
+      "female_casualsuit01",
+      "shoes05",
+      "bob01",
+      "eyebrow002",
+      "brown_eye",
+      "low-poly"
+    ],
+    "anaya": [
+      "middleage_asian_female",
+      "female_sportsuit01",
+      "shoes05",
+      "ponytail01",
+      "eyebrow001",
+      "brown_eye",
+      "low-poly"
+    ],
+    "rohan": [
+      "existing original adult detective-mobile-lod; exact unchanged geometry, all base animations retained"
+    ]
+  },
+  "motion": "Canonical original CC0-derived authored motion retargeted to new adult proportion rigs; three additional short story pose tracks authored in story_actor_motion.gd per actor idle/rest at menu warm. No modification to legacy GLB streams.",
+  "models": {
+    "aarav": {
+      "role": "aarav",
+      "bones": 56,
+      "triangles": 7910,
+      "sha256": "12b716be6ae2ec729ffad02909c287d0f8dd704269d3c69315be7d11f785fc74",
+      "clips": [
+        "idle",
+        "run",
+        "walk",
+        "jump",
+        "slide",
+        "roll",
+        "stumble"
+      ],
+      "path": "godot/assets/models/makehuman/runner_aarav.glb"
+    },
+    "meera": {
+      "role": "meera",
+      "bones": 56,
+      "triangles": 7913,
+      "sha256": "6f77741b50da6693a82ac7d7c0f29c57ceede39668702df2721d1e322e93815d",
+      "clips": [
+        "idle",
+        "run",
+        "walk",
+        "jump",
+        "slide",
+        "roll",
+        "stumble"
+      ],
+      "path": "godot/assets/models/makehuman/runner_meera.glb"
+    },
+    "anaya": {
+      "role": "anaya",
+      "bones": 56,
+      "triangles": 7911,
+      "sha256": "593f3dce8cdc7d8d7e2d8de61deef985911724a3c96d22f4ad2cde2e16cc118f",
+      "clips": [
+        "idle",
+        "run",
+        "walk",
+        "jump",
+        "slide",
+        "roll",
+        "stumble"
+      ],
+      "path": "godot/assets/models/makehuman/runner_anaya.glb"
+    },
+    "rohan": {
+      "path": "godot/assets/models/makehuman/detective-mobile-lod.glb",
+      "triangles": 11864,
+      "bones": 56,
+      "sha256": "24c47f2cce1e60e46e632c059005617feaa0cd8b56eb501eb70f73d71600fa83",
+      "clips": [
+        "idle",
+        "run",
+        "walk",
+        "jump",
+        "slide"
+      ]
+    }
+  },
+  "derived": {
+    "godot/assets/models/makehuman/runner_aarav.glb": {
+      "sha256": "12b716be6ae2ec729ffad02909c287d0f8dd704269d3c69315be7d11f785fc74",
+      "bytes": 827876
+    },
+    "godot/assets/textures/characters/aarav_orm.webp": {
+      "sha256": "99359f53f781ccad341788a6285de474c91129631fe553dcef2238643f306b01",
+      "bytes": 502320
+    },
+    "godot/assets/textures/characters/aarav_normal.webp": {
+      "sha256": "c47014b7a71dca3d6f10de94fbdb32c583651b38af783e88a39de25655e106fa",
+      "bytes": 1229376
+    },
+    "godot/assets/textures/characters/aarav_base.webp": {
+      "sha256": "19911d1c405a41814327900f6f80aff2380d64568b0498c62d244e2fd5438765",
+      "bytes": 375142
+    },
+    "godot/assets/models/makehuman/runner_meera.glb": {
+      "sha256": "6f77741b50da6693a82ac7d7c0f29c57ceede39668702df2721d1e322e93815d",
+      "bytes": 850856
+    },
+    "godot/assets/textures/characters/meera_normal.webp": {
+      "sha256": "decc2dabfe618bd24eaa076e0533a0fb09f79a94451bcc8ebc38115e3533a0e6",
+      "bytes": 1080424
+    },
+    "godot/assets/textures/characters/meera_base.webp": {
+      "sha256": "d1d04b07bc2f1cd4744996938a9cd509c17e076aedaccffeeb2d8952261f65d7",
+      "bytes": 424476
+    },
+    "godot/assets/textures/characters/meera_orm.webp": {
+      "sha256": "962659e84820c3d8e8f5b5ac8ca323418796a5a9ba956c80df1e95f4248f1079",
+      "bytes": 576232
+    },
+    "godot/assets/models/makehuman/runner_anaya.glb": {
+      "sha256": "593f3dce8cdc7d8d7e2d8de61deef985911724a3c96d22f4ad2cde2e16cc118f",
+      "bytes": 864400
+    },
+    "godot/assets/textures/characters/anaya_normal.webp": {
+      "sha256": "e7da9f86877db99460224019b94f4589c957900c0ed08533cb6831f44596c4ef",
+      "bytes": 917806
+    },
+    "godot/assets/textures/characters/anaya_base.webp": {
+      "sha256": "fb9bf386ac788132173090e563c4dc432a58406f6837a6fbd49ea657952b3800",
+      "bytes": 449548
+    },
+    "godot/assets/textures/characters/anaya_orm.webp": {
+      "sha256": "77f49ddf0a5f97937b47b7a67f063bf874d007e011546110f89ce1b112b9d159",
+      "bytes": 486382
+    },
+    "godot/assets/skins/portraits/aarav.webp": {
+      "sha256": "ae19dfa98e7c42d84533088de8fe2ea29ad18b149282c70c128048617bf7168c",
+      "bytes": 7684
+    },
+    "godot/assets/skins/portraits/meera.webp": {
+      "sha256": "2a5665d62ee964aba0f106925ddec42892232aa8e46db23dfbf249170a789278",
+      "bytes": 9764
+    },
+    "godot/assets/skins/portraits/anaya.webp": {
+      "sha256": "729b9a2f8d9387c0604dd034542b7fea01027c874d7b581bf37f449a24c412c0",
+      "bytes": 8420
+    },
+    "godot/assets/skins/portraits/rohan.webp": {
+      "sha256": "6e28f7693725b3374e87eeff7f032e1250f69777d2278fd3fe72d23ec0237f26",
+      "bytes": 8194
+    }
+  }
+}

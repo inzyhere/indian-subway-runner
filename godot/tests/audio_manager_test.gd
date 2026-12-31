@@ -1,0 +1,123 @@
+extends SceneTree
+const Manager = preload("res://scripts/audio/audio_manager.gd")
+const Field = preload("res://scripts/audio/field_audio.gd")
+const Story = preload("res://scripts/audio/story_voice.gd")
+var checks := 0
+var failures := 0
+func _initialize() -> void:
+	call_deferred("_run")
+func require(ok: bool, detail: String) -> void:
+	checks+=1
+	if not ok:
+		failures+=1
+		printerr("FAIL: ",detail)
+func advance_many(manager: Node, count: int, chase: bool, magnet: bool, traffic: Array=[],crowd: Array=[]) -> void:
+	for i in range(count):
+		manager.advance(0.15,chase,magnet,traffic,crowd)
+
+func _run() -> void:
+	var world:=Node3D.new()
+	root.add_child(world)
+	var actor:=Node3D.new()
+	world.add_child(actor)
+	var camera:=Camera3D.new()
+	world.add_child(camera)
+	camera.current=true
+	var music:=AudioStreamPlayer.new()
+	var actual: AudioStreamOggVorbis=load("res://assets/audio/music/chase_real.ogg")
+	music.stream=actual.duplicate()
+	(music.stream as AudioStreamOggVorbis).loop=true
+	world.add_child(music)
+	var night:=AudioStreamPlayer.new()
+	world.add_child(night)
+	var field:=Field.new()
+	world.add_child(field)
+	field.configure()
+	field.set_active(true)
+	var story:=Story.new()
+	world.add_child(story)
+	story.configure(music)
+	var manager:=Manager.new()
+	world.add_child(manager)
+	manager.configure(music,field,story,night,actor)
+	manager.apply_settings(true,true)
+	require(AudioServer.get_bus_count()>=7 and AudioServer.get_bus_send(AudioServer.get_bus_index(&"Ambient"))==&"SFX","hierarchical audio buses")
+	require(music.bus==&"BGM" and field._station.bus==&"Ambient" and field._step.bus==&"Foley" and story._voice.bus==&"Voice","existing real streams routed")
+	require(music.playing and is_equal_approx(music.volume_db,-30.0),"real music starts quietly")
+	advance_many(manager,12,true,false)
+	require(is_equal_approx(music.volume_db,-25.0),"smooth chase gain")
+	manager.request_duck(1.2)
+	advance_many(manager,2,true,false)
+	require(is_equal_approx(music.volume_db,-30.0),"5dB real cue duck")
+	advance_many(manager,20,true,false)
+	require(is_equal_approx(music.volume_db,-25.0),"duck releases after event")
+	require(story.play_event("platform_seven"),"genuine field PA event")
+	advance_many(manager,2,true,false)
+	require(is_equal_approx(music.volume_db,-30.0),"audible PA ducks real BGM")
+	var truck:=Node3D.new()
+	truck.name="Truck"
+	truck.position=Vector3(8,6,-12)
+	world.add_child(truck)
+	var second:=Node3D.new()
+	second.position=Vector3(-9,7,-10)
+	world.add_child(second)
+	var pickup:=Node3D.new()
+	pickup.position=Vector3(1,6,-3)
+	world.add_child(pickup)
+	var vendor:=Node3D.new()
+	vendor.name="ChaiVendor"
+	vendor.position=Vector3(5,0,-6)
+	world.add_child(vendor)
+	var traffic: Array=[{"actor":truck,"index":0},{"actor":second,"index":3},{"actor":pickup,"index":1}]
+	var crowd: Array=[{"actor":vendor}]
+	advance_many(manager,2,true,true,traffic,crowd)
+	require(manager._traffic.size()==2 and manager.traffic_events==2,"bounded real truck pool both nearby")
+	require(manager._traffic_targets.has(truck) and manager._traffic_targets.has(second) and not manager._traffic_targets.has(pickup),"vehicle type correct")
+	require(manager._vendor.playing and manager.vendor_events==1 and manager._vendor_target==vendor,"field market bed at real visible stall")
+	require(manager._magnet.playing and manager.magnet_starts==1 and manager._magnet.stream is AudioStreamOggVorbis and manager._magnet.stream.loop,"real transformer loop, not synthetic")
+	var original_children:=manager.get_child_count()
+	advance_many(manager,4,true,true,traffic,crowd)
+	require(manager.get_child_count()==original_children and manager.magnet_starts==1 and manager.vendor_events==1,"pool reused and cooldown")
+	truck.hide()
+	advance_many(manager,1,true,true,traffic,crowd)
+	require(not manager._traffic_targets.has(truck),"invisible pooled target stops")
+	await physics_frame
+	await create_timer(0.08).timeout
+	manager.set_lifecycle(true,false)
+	var clock_before: float=manager._clock
+	advance_many(manager,10,true,true,traffic,crowd)
+	require(manager._clock==clock_before and manager._magnet.stream_paused and story._voice.stream_paused,"explicit game pause freezes source clock and real PA")
+	require(music.playing and not music.stream_paused,"game pause retains low-volume music")
+	manager.set_lifecycle(true,true)
+	require(music.stream_paused,"OS background pauses music too")
+	manager.set_lifecycle(true,false)
+	require(not music.stream_paused and manager._magnet.stream_paused,"OS foreground cannot unpause gameplay")
+	manager.set_lifecycle(false,false)
+	manager.apply_settings(false,true)
+	require(not music.playing and AudioServer.is_bus_mute(AudioServer.get_bus_index(&"BGM")) and not AudioServer.is_bus_mute(AudioServer.get_bus_index(&"SFX")),"BGM toggle independent")
+	manager.apply_settings(true,false)
+	require(music.playing and AudioServer.is_bus_mute(AudioServer.get_bus_index(&"SFX")) and not manager._magnet.playing and not story._voice.playing and not field._step.playing,"effects toggle immediately silences spatial/voice/foley, not music")
+	manager.apply_settings(true,true)
+	require(not story._voice.playing,"no stale dialogue replay")
+	advance_many(manager,5,true,true,traffic,crowd)
+	require(manager._magnet.playing and manager.magnet_starts==2,"ongoing powerup resumes real loop")
+	advance_many(manager,5,true,false,traffic,crowd)
+	require(not manager._magnet.playing,"magnet expires with fade then stop")
+	manager.play_caught()
+	require(manager.caught_events==1 and field._action.stream==field._clips["gravel_impact"],"caught uses genuine recorded impact")
+	manager.play_recovery(true)
+	require(manager.recovery_events==1 and field._action.stream==field._clips["metal_a"],"recovery uses genuine roof foot contact")
+	manager.reset_sources()
+	require(not manager._vendor.playing and not manager._magnet.playing and not manager._traffic[0].playing and not manager._traffic[1].playing,"reset stops pooled sources")
+	manager.shutdown()
+	require(manager._magnet.stream==null and manager._vendor.stream==null and manager._traffic[0].stream==null and manager._traffic[1].stream==null,"capture/destroy drains all pooled decoders")
+	field.shutdown()
+	story.reset()
+	music.stop()
+	music.stream=null
+	await create_timer(0.25).timeout
+	world.queue_free()
+	await process_frame
+	await create_timer(0.1).timeout
+	print("audio_manager_test checks=",checks," failures=",failures)
+	quit(0 if failures==0 else 1)
