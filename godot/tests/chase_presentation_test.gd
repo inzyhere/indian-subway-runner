@@ -25,7 +25,7 @@ func _initialize() -> void:
 	for tick in range(420):
 		# Replay the exact authored opening via the real motor, with no
 		# input bypass or mocked collision result.
-		var v := 15.0
+		var v := 18.0
 		if not jumped and d+v*0.28>=Intro.LOW_CENTER:
 			jumped = motor.jump()
 			first_action_frame = tick
@@ -44,7 +44,7 @@ func _initialize() -> void:
 			delayed_crouch = true
 		for event in Intro.EVENTS:
 			var pos := float(event["center"])
-			var height := 1.10 if slide0>=6 and slide0<=33 and motor.slide_ticks>=6 and motor.slide_ticks<=33 else 1.85
+			var height := 1.10 if Motor.is_low_slide(slide0) and Motor.is_low_slide(motor.slide_ticks) else 1.85
 			for s in Profiles.volumes(event["kind"]):
 				var x := float(Motor.LANES[int(event["lane"])])+float(s["x"])
 				require(Contacts.solid(Vector3(-x,y0,d0-pos),Vector3(-x,motor.y,d-pos),s["width"],s["depth"],s["bottom"],s["top"],height)==INF,"authored opening actual swept collision")
@@ -54,8 +54,9 @@ func _initialize() -> void:
 	require(delayed_action_frame>first_action_frame,"pursuit actions are delayed, not mirroring same frame")
 	require(c.follow_z>3.0,"clean play expands visual pursuit gap")
 	for tick in range(120):
-		c.update(2.5,0,0,0,0,0,2.0,15,Motor.STEP)
+		c.update(2.6,0,0,0,0,0,2.0,18,Motor.STEP)
 	require(c.follow_z<2.0 and c.follow_x>1.5,"mistake brings pursuit close in same lane")
+	require(absf(c.camera_x-2.6*.45)<.01,"high camera follows 45% of actual player X")
 	require(c.samples.size()==Chase.CAPACITY,"history is bounded")
 	print("chase_presentation_test failures=",failures)
 	quit(0 if failures==0 else 1)

@@ -15,7 +15,7 @@ func _run()->void:
 	Lighting.apply(sun,env,probe)
 	assert(sun.directional_shadow_mode==DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS)
 	assert(is_equal_approx(sun.shadow_bias,0.03))
-	assert(sun.directional_shadow_max_distance==42.0)
+	assert(sun.directional_shadow_max_distance==40.0)
 	assert(env.environment.sky.sky_material is PhysicalSkyMaterial)
 	assert(env.environment.tonemap_mode==Environment.TONE_MAPPER_ACES)
 	assert(env.environment.fog_sky_affect==0.0 and env.environment.fog_aerial_perspective==1.0)

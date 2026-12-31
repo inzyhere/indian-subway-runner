@@ -2,6 +2,7 @@ extends SceneTree
 const Motor = preload("res://scripts/player/runner_motor.gd")
 const Contacts = preload("res://scripts/player/swept_contacts.gd")
 const Gesture = preload("res://scripts/input/gesture_router.gd")
+const Support = preload("res://scripts/player/support_solver.gd")
 var failures := 0
 
 func require(ok: bool, explanation: String) -> void:
@@ -13,25 +14,61 @@ func _initialize() -> void:
 	var motor := Motor.new()
 	motor.move(1)
 	require(motor.x == 0.0 and motor.lane == 2, "target changes before actual x; never use target for collision")
-	for i in range(14):
+	for i in range(7):
 		motor.step()
-	require(motor.x > 2.37 and motor.x <= 2.5, "lane change settles within 0.24 seconds")
+	require(motor.x > 2.35 and motor.x <= 2.6, "lane change reaches 90% at 0.117 seconds")
 	motor.move(-1)
 	motor.step()
-	require(motor.x < 2.5 and motor.x > 0, "reversal continuous")
+	require(motor.x < 2.6 and motor.x > 0, "reversal continuous")
 	motor.reset()
 	require(motor.jump(), "ground jump")
 	for i in range(18):
 		motor.step()
-	require(absf(motor.y - 1.44) < 0.01, "jump apex")
+	require(absf(motor.y - (Motor.LAUNCH*0.3-0.5*Motor.GRAVITY*0.3*0.3)) < 0.001, "ballistic jump with matched launch and gravity")
 	require(not motor.jump(), "no double jump")
+	motor.move(1)
+	for i in range(7):
+		motor.step()
+	require(motor.x>2.35 and motor.y>0.0,"full midair lane switch")
 	require(motor.slide(), "air down fast fall")
+	var initial_fast_vy:=motor.vy
 	motor.step()
 	require(motor.slide_ticks == 0, "standing collider in air")
+	require(absf(motor.vy-(initial_fast_vy-Motor.GRAVITY*3.0*Motor.STEP))<0.001,"slam uses exactly 3x gravity")
 	for i in range(15):
 		motor.step()
 	require(motor.y == 0.0 and motor.slide_ticks > 0, "fast fall buffers slide on land")
 	require(not motor.slide(), "cannot refresh slide repeatedly")
+	motor.reset()
+	require(motor.slide(),"ground roll accepted")
+	require(Motor.is_low_slide(motor.slide_ticks),"roll immediately uses low envelope")
+	for i in range(Motor.SLIDE_TICKS-1):
+		motor.step_lateral()
+	require(motor.slide_ticks==1,"0.65s timer is not prematurely expired")
+	motor.step_lateral(Motor.STEP,true)
+	require(motor.slide_ticks==1,"low pose retained until safe to expand")
+	motor.step_lateral()
+	require(motor.slide_ticks==0,"roll expands after clearance")
+	motor.request_jump()
+	for i in range(7):
+		require(motor.consume_pending(false).is_empty(),"buffered jump waits while airborne")
+	require(motor.consume_pending(true)=="jump","late input consumed on landing within 0.15s")
+	motor.reset()
+	motor.request_jump()
+	for i in range(10):
+		motor.consume_pending(false)
+	require(motor.consume_pending(true).is_empty(),"expired jump cannot auto-jump after long fall")
+	motor.request_slide()
+	motor.cancel_pending_input()
+	require(motor.consume_pending(true).is_empty(),"pause/focus cancel removes pending motor command")
+	var support := Support.new()
+	var ground := [{"id":0,"h0":0.0,"h1":0.0,"enter":0.0,"exit":1.0}]
+	support.reset(3.2,99)
+	support.grounded=false
+	support.vy=-4.0
+	support.step(Motor.STEP,ground,false,true)
+	require(absf(support.vy-(-4.0-Motor.GRAVITY*3.0*Motor.STEP))<0.001,"absolute roof support solver applies same 3x gravity")
+	require(absf(support.y-(3.2-4.0*Motor.STEP-0.5*Motor.GRAVITY*3.0*Motor.STEP*Motor.STEP))<0.001,"absolute swept parabola matches slam velocity")
 	var c := Contacts.solid(Vector3(0,0,-2), Vector3(0,0,2), .8, .1, 0, .85, 1.72)
 	require(c < INF and c > 0 and c < 1, "sweep catches thin obstacle at high speed")
 	require(Contacts.solid(Vector3(2.5,0,-2), Vector3(2.5,0,2), .8, .1, 0, .85, 1.72) == INF, "actual adjacent lane safe")
@@ -53,6 +90,10 @@ func _initialize() -> void:
 	g.press(3)
 	g.drag(3,Vector2(0,-50))
 	require(g.drain() == ["jump"],"new primary pointer accepted")
+	g.enqueue("right")
+	g.enqueue("right")
+	require(g.drain(0.20)==["right"],"one lateral action per physics tick")
+	require(g.drain().is_empty(),"remaining stale lateral action expires")
 	g.cancel_all()
 	require(g.active == -1 and g.queue.is_empty(),"pause clears gesture state")
 	print("motor_contacts_test failures=", failures)

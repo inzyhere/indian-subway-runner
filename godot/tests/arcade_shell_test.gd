@@ -1,0 +1,168 @@
+extends SceneTree
+
+const HUD = preload("res://scenes/ui/arcade_hud.tscn")
+const MENU = preload("res://scenes/ui/arcade_shell.tscn")
+var failures := 0
+var calls := {"pause":0, "start":0, "characters":0, "shop":0, "missions":0, "open":0, "ack":0, "play_again":0, "resume":0, "headstart":0, "settings":0, "records":0, "gifts":0, "home":0, "retry_save":0, "audio":0}
+
+func _initialize() -> void:
+	call_deferred("_run_test")
+
+func check(condition: bool, message: String) -> void:
+	if not condition:
+		failures += 1
+		push_error(message)
+
+func count(id: String) -> void:
+	calls[id] = int(calls[id]) + 1
+
+func _run_test() -> void:
+	root.size = Vector2i(720,1280)
+	var hud: Control = HUD.instantiate()
+	var menu: Control = MENU.instantiate()
+	root.add_child(hud)
+	root.add_child(menu)
+	hud.pause_requested.connect(func(): count("pause"))
+	menu.start_requested.connect(func(): count("start"))
+	menu.characters_requested.connect(func(): count("characters"))
+	menu.shop_requested.connect(func(): count("shop"))
+	menu.missions_requested.connect(func(): count("missions"))
+	menu.open_box_requested.connect(func(): count("open"))
+	menu.reward_acknowledged.connect(func(): count("ack"))
+	menu.play_again_requested.connect(func(): count("play_again"))
+	menu.resume_requested.connect(func(): count("resume"))
+	menu.headstart_requested.connect(func(): count("headstart"))
+	menu.gifts_requested.connect(func(): count("gifts"))
+	menu.settings_requested.connect(func(): count("settings"))
+	menu.records_requested.connect(func(): count("records"))
+	menu.home_requested.connect(func(): count("home"))
+	menu.retry_save_requested.connect(func(): count("retry_save"))
+	menu.audio_setting_changed.connect(func(key,enabled):
+		check(key=="music" and not enabled,"Music setting signal")
+		count("audio"))
+	await process_frame
+	await process_frame
+	var top: HBoxContainer = hud.get_node("SafeArea/TopRow")
+	var left: VBoxContainer = top.get_node("LeftStack")
+	var right: VBoxContainer = top.get_node("RightStack")
+	var coin: Label = right.get_node("CoinPill/CoinValue")
+	var magnet: PanelContainer = left.get_node("MagnetChip")
+	var timer: ProgressBar = magnet.get_node("MagnetStack/Timer")
+	hud.update_run(999999999, 2, 99999999)
+	hud.update_magnet(6.25,10.0)
+	await process_frame
+	check(coin.text=="₹ 99999999", "Coin total projected")
+	check(magnet.visible and is_equal_approx(timer.value,6.25), "Active timer reflects precise remaining")
+	check(left.get_global_rect().end.x <= right.get_global_rect().position.x, "HUD columns never overlap")
+	check(right.get_global_rect().end.x <= hud.get_global_rect().end.x, "HUD stays within safe screen")
+	hud.pulse_coins()
+	await create_timer(0.24,true).timeout
+	check(coin.scale.is_equal_approx(Vector2.ONE), "Coin tween returns to resting scale")
+	hud.update_magnet(0.0,10.0)
+	check(not magnet.visible,"Expired magnet hidden")
+	left.get_node("Pause").pressed.emit()
+	check(calls.pause==1,"Pause signal")
+	menu.show_home(345,1234)
+	var home: VBoxContainer = menu.get_node("SafeArea/Home")
+	var bottom: HBoxContainer = home.get_node("BottomNavigation")
+	await process_frame
+	check(home.visible and not menu.get_node("ModalScrim").visible,"Title keeps live view readable")
+	check(bottom.get_global_rect().end.y <= menu.get_global_rect().end.y,"Bottom nav within viewport")
+	for id in ["missions","characters","shop"]:
+		bottom.get_node(id.capitalize()).pressed.emit()
+		check(calls[id]==1,"Navigation route: "+id)
+	home.get_node("TapToRun").pressed.emit()
+	check(calls.start==1,"Start signal")
+	var headstart: Button = home.get_node("InventoryActions/Headstart")
+	var gifts: Button = home.get_node("InventoryActions/Gifts")
+	menu.set_pending_gifts(3)
+	check(gifts.visible and gifts.text.contains("3"),"Gift inventory projected")
+	gifts.pressed.emit()
+	check(calls.gifts==1,"Gift inventory route")
+	menu.set_pending_gifts(0)
+	home.get_node("TopMetrics/BestRecords").pressed.emit()
+	home.get_node("TopMetrics/Settings").pressed.emit()
+	check(calls.records==1 and calls.settings==1,"Records and settings stay reachable")
+	check(not headstart.visible, "Headstart hidden until available")
+	menu.set_headstarts(2)
+	check(headstart.visible and headstart.text.contains("2"), "Headstart inventory projected")
+	headstart.pressed.emit()
+	check(calls.headstart==1, "Headstart emits request only")
+	menu.set_headstarts(0)
+	menu.show_settings(true,false)
+	var modal: Control = menu.get_node("SafeArea/Modal")
+	var body: VBoxContainer = modal.get_node("SummaryCard/CardBody")
+	var action: Button = body.get_node("PrimaryAction")
+	var open: Button = body.get_node("OpenBox")
+	var ack: Button = body.get_node("AcknowledgeReward")
+	var go_home: Button = body.get_node("ReturnHome")
+	var music: CheckButton = body.get_node("AudioSettings/Music")
+	check(music.button_pressed and not go_home.visible,"Home settings controls")
+	music.button_pressed = false
+	check(calls.audio==1,"Audio preferences route")
+	action.pressed.emit()
+	check(calls.resume==1,"Settings Back signal")
+	menu.show_pause(true,true)
+	check(go_home.visible,"Pause End Run & Home reachable")
+	action.pressed.emit()
+	check(calls.resume==2,"Resume signal")
+	menu.show_results(273.9, 19, true, 2)
+	await process_frame
+	check(not home.visible and modal.visible,"Result card replaces menu")
+	check(body.get_node("NewBest").visible and open.visible,"Summary + pending boxes")
+	check(body.get_node("Summary").text.contains("274 m"),"Rounded distance")
+	menu.set_save_failed(true)
+	check(not menu.can_leave() and go_home.disabled and open.disabled,"Failed finish locks leave and gift")
+	open.pressed.emit()
+	go_home.pressed.emit()
+	action.pressed.emit()
+	check(calls.open==0 and calls.home==0 and calls.retry_save==1 and calls.play_again==0,"Failed finish only permits retry")
+	menu.set_save_failed(false)
+	check(menu.can_leave() and not open.disabled,"Saved retry unlocks flow")
+	open.pressed.emit()
+	open.pressed.emit()
+	action.pressed.emit()
+	check(calls.play_again==0,"Run retry blocked during open transaction")
+	await create_timer(0.45,true).timeout
+	check(calls.open==1,"One open request despite double tap")
+	menu.show_reward({"id":1,"kind":"coins","amount":1500},1)
+	check(ack.visible and action.disabled and not open.visible and go_home.disabled and not menu.can_leave(),"Claimed reveal locks other actions")
+	check(body.get_node("Reward").text=="₹ 1500 COINS!","Actual wallet reward projected")
+	ack.pressed.emit()
+	check(calls.ack==1,"Acknowledgement requested")
+	menu.acknowledge_reward(false)
+	check(not ack.disabled and action.disabled,"Failed acknowledge stays locked")
+	ack.pressed.emit()
+	menu.acknowledge_reward(true)
+	check(calls.ack==2 and open.visible and not action.disabled,"Successful durable acknowledgement unlocks actions")
+	# App-start recovery with an already claimed and unacknowledged box.
+	menu.show_results(12.0,1,false,0)
+	menu.show_reward({"id":2,"kind":"skin_tokens","amount":1},0)
+	check(action.disabled and ack.visible,"Restored claim requires acknowledgement")
+	menu.acknowledge_reward(true)
+	check(not action.disabled and not open.visible,"No more gifts after acknowledgement")
+	action.pressed.emit()
+	check(calls.play_again==1,"Retry signal emitted without scene reload")
+	menu.show_results(12,1,false,1)
+	open.pressed.emit()
+	await create_timer(0.45,true).timeout
+	menu.show_reward({},1)
+	check(open.visible and not open.disabled and not action.disabled,"Failed commit stays retryable")
+	menu.show_gifts(2)
+	check(body.get_node("Title").text=="MYSTERY BOXES" and not go_home.visible,"Inventory view has no fake result")
+	action.pressed.emit()
+	check(calls.home==1 and calls.play_again==1,"Gift view returns home rather than starts run")
+	menu.hide()
+	hud.show()
+	await process_frame
+	root.size = Vector2i(540,1200)
+	hud.update_magnet(5.0,10.0)
+	await process_frame
+	await process_frame
+	check(left.get_global_rect().end.x <= right.get_global_rect().position.x, "HUD separated at 540 logical width")
+	hud.queue_free()
+	menu.queue_free()
+	await process_frame
+	if failures==0:
+		print("ARCADE_SHELL_TEST_PASS safe HUD, timer, pause, routes, title, claimed reward/ack/retry, in-place replay")
+	quit(0 if failures==0 else 1)

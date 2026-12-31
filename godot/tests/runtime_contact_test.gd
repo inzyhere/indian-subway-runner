@@ -47,7 +47,7 @@ func _run() -> void:
 	require(game._gap == 8.0,"ground slide clears overhead volume")
 	game._reset_run(true)
 	game._motor.slide_ticks = 37
-	game._previous_slide_ticks = 38
+	game._previous_slide_ticks = 0
 	game._previous_feet = Vector3.ZERO
 	game._tick_displacement = 0.5
 	game._spawn_obstacle(1,"high",0)
@@ -66,8 +66,8 @@ func _run() -> void:
 	game._check_collisions()
 	require(game._gap == 5.0, "measured Metro front collision")
 	game._reset_run(true, 42)
-	game._motor.x = 2.5
-	game._previous_feet = Vector3(2.5,0,0)
+	game._motor.x = 2.6
+	game._previous_feet = Vector3(2.6,0,0)
 	game._spawn_obstacle(1,"train",0)
 	game._tick_displacement = 0.0
 	game._check_collisions()

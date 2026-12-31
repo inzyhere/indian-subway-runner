@@ -137,8 +137,9 @@ func reset() -> void:
 	_exertion_time = 0.0
 	_breath_next = 8.0
 
-func coin() -> void:
+func coin(pitch: float = 1.0) -> void:
 	if _active and _enabled and not _paused:
+		_coin.pitch_scale = clampf(pitch,1.0,1.30)
 		_coin.play()
 		coin_events += 1
 

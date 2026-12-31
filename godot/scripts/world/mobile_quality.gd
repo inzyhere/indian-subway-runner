@@ -2,7 +2,7 @@ extends RefCounted
 ## Conservative thermal/frame-pressure fallback, visual quality only.
 ## Runs on actual Android Mobile renderer; never influences route or physics.
 var scale:=0.85
-var shadow_distance:=42.0
+var shadow_distance:=40.0
 var _window:=0.0
 var _frames:=0
 var _slow:=0
@@ -38,17 +38,23 @@ func observe(dt:float)->bool:
 		_bad_windows=0
 		_good_windows=0
 		if scale>.751:
-			scale=maxf(.75,scale-.05)
+			scale=.75
 			return true
 		if shadow_distance>35.0:
 			shadow_distance=35.0
 			return true
+		if scale>.671:
+			scale=.67
+			return true
 	if _good_windows>=12:
 		_good_windows=0
-		if shadow_distance<42:
-			shadow_distance=42
+		if scale<.749:
+			scale=.75
+			return true
+		if shadow_distance<40.0:
+			shadow_distance=40.0
 			return true
 		if scale<.849:
-			scale=minf(.85,scale+.05)
+			scale=.85
 			return true
 	return false

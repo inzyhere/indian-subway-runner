@@ -21,6 +21,9 @@ const ENGINE_HALF_DEPTH := 4.8
 const CONSIST_HALF_DEPTH := 22.62
 const ROLLING_WIDTH := 1.07
 const ROLLING_TOP := 3.16
+const COACH_HALF_DEPTH := 7.0
+const COACH_HALF_WIDTH := 1.08
+const COACH_TOP := 3.2
 const LOW_HALF_DEPTH := 0.35
 const HIGH_HALF_DEPTH := 0.30
 
@@ -30,10 +33,14 @@ static func half_depth(kind: String) -> float:
 		"metro": return METRO_HALF_DEPTH
 		"engine": return ENGINE_HALF_DEPTH
 		"consist": return CONSIST_HALF_DEPTH
+		"coach","ramp_coach","moving_coach": return COACH_HALF_DEPTH
+		"bridge_consist": return CONSIST_HALF_DEPTH
 		"high": return HIGH_HALF_DEPTH
 	return LOW_HALF_DEPTH
 
 static func volumes(kind: String) -> Array[Dictionary]:
+	if kind in ["coach","ramp_coach","moving_coach"]:
+		return [{"x":0.0,"width":COACH_HALF_WIDTH,"depth":COACH_HALF_DEPTH,"bottom":0.0,"top":COACH_TOP-0.12}]
 	if kind == "train":
 		return [{"x": 0.0, "width": TRAIN_HALF_WIDTH, "depth": TRAIN_HALF_DEPTH, "bottom": 0.0, "top": TRAIN_TOP}]
 	if kind == "metro":
@@ -43,14 +50,14 @@ static func volumes(kind: String) -> Array[Dictionary]:
 	if kind == "high":
 		# Centre luggage/beam, plus separate posts with full vertical footprint.
 		return [
-			{"x": 0.0, "width": 0.99, "depth": 0.30, "bottom": 1.145, "top": 2.16},
-			{"x": -0.94, "width": 0.15, "depth": 0.20, "bottom": 0.0, "top": 2.16},
-			{"x": 0.94, "width": 0.15, "depth": 0.20, "bottom": 0.0, "top": 2.16}
+			{"x": 0.0, "width": 0.99, "depth": 0.30, "bottom": 1.2, "top": 2.27},
+			{"x": -0.94, "width": 0.15, "depth": 0.20, "bottom": 0.0, "top": 2.27},
+			{"x": 0.94, "width": 0.15, "depth": 0.20, "bottom": 0.0, "top": 2.27}
 		]
-	return [{"x": 0.0, "width": 0.96, "depth": LOW_HALF_DEPTH, "bottom": 0.0, "top": 0.82}]
+	return [{"x": 0.0, "width": 0.96, "depth": LOW_HALF_DEPTH, "bottom": 0.0, "top": 1.1}]
 
 static func is_train(kind: String) -> bool:
-	return kind in ["train", "metro", "engine", "consist"]
+	return kind in ["train", "metro", "engine", "consist", "coach", "ramp_coach", "moving_coach"]
 
 static func rail_vehicle_model(kind: String) -> String:
 	match kind:

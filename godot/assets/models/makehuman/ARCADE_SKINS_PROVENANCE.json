@@ -1,0 +1,251 @@
+{
+  "source_license": "CC0 graphical assets",
+  "source_archive": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+  "source_archive_sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+  "mpfb_source": "https://github.com/makehumancommunity/mpfb2/tree/d0a32e57a7f915cb2f2b95410e2117648c7bbb7e",
+  "mpfb_source_zip_sha256": "b50c69cea33cce250ca49d838079904da7fb84a21943f3cb7fc5a9bb3e0165f8",
+  "source_runner_glb_sha256": "45d5842822c16a51ef466221d1a2c88f954ec6bd95948e0da59b1e79f34c0ed0",
+  "source_body_rig": "same original MakeHuman authored runner blend, 56 bones, all six original animation channels preserved byte-identical, newly authored stumble exact same keys across variants",
+  "garments": {
+    "classic": "male_casualsuit05",
+    "metro": "male_casualsuit01",
+    "monsoon": "male_casualsuit02 (hue change on blue cloth)",
+    "sunset": "male_casualsuit03"
+  },
+  "variants": {
+    "classic": {
+      "id": "classic",
+      "parts": {
+        "skin": {
+          "before": 8767,
+          "after": 2650
+        },
+        "cloth": {
+          "before": 5996,
+          "after": 2579
+        },
+        "shoes": {
+          "before": 3064,
+          "after": 1200
+        },
+        "hair": {
+          "before": 1050,
+          "after": 1050
+        },
+        "eyebrow": {
+          "before": 192,
+          "after": 192
+        },
+        "eyes": {
+          "before": 172,
+          "after": 172
+        }
+      },
+      "triangles": 7843,
+      "bones": 56,
+      "sha256": "3ae79ffa3b5193cf2ae4aed645605fd4e130ad7b69d286518d26c52b7367cd21"
+    },
+    "metro": {
+      "id": "metro",
+      "parts": {
+        "skin": {
+          "before": 8767,
+          "after": 2650
+        },
+        "shoes": {
+          "before": 3064,
+          "after": 1200
+        },
+        "hair": {
+          "before": 1050,
+          "after": 1050
+        },
+        "eyebrow": {
+          "before": 192,
+          "after": 192
+        },
+        "eyes": {
+          "before": 172,
+          "after": 172
+        },
+        "cloth": {
+          "before": 16672,
+          "after": 2580
+        }
+      },
+      "triangles": 7844,
+      "bones": 56,
+      "sha256": "961b3ef19a9b9aca6c72d77f41d3c39b02796a4b2ce2471e18bbbc4ea599fcd8"
+    },
+    "monsoon": {
+      "id": "monsoon",
+      "parts": {
+        "skin": {
+          "before": 8767,
+          "after": 2650
+        },
+        "shoes": {
+          "before": 3064,
+          "after": 1200
+        },
+        "hair": {
+          "before": 1050,
+          "after": 1050
+        },
+        "eyebrow": {
+          "before": 192,
+          "after": 192
+        },
+        "eyes": {
+          "before": 172,
+          "after": 172
+        },
+        "cloth": {
+          "before": 4120,
+          "after": 2579
+        }
+      },
+      "triangles": 7843,
+      "bones": 56,
+      "sha256": "7e826ec00c43237ff181126710e0df3c7fb97e5fd881e26b87fe8aca4156f419"
+    },
+    "sunset": {
+      "id": "sunset",
+      "parts": {
+        "skin": {
+          "before": 8767,
+          "after": 2650
+        },
+        "shoes": {
+          "before": 3064,
+          "after": 1200
+        },
+        "hair": {
+          "before": 1050,
+          "after": 1050
+        },
+        "eyebrow": {
+          "before": 192,
+          "after": 192
+        },
+        "eyes": {
+          "before": 172,
+          "after": 172
+        },
+        "cloth": {
+          "before": 4800,
+          "after": 2580
+        }
+      },
+      "triangles": 7844,
+      "bones": 56,
+      "sha256": "14eaefe0ea8a7be6fd6b3c033016fcc79364caaadb0b88f6c3dae91259a985a2"
+    }
+  },
+  "derived": {
+    "godot/assets/models/makehuman/runner-classic-mobile.glb": {
+      "sha256": "3ae79ffa3b5193cf2ae4aed645605fd4e130ad7b69d286518d26c52b7367cd21",
+      "bytes": 864404
+    },
+    "godot/assets/models/makehuman/runner-metro-mobile.glb": {
+      "sha256": "961b3ef19a9b9aca6c72d77f41d3c39b02796a4b2ce2471e18bbbc4ea599fcd8",
+      "bytes": 852936
+    },
+    "godot/assets/models/makehuman/runner-monsoon-mobile.glb": {
+      "sha256": "7e826ec00c43237ff181126710e0df3c7fb97e5fd881e26b87fe8aca4156f419",
+      "bytes": 848756
+    },
+    "godot/assets/models/makehuman/runner-sunset-mobile.glb": {
+      "sha256": "14eaefe0ea8a7be6fd6b3c033016fcc79364caaadb0b88f6c3dae91259a985a2",
+      "bytes": 856056
+    },
+    "godot/assets/textures/characters/skin_metro_base.webp": {
+      "sha256": "d2b4ab9b10fbc0b113aa9aed557b0498977dbabe17e29a7047bd48f7537f7784",
+      "bytes": 101380
+    },
+    "godot/assets/textures/characters/skin_monsoon_base.webp": {
+      "sha256": "d69bfe265d39ca7596ceb60dd988e88279904487f61a72b7495f7d70b28f70a7",
+      "bytes": 124906
+    },
+    "godot/assets/textures/characters/skin_sunset_orm.webp": {
+      "sha256": "51822e4fa0ad7477ae41b02dce69088311037e77105702b2a0b77607dd449f94",
+      "bytes": 390124
+    },
+    "godot/assets/textures/characters/skin_monsoon_normal.webp": {
+      "sha256": "fd5050308226171fe861d87e7e0363c287b035a7a589a47d84c587baf34865a1",
+      "bytes": 396652
+    },
+    "godot/assets/textures/characters/skin_sunset_base.webp": {
+      "sha256": "1706f3e7588ed84a5a4b8e5b6f1613fb99ab3b42309df9a581fcd93888607af0",
+      "bytes": 194442
+    },
+    "godot/assets/textures/characters/skin_monsoon_orm.webp": {
+      "sha256": "d7ec7b6386b0bc744133645e13c65a605e836c719b72c796e9f65b05ede61c24",
+      "bytes": 228094
+    },
+    "godot/assets/textures/characters/skin_metro_normal.webp": {
+      "sha256": "6164d78dfbab7dfdeebc938e2deef2ab956985cf81c0b34c70aa868c9645ee46",
+      "bytes": 441434
+    },
+    "godot/assets/textures/characters/skin_sunset_normal.webp": {
+      "sha256": "b906743a60728eaf8a65275128aca0963085439547a6dbec0426407d17af8af0",
+      "bytes": 710110
+    },
+    "godot/assets/textures/characters/skin_metro_orm.webp": {
+      "sha256": "913625901d5c1f37fa5519cc2c02f628f90b6e1336684ca0398d4fa50727f8c4",
+      "bytes": 169584
+    },
+    "godot/assets/skins/portraits/classic.webp": {
+      "sha256": "62282fe98f58abe74d79dd0f0ea5b21422cd529c029fe4210b96de0bf9ab6286",
+      "bytes": 8928
+    },
+    "godot/assets/skins/portraits/monsoon.webp": {
+      "sha256": "f99351c41955fee7d9e7789bd6873fdf056932b9f9058dae483374008ef8cdf0",
+      "bytes": 7828
+    },
+    "godot/assets/skins/portraits/sunset.webp": {
+      "sha256": "49c9eb0bbb0dad17c4340e527642f5753901b5b5e201cf88d480e310c1d0278f",
+      "bytes": 9798
+    },
+    "godot/assets/skins/portraits/metro.webp": {
+      "sha256": "2520720b1ab828071250813cdac74088ac2d330d65851491cfa058350566c1ce",
+      "bytes": 7476
+    },
+    "godot/assets/models/makehuman/detective-mobile-lod.glb": {
+      "sha256": "24c47f2cce1e60e46e632c059005617feaa0cd8b56eb501eb70f73d71600fa83",
+      "bytes": 993872
+    }
+  },
+  "tc_optional_lod": {
+    "id": "tc",
+    "parts": {
+      "skin": {
+        "before": 8572,
+        "after": 4000
+      },
+      "cloth": {
+        "before": 7777,
+        "after": 4200
+      },
+      "shoes": {
+        "before": 3320,
+        "after": 1800
+      },
+      "hair": {
+        "before": 2243,
+        "after": 1500
+      },
+      "eyebrow": {
+        "before": 192,
+        "after": 192
+      },
+      "eyes": {
+        "before": 172,
+        "after": 172
+      }
+    },
+    "triangles": 11864,
+    "bones": 56,
+    "sha256": "24c47f2cce1e60e46e632c059005617feaa0cd8b56eb501eb70f73d71600fa83"
+  }
+}

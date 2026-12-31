@@ -12,7 +12,7 @@ const PLAYER_START_YAW := 1.32
 const DETECTIVE_START_YAW := -1.82
 const HOME_CAMERA := Vector3(2.7,2.1,5.1)
 const HOME_TARGET := Vector3(0.50,1.05,-0.05)
-const GAME_TARGET := Vector3(0,0.60,-5.5)
+const GAME_TARGET := Vector3(0,0.543632,-5.5) # 22° at the high chase camera offset.
 
 static func _progress(t: float, start: float, duration: float) -> float:
 	return clampf((t-start)/duration,0.0,1.0)

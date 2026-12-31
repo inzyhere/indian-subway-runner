@@ -68,7 +68,7 @@ func _run() -> void:
 	game._support_solver.reset(Roof.HEIGHT,id)
 	game._motor.y=0.0
 	game._motor.vy=0.0
-	game._motor.x=2.5
+	game._motor.x=2.6
 	game._motor.lane=2
 	game._update_roof_support(Motor.STEP,0.0,false,false)
 	require(game._roof_floor==0.0 and absf(game._support_solver.y-Roof.HEIGHT)<0.02,"step off preserves height and falls")

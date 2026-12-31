@@ -1,4 +1,5 @@
 extends SceneTree
+const Motor=preload("res://scripts/player/runner_motor.gd")
 var failures := 0
 func _initialize() -> void:
 	call_deferred("_run")
@@ -52,18 +53,19 @@ func _run() -> void:
 	for tick in range(10):
 		game._update_player(1.0 / 60.0)
 	require(game._player_anim.assigned_animation == "roll", "actual original roll clip")
-	require(absf(game._player_anim.current_animation_position - 10.0 / 60.0) < 0.02, "slide samples fixed physics time")
+	require(absf(game._player_anim.current_animation_position - Motor.roll_pose_time(game._motor.slide_ticks)) < 0.005, "slide samples the measured low clip envelope at fixed physics time")
 	require(game._low_slide_pose(game._motor.slide_ticks), "mid slide low envelope")
 	var runner_skeleton := find_skeleton(game._player_body)
 	var root_bone := runner_skeleton.find_bone("Root")
 	require(root_bone>=0 and game._player_anim.has_animation("roll"),"real rig contains original roll animation")
+	game._pose_action("roll",8.0/60.0)
 	var first_pose := runner_skeleton.get_bone_pose(root_bone)
 	game._pose_action("roll",19.0/60.0)
 	var turned_pose := runner_skeleton.get_bone_pose(root_bone)
 	require(first_pose.basis.orthonormalized().get_rotation_quaternion().angle_to(turned_pose.basis.orthonormalized().get_rotation_quaternion())>2.0,"root makes a genuine tumbling rotation")
-	game._pose_action("roll",10.0/60.0)
+	game._pose_action("roll",Motor.roll_pose_time(game._motor.slide_ticks))
 
-	for tick in range(28):
+	for tick in range(Motor.SLIDE_TICKS-10):
 		game._update_player(1.0 / 60.0)
 	require(game._player_anim.current_animation == "run" and game._player_anim.is_playing(), "returns to run")
 	game._jump()
@@ -85,10 +87,32 @@ func _run() -> void:
 			var feet: Vector2 = game._camera.unproject_position(game._player.global_position)
 			var head: Vector2 = game._camera.unproject_position(game._player.global_position + Vector3(0,1.70,0))
 			require(feet.x > viewport.x*0.06 and feet.x < viewport.x*0.94, "outer lane stays framed")
-			require((feet.y-head.y)/viewport.y > 0.13 and (feet.y-head.y)/viewport.y < 0.40, "character readable at play camera distance")
+			require((feet.y-head.y)/viewport.y > 0.115 and (feet.y-head.y)/viewport.y < 0.28, "character readable at play camera distance")
 			var detective_head: Vector2 = game._camera.unproject_position(game._pursuer.global_position + Vector3(0,1.65,0))
 			require(detective_head.x > viewport.x*0.02 and detective_head.x < viewport.x*0.98 and detective_head.y > viewport.y*0.10 and detective_head.y < viewport.y*0.93, "detective is actually framed behind runner")
 			require(absf(detective_head.x-head.x) > viewport.x * 0.025, "detective keeps a readable offset behind runner")
+	# Exercise the actual main-scene buffer and high-barrier clearance
+	# using the authoritative virtual-support solver and swept volumes.
+	game._reset_run(true,42)
+	game._jump()
+	for tick in range(32):
+		game._update_player(Motor.STEP)
+	require(not game._support_solver.grounded,"real main-scene runner airborne before buffered command")
+	game._jump()
+	for tick in range(12):
+		game._update_player(Motor.STEP)
+	require(not game._support_solver.grounded and game._motor.vy>0.0,"real main-scene jump buffer triggers following landing")
+	game._reset_run(true,42)
+	game._spawn_obstacle(1,"high",0)
+	game._motor.slide_ticks=1
+	game._update_player(Motor.STEP)
+	require(game._motor.slide_ticks==1,"actual overhead prevents premature final roll expansion")
+	var beam:Node3D=game._obstacles[-1]["node"]
+	beam.position.z=4.0
+	game._update_player(Motor.STEP)
+	require(game._motor.slide_ticks==0,"clear overhead releases held low pose")
+	require(is_equal_approx(game._camera.rotation_degrees.x,-22.0),"actual high-angle chase pitch")
+	require(absf(game._camera_base.y-6.2)<0.001 and absf(game._camera_base.z-8.5)<0.001,"actual requested chase offset")
 	game._spawn_coin(1,-4)
 	var coin: Node3D = game._coins[-1]["node"]
 	var gold_count := 0

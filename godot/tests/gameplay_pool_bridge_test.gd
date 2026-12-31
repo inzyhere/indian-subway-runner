@@ -33,7 +33,7 @@ func _run()->void:
 			assert(game._gameplay_pool.active_count==game._obstacles.size()+game._coins.size()+game._powerups.size())
 			if tick%60==0:
 				await process_frame
-		assert(game._bridge_phase==4 and game._bridge_ticks>0 and game._bridge_coins>0)
+		assert(game._capture_roof_transfer and game._bridge_phase==4 and game._bridge_ticks>0 and game._bridge_coins>0)
 		assert(game._running)
 	game._reset_run(false,42)
 	assert(game._gameplay_pool.active_count==0)
@@ -44,7 +44,7 @@ func _run()->void:
 	var node:Node3D=obstacle["node"]
 	var bridge:=node.get_node("ArcadeBridge/CrossTrackConcreteDeck") as MeshInstance3D
 	assert(bridge!=null and bridge.get_aabb().size.x>bridge.get_aabb().size.z)
-	assert(bridge.get_parent().position.x==2.5 and Roof.BRIDGE_HALF<10.0)
+	assert(is_equal_approx(bridge.get_parent().position.x,2.6) and Roof.BRIDGE_HALF<10.0)
 	var deck:=node.get_node("ArcadeDeck") as MeshInstance3D
 	var roof_top:=node.get_node("RoofSupportTop") as Marker3D
 	var bridge_top:=bridge.get_parent().get_node("BridgeSupportTop") as Marker3D

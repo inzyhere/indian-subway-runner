@@ -33,15 +33,19 @@ jobs:
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/mobile-witness"
           set +e
-          timeout 300 xvfb-run -a -s "-screen 0 1024x1400x24" "$RUNNER_TEMP/godot/godot" --path godot --windowed --resolution 480x854 --audio-driver Dummy --rendering-method mobile --rendering-driver vulkan --script tests/mobile_visual_witness.gd -- --mobile-witness-dir="$RUNNER_TEMP/mobile-witness" 2>&1 | tee mobile-render.log
+          timeout 420 xvfb-run -a -s "-screen 0 1024x1400x24" "$RUNNER_TEMP/godot/godot" --path godot --windowed --resolution 480x854 --audio-driver Dummy --rendering-method mobile --rendering-driver vulkan --script tests/mobile_visual_witness.gd -- --mobile-witness-dir="$RUNNER_TEMP/mobile-witness" 2>&1 | tee mobile-render.log
           status=${PIPESTATUS[0]}
           set -e
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" mobile-render.log; then exit 1; fi
           grep -F "MOBILE_RENDERER method=mobile driver=vulkan" mobile-render.log
-          grep -F "MOBILE_VISUAL_WITNESS" mobile-render.log | grep -F "bridge_phase=4" | grep -F "captures=10" | grep -F "rejected=0"
-          test "$(find "$RUNNER_TEMP/mobile-witness" -name '*.png' -type f -size +0c | wc -l)" -eq 10
+          grep -F "MOBILE_VISUAL_WITNESS" mobile-render.log | grep -F "bridge_phase=4" | grep -F "captures=13" | grep -F "rejected=0"
+          test "$(find "$RUNNER_TEMP/mobile-witness" -name '*.png' -type f -size +0c | wc -l)" -eq 13
           test -s "$RUNNER_TEMP/mobile-witness/mobile-bridge-phase-2.png"
           test -s "$RUNNER_TEMP/mobile-witness/mobile-bridge-phase-4.png"
+          test -s "$RUNNER_TEMP/mobile-witness/mobile-adjacent-roof.png"
+          test -s "$RUNNER_TEMP/mobile-witness/mobile-magnet-ui-witness.png"
+          test -s "$RUNNER_TEMP/mobile-witness/mobile-gift-ui-witness.png"
+          grep -F "COACH_ROOF_TRANSFER" mobile-render.log
           grep -F "CAPTURE_SHUTDOWN drained" mobile-render.log
           if [[ "$status" -ne 0 ]]; then
             # The witnessed scene and all artifact frames must exist before a

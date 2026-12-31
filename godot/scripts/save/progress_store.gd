@@ -1,196 +1,417 @@
 extends RefCounted
-
-# Two independent app-private slots. Never overwrite the last valid generation.
-# Integrity hash detects corruption, not adversarial tampering.
-const VERSION := 2
+## Offline-only earned rewards. Two checksummed generations; not cheat protection.
+const VERSION := 3
+const MAX_COUNT := 1000000000
+const MAX_BOXES := 128
+const MAX_BYTES := 128 * 1024
 const OUTFIT_COSTS := {"classic":0,"metro":100,"monsoon":250,"sunset":500}
-const MAX_BYTES := 16384
-const MAX_COUNTER := 1000000000
+const MAX_COUNTER := MAX_COUNT
 var directory: String
-var generation := 0
-var active_slot := -1
-var read_only := false
-var data := {}
-var recovery := ""
+var data: Dictionary
+var generation: int = 0
+var active_slot: int = -1
+var read_only: bool = false
+var recovery: String = ""
+var memory_only := false
 
 func _init(root: String = "user://") -> void:
 	directory = root
 	data = defaults()
 
 static func defaults() -> Dictionary:
-	return {"best_score": 0, "best_distance_m": 0, "runs": 0, "coins_total": 0, "music": true, "effects": true, "coins_wallet": 0, "owned_outfits":["classic"], "selected_outfit":"classic"}
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	return {
+		"best_score": 0, "best_distance_m": 0, "runs": 0,
+		"coins_total": 0, "coins_wallet": 0, "skin_tokens": 0, "headstarts": 0,
+		"owned_outfits": ["classic"], "selected_outfit": "classic",
+		"magnet_level": 0, "pending_boxes": [], "last_reveal": {},
+		"seed": rng.randi(), "next_box_id": 1, "next_run_id": 1,
+		"active_run": 0, "last_finished_run": 0, "active_headstart": false, "music": true, "effects": true
+	}
+
+static func _whole(n: Variant, maximum: int = MAX_COUNT) -> bool:
+	return (n is int or n is float) and is_finite(float(n)) and float(n) == floor(float(n)) and float(n) >= 0.0 and float(n) <= float(maximum)
+
+static func _valid_id(id: Variant) -> bool:
+	if not id is String or id.length() == 0 or id.length() > 64:
+		return false
+	for ch: String in id:
+		if not ch in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-":
+			return false
+	return true
+
+static func _valid_box(value: Variant) -> bool:
+	if not value is Dictionary or not _whole(value.get("id")) or int(value["id"]) == 0:
+		return false
+	var kind: Variant = value.get("kind")
+	var amount: Variant = value.get("amount")
+	if not _whole(amount):
+		return false
+	match kind:
+		"coins": return int(amount) in [500, 1500, 5000]
+		"skin_tokens", "headstarts": return int(amount) == 1
+		_: return false
+
+static func _valid_payload(value: Variant) -> bool:
+	if not value is Dictionary:
+		return false
+	for key: String in ["best_score", "best_distance_m", "runs", "coins_total", "coins_wallet", "skin_tokens", "headstarts", "next_box_id", "next_run_id", "active_run", "last_finished_run"]:
+		if not _whole(value.get(key)):
+			return false
+	if not _whole(value.get("seed"), 4294967295) or not _whole(value.get("magnet_level"), 5):
+		return false
+	if int(value["coins_wallet"]) > int(value["coins_total"]) or int(value["next_box_id"]) < 1 or int(value["next_run_id"]) < 1:
+		return false
+	if int(value["active_run"]) >= int(value["next_run_id"]) or int(value["last_finished_run"]) >= int(value["next_run_id"]):
+		return false
+	if int(value["active_run"]) > 0 and int(value["active_run"]) <= int(value["last_finished_run"]):
+		return false
+	if not value.get("music") is bool or not value.get("effects") is bool or not value.get("active_headstart") is bool:
+		return false
+	if value["active_headstart"] and int(value["active_run"]) == 0:
+		return false
+	var owned: Variant = value.get("owned_outfits")
+	if not owned is Array or not owned.has("classic") or owned.size() > 256:
+		return false
+	var seen := {}
+	for id: Variant in owned:
+		if not _valid_id(id) or seen.has(id):
+			return false
+		seen[id] = true
+	if not owned.has(value.get("selected_outfit")):
+		return false
+	var boxes: Variant = value.get("pending_boxes")
+	var reveal: Variant = value.get("last_reveal")
+	if not boxes is Array or boxes.size() > MAX_BOXES or not reveal is Dictionary:
+		return false
+	seen.clear()
+	for box: Variant in boxes:
+		if not _valid_box(box) or int(box["id"]) >= int(value["next_box_id"]) or seen.has(int(box["id"])):
+			return false
+		seen[int(box["id"])] = true
+	if not reveal.is_empty() and (not _valid_box(reveal) or seen.has(int(reveal["id"])) or int(reveal["id"]) >= int(value["next_box_id"])):
+		return false
+	return true
+
+## JSON decodes numbers as float; validate first, then normalize counters.
+static func _normalize_payload(value: Dictionary) -> Dictionary:
+	var result := value.duplicate(true)
+	for key: String in ["best_score", "best_distance_m", "runs", "coins_total", "coins_wallet", "skin_tokens", "headstarts", "next_box_id", "next_run_id", "active_run", "last_finished_run", "seed", "magnet_level"]:
+		result[key] = int(result[key])
+	for box: Dictionary in result["pending_boxes"]:
+		box["id"] = int(box["id"])
+		box["amount"] = int(box["amount"])
+	if not result["last_reveal"].is_empty():
+		result["last_reveal"]["id"] = int(result["last_reveal"]["id"])
+		result["last_reveal"]["amount"] = int(result["last_reveal"]["amount"])
+	return result
 
 func _path(slot: int) -> String:
 	return directory.path_join("runner_progress_%d.json" % slot)
 
-static func _whole(value: Variant, maximum: int) -> bool:
-	if not value is int and not value is float:
-		return false
-	var n := float(value)
-	return is_finite(n) and n >= 0.0 and n <= float(maximum) and n == floor(n)
-
 static func _checksum(version: int, gen: int, payload: String) -> String:
 	return ("%d:%d:%s" % [version, gen, payload]).sha256_text()
 
-static func _validate_payload(payload: Variant, version: int = VERSION) -> bool:
-	if not payload is Dictionary:
+func _read_slot(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {"state": "missing"}
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null or f.get_length() > MAX_BYTES:
+		return {"state": "bad"}
+	var parser := JSON.new()
+	if parser.parse(f.get_as_text()) != OK or not parser.data is Dictionary:
+		return {"state": "bad"}
+	var envelope: Dictionary = parser.data
+	if not _whole(envelope.get("version")) or not _whole(envelope.get("generation")):
+		return {"state": "bad"}
+	var version := int(envelope["version"])
+	var gen := int(envelope["generation"])
+	var payload: Variant = envelope.get("payload")
+	if not payload is String or envelope.get("checksum") != _checksum(version, gen, payload):
+		return {"state": "bad"}
+	if version > VERSION:
+		return {"state": "future"}
+	if parser.parse(payload) != OK or version not in [1, 2, VERSION]:
+		return {"state": "bad"}
+	var decoded: Variant = parser.data
+	if version < VERSION:
+		if not _valid_legacy_payload(decoded, version):
+			return {"state": "bad"}
+		decoded = _migrate_legacy(decoded, version)
+	if not _valid_payload(decoded):
+		return {"state": "bad"}
+	return {"state": "valid", "generation": gen, "data": _normalize_payload(decoded)}
+
+func load_progress() -> Dictionary:
+	if memory_only:
+		return data.duplicate(true)
+	data = defaults()
+	generation = 0
+	active_slot = -1
+	read_only = false
+	recovery = ""
+	var bad := false
+	for slot in range(2):
+		var result := _read_slot(_path(slot))
+		match result["state"]:
+			"bad": bad = true
+			"future": read_only = true
+			"valid":
+				if active_slot < 0 or int(result["generation"]) > generation:
+					active_slot = slot
+					generation = int(result["generation"])
+					data = result["data"].duplicate(true)
+	if read_only:
+		recovery = "newer_save"
+	elif bad:
+		recovery = "backup_recovered" if active_slot >= 0 else "both_unreadable"
+		read_only = active_slot < 0
+	return data.duplicate(true)
+
+func commit(next: Dictionary) -> bool:
+	if read_only or generation >= MAX_COUNT or not _valid_payload(next):
 		return false
-	for field in ["best_score", "best_distance_m", "runs", "coins_total"]:
-		if not _whole(payload.get(field), MAX_COUNTER):
+	if memory_only:
+		generation += 1
+		data = _normalize_payload(next)
+		return true
+	var slot := 0 if active_slot < 0 else 1 - active_slot
+	var path := _path(slot)
+	var temp := path + ".tmp"
+	var gen := generation + 1
+	var payload := JSON.stringify(next)
+	var envelope := JSON.stringify({"version": VERSION, "generation": gen, "payload": payload, "checksum": _checksum(VERSION, gen, payload)})
+	if envelope.to_utf8_buffer().size() > MAX_BYTES or DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(directory)) != OK:
+		return false
+	var file := FileAccess.open(temp, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(envelope)
+	file.flush()
+	var err := file.get_error()
+	file.close()
+	if err != OK:
+		return false
+	var verified := _read_slot(temp)
+	if verified.get("state") != "valid" or int(verified["generation"]) != gen:
+		return false
+	if DirAccess.rename_absolute(ProjectSettings.globalize_path(temp), ProjectSettings.globalize_path(path)) != OK:
+		return false
+	verified = _read_slot(path)
+	if verified.get("state") != "valid" or int(verified["generation"]) != gen:
+		return false
+	generation = gen
+	active_slot = slot
+	data = _normalize_payload(next)
+	return true
+
+# v1 and v2 are accepted solely through the original checksum envelope.
+static func _valid_legacy_payload(value: Variant, version: int) -> bool:
+	if not value is Dictionary:
+		return false
+	for key: String in ["best_score", "best_distance_m", "runs", "coins_total"]:
+		if not _whole(value.get(key)):
 			return false
-	for field in ["music", "effects"]:
-		if not payload.get(field) is bool:
-			return false
+	if not value.get("music") is bool or not value.get("effects") is bool:
+		return false
 	if version == 1:
 		return true
-	if not _whole(payload.get("coins_wallet"),MAX_COUNTER) or int(payload["coins_wallet"]) > int(payload["coins_total"]):
+	if not _whole(value.get("coins_wallet")) or int(value["coins_wallet"]) > int(value["coins_total"]):
 		return false
-	var owned: Variant = payload.get("owned_outfits")
-	if not owned is Array or not owned.has("classic") or owned.size()>OUTFIT_COSTS.size():
+	var owned: Variant = value.get("owned_outfits")
+	if not owned is Array or not owned.has("classic") or owned.size() > OUTFIT_COSTS.size():
 		return false
 	var seen := {}
-	for id in owned:
+	for id: Variant in owned:
 		if not id is String or not OUTFIT_COSTS.has(id) or seen.has(id):
 			return false
 		seen[id] = true
-	if not payload.get("selected_outfit") is String or not owned.has(payload["selected_outfit"]):
+	return owned.has(value.get("selected_outfit"))
+
+static func _migrate_legacy(old: Dictionary, version: int) -> Dictionary:
+	var migrated := defaults()
+	for key: String in ["best_score", "best_distance_m", "runs", "coins_total", "music", "effects"]:
+		migrated[key] = old[key]
+	if version == 1:
+		migrated["coins_wallet"] = int(old["coins_total"])
+	else:
+		migrated["coins_wallet"] = old["coins_wallet"]
+		migrated["owned_outfits"] = old["owned_outfits"].duplicate()
+		migrated["selected_outfit"] = old["selected_outfit"]
+	return migrated
+
+## Opening a fresh run abandons any interrupted, unbanked prior run.
+func begin_run(use_headstart: bool = false, settings: Dictionary = {}) -> int:
+	if int(data["next_run_id"]) >= MAX_COUNT or (use_headstart and int(data["headstarts"]) == 0):
+		return 0
+	var next := data.duplicate(true)
+	var id := int(next["next_run_id"])
+	for key: String in ["music","effects"]:
+		if settings.get(key) is bool:
+			next[key] = settings[key]
+	next["active_run"] = id
+	next["active_headstart"] = use_headstart
+	if use_headstart:
+		next["headstarts"] = int(next["headstarts"]) - 1
+	next["next_run_id"] = id + 1
+	return id if commit(next) else 0
+
+## Reward is fixed by persistent save seed + monotonic box ID. No roll on reveal.
+static func reward_for(seed_value: int, id: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value ^ (id * 104729)
+	var draw := rng.randi_range(0, 99)
+	var kind := "coins"
+	var amount := 500
+	if draw >= 55 and draw < 78:
+		amount = 1500
+	elif draw >= 78 and draw < 83:
+		amount = 5000
+	elif draw >= 83 and draw < 93:
+		kind = "skin_tokens"
+		amount = 1
+	elif draw >= 93:
+		kind = "headstarts"
+		amount = 1
+	return {"id": id, "kind": kind, "amount": amount}
+
+func finish_run(score: int, distance: float, coins: int, gifts: int, run_id: int, settings: Dictionary = {}) -> bool:
+	if run_id <= 0:
 		return false
-	return true
+	if run_id == int(data["last_finished_run"]):
+		return true
+	if run_id != int(data["active_run"]):
+		return false
+	var next := _finished_candidate(score, distance, coins, gifts, settings)
+	if next.is_empty():
+		return false
+	next["active_run"] = 0
+	next["active_headstart"] = false
+	next["last_finished_run"] = run_id
+	return commit(next)
 
-static func _migrate_v1(old: Dictionary) -> Dictionary:
-	var result := defaults()
-	for key in ["best_score","best_distance_m","runs","coins_total","music","effects"]:
-		result[key] = old[key]
-	result["coins_wallet"] = int(old["coins_total"])
-	return result
-
-static func purchase_candidate(current: Dictionary, id: String) -> Dictionary:
-	if not _validate_payload(current) or not OUTFIT_COSTS.has(id) or current["owned_outfits"].has(id):
+func _finished_candidate(score: int, distance: float, coins: int, gifts: int, settings: Dictionary) -> Dictionary:
+	if gifts < 0 or gifts > MAX_BOXES or coins < 0 or not is_finite(distance):
 		return {}
-	var price := int(OUTFIT_COSTS[id])
-	if int(current["coins_wallet"]) < price:
+	if int(data["next_box_id"]) + gifts > MAX_COUNT or data["pending_boxes"].size() + gifts > MAX_BOXES:
+		return {}
+	var next := data.duplicate(true)
+	for key: String in ["music", "effects"]:
+		if settings.get(key) is bool:
+			next[key] = settings[key]
+	next["best_score"] = maxi(int(next["best_score"]), clampi(score, 0, MAX_COUNT))
+	next["best_distance_m"] = maxi(int(next["best_distance_m"]), int(clampf(distance, 0.0, float(MAX_COUNT))))
+	next["runs"] = mini(MAX_COUNT, int(next["runs"]) + 1)
+	var available := mini(MAX_COUNT - int(next["coins_total"]), coins)
+	next["coins_total"] = int(next["coins_total"]) + available
+	next["coins_wallet"] = int(next["coins_wallet"]) + available
+	for i in range(gifts):
+		var box_id := int(next["next_box_id"])
+		next["pending_boxes"].append(reward_for(int(next["seed"]), box_id))
+		next["next_box_id"] = box_id + 1
+	return next
+
+# Legacy API remains one commit for integrations which have no active run ID.
+# The game's production entry point uses explicit begin_run/finish_run.
+func record_finished_run(score: int, distance: int, coins: int, settings: Dictionary = {}) -> bool:
+	var active := int(data["active_run"])
+	if active > 0:
+		return finish_run(score, float(distance), coins, 0, active, settings)
+	var next := _finished_candidate(score, float(distance), coins, 0, settings)
+	return not next.is_empty() and commit(next)
+
+func open_box() -> Dictionary:
+	# The reveal stays committed until the player dismisses it.
+	if not data["last_reveal"].is_empty():
+		return data["last_reveal"].duplicate(true)
+	if data["pending_boxes"].is_empty():
+		return {}
+	var next := data.duplicate(true)
+	var box: Dictionary = next["pending_boxes"].pop_front()
+	var count := int(box["amount"])
+	match box["kind"]:
+		"coins":
+			var delta := mini(MAX_COUNT - int(next["coins_total"]), count)
+			next["coins_total"] = int(next["coins_total"]) + delta
+			next["coins_wallet"] = int(next["coins_wallet"]) + delta
+		"skin_tokens", "headstarts":
+			var key: String = box["kind"]
+			next[key] = mini(MAX_COUNT, int(next[key]) + count)
+	next["last_reveal"] = box
+	return box.duplicate(true) if commit(next) else {}
+
+func acknowledge_box() -> bool:
+	if data["last_reveal"].is_empty():
+		return true
+	var next := data.duplicate(true)
+	next["last_reveal"] = {}
+	return commit(next)
+
+# Override price only from vetted catalogue; default preserves original four IDs.
+static func purchase_candidate(current: Dictionary, id: String, catalogue_cost: int = -1) -> Dictionary:
+	var cost := catalogue_cost if catalogue_cost >= 0 else int(OUTFIT_COSTS.get(id, -1))
+	if not _valid_payload(current) or not _valid_id(id) or cost < 0 or cost > MAX_COUNT or current["owned_outfits"].has(id):
+		return {}
+	if current["owned_outfits"].size() >= 256 or int(current["coins_wallet"]) < cost:
 		return {}
 	var next := current.duplicate(true)
-	next["coins_wallet"] = int(next["coins_wallet"])-price
+	next["coins_wallet"] = int(next["coins_wallet"]) - cost
 	next["owned_outfits"].append(id)
 	next["selected_outfit"] = id
 	return next
 
 static func select_candidate(current: Dictionary, id: String) -> Dictionary:
-	if not _validate_payload(current) or not current["owned_outfits"].has(id):
+	if not _valid_payload(current) or not current["owned_outfits"].has(id):
 		return {}
 	var next := current.duplicate(true)
 	next["selected_outfit"] = id
 	return next
 
-func purchase_outfit(id: String) -> bool:
-	var next := purchase_candidate(data,id)
+func purchase_outfit(id: String, catalogue_cost: int = -1) -> bool:
+	var next := purchase_candidate(data, id, catalogue_cost)
 	return not next.is_empty() and commit(next)
 
 func select_outfit(id: String) -> bool:
-	var next := select_candidate(data,id)
+	var next := select_candidate(data, id)
 	return not next.is_empty() and commit(next)
 
-func _read_slot(path: String) -> Dictionary:
-	if not FileAccess.file_exists(path):
-		return {"state": "missing"}
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null or file.get_length() > MAX_BYTES:
-		return {"state": "bad"}
-	var parser := JSON.new()
-	if parser.parse(file.get_as_text()) != OK:
-		return {"state": "bad"}
-	var value: Variant = parser.data
-	if not value is Dictionary:
-		return {"state": "bad"}
-	if not _whole(value.get("version"), MAX_COUNTER) or not _whole(value.get("generation"), MAX_COUNTER):
-		return {"state": "bad"}
-	var version := int(value["version"])
-	var gen := int(value["generation"])
-	var payload: Variant = value.get("payload")
-	if not payload is String or value.get("checksum") != _checksum(version, gen, payload):
-		return {"state": "bad"}
-	if version > VERSION:
-		return {"state": "future", "generation": gen}
-	if version != 1 and version != VERSION:
-		return {"state": "bad"}
-	if parser.parse(payload) != OK:
-		return {"state": "bad"}
-	var decoded: Variant = parser.data
-	if not _validate_payload(decoded,version):
-		return {"state": "bad"}
-	return {"state": "valid", "generation": gen, "data": _migrate_v1(decoded) if version==1 else decoded}
+# Aliases for the new catalogue.
+func purchase_skin(id: String, cost: int) -> bool:
+	return purchase_outfit(id, cost)
 
-func load_progress() -> Dictionary:
-	generation = 0
-	active_slot = -1
-	read_only = false
-	recovery = ""
-	data = defaults()
-	var bad := false
-	for slot in range(2):
-		var record := _read_slot(_path(slot))
-		match String(record["state"]):
-			"future":
-				read_only = true
-			"bad":
-				bad = true
-			"valid":
-				var gen := int(record["generation"])
-				if active_slot < 0 or gen > generation:
-					active_slot = slot
-					generation = gen
-					data = record["data"].duplicate(true)
-	if read_only:
-		recovery = "newer_save"
-	elif bad:
-		recovery = "backup_recovered" if active_slot >= 0 else "both_unreadable"
-		# Don't silently erase both damaged copies.
-		read_only = active_slot < 0
-	return data.duplicate(true)
+func select_skin(id: String) -> bool:
+	return select_outfit(id)
 
-func commit(next: Dictionary) -> bool:
-	if read_only or not _validate_payload(next) or generation >= MAX_COUNTER:
+func upgrade_magnet(cost: int) -> bool:
+	if int(data["magnet_level"]) >= 5 or cost < 0 or int(data["coins_wallet"]) < cost:
 		return false
-	var slot := 0 if active_slot < 0 else 1 - active_slot
-	var path := _path(slot)
-	var staging := path + ".tmp"
-	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(directory)) != OK:
-		return false
-	var file := FileAccess.open(staging, FileAccess.WRITE)
-	if file == null:
-		return false
-	var next_gen := generation + 1
-	var payload := JSON.stringify(next)
-	var envelope := {"version": VERSION, "generation": next_gen, "payload": payload, "checksum": _checksum(VERSION, next_gen, payload)}
-	file.store_string(JSON.stringify(envelope))
-	file.flush()
-	var write_error := file.get_error()
-	file.close()
-	if write_error != OK:
-		return false
-	var verified := _read_slot(staging)
-	if verified.get("state") != "valid" or int(verified["generation"]) != next_gen:
-		return false
-	if DirAccess.rename_absolute(ProjectSettings.globalize_path(staging), ProjectSettings.globalize_path(path)) != OK:
-		return false
-	# Read back the exact committed record before updating active generation.
-	var final := _read_slot(path)
-	if final.get("state") != "valid" or int(final["generation"]) != next_gen:
-		return false
-	generation = next_gen
-	active_slot = slot
-	data = next.duplicate(true)
-	return true
-
-func record_finished_run(score: int, distance: int, coins: int, settings: Dictionary = {}) -> bool:
 	var next := data.duplicate(true)
-	for field in ["music", "effects"]:
-		if settings.get(field) is bool:
-			next[field] = settings[field]
-	next["best_score"] = maxi(int(data["best_score"]), clampi(score, 0, MAX_COUNTER))
-	next["best_distance_m"] = maxi(int(data["best_distance_m"]), clampi(distance, 0, MAX_COUNTER))
-	next["runs"] = mini(MAX_COUNTER, int(data["runs"]) + 1)
-	next["coins_total"] = mini(MAX_COUNTER, int(data["coins_total"]) + clampi(coins, 0, MAX_COUNTER))
-	next["coins_wallet"] = mini(int(next["coins_total"]), int(data["coins_wallet"]) + clampi(coins, 0, MAX_COUNTER))
+	next["coins_wallet"] = int(next["coins_wallet"]) - cost
+	next["magnet_level"] = int(next["magnet_level"]) + 1
+	return commit(next)
+
+func redeem_skin_token(id: String) -> bool:
+	if not _valid_id(id) or data["owned_outfits"].has(id) or int(data["skin_tokens"]) < 1 or data["owned_outfits"].size() >= 256:
+		return false
+	var next := data.duplicate(true)
+	next["skin_tokens"] = int(next["skin_tokens"]) - 1
+	next["owned_outfits"].append(id)
+	next["selected_outfit"] = id
+	return commit(next)
+
+func consume_headstart() -> bool:
+	if int(data["active_run"]) == 0 or data["active_headstart"] or int(data["headstarts"]) <= 0:
+		return false
+	var next := data.duplicate(true)
+	next["headstarts"] = int(next["headstarts"]) - 1
+	next["active_headstart"] = true
+	return commit(next)
+
+func set_audio_settings(music: bool, effects: bool) -> bool:
+	if data["music"] == music and data["effects"] == effects:
+		return true
+	var next := data.duplicate(true)
+	next["music"] = music
+	next["effects"] = effects
 	return commit(next)

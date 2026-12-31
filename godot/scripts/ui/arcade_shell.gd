@@ -1,0 +1,493 @@
+class_name RunnerArcadeShell
+extends Control
+
+signal start_requested
+signal play_again_requested
+signal characters_requested
+signal shop_requested
+signal missions_requested
+signal open_box_requested
+signal resume_requested
+signal reward_acknowledged
+signal headstart_requested
+signal gifts_requested
+signal retry_save_requested
+signal settings_requested
+signal records_requested
+signal home_requested
+signal audio_setting_changed(key: String, enabled: bool)
+
+const Style = preload("res://scripts/ui/arcade_shell_theme.gd")
+const GiftVisual = preload("res://scripts/ui/gift_reveal_art.gd")
+
+var _screen := "home"
+var _safe: MarginContainer
+var _home: VBoxContainer
+var _modal_layer: CenterContainer
+var _scrim: ColorRect
+var _card: PanelContainer
+var _title: Label
+var _summary: Label
+var _wallet: Label
+var _best: Button
+var _new_best: Label
+var _gift_button: Button
+var _action_button: Button
+var _headstart_button: Button
+var _gifts_button: Button
+var _inventory: HBoxContainer
+var _home_button: Button
+var _settings_stack: VBoxContainer
+var _music_toggle: CheckButton
+var _effects_toggle: CheckButton
+var _notice: Label
+var _gift_label: GiftVisual
+var _continue_button: Button
+var _reward_label: Label
+var _gift_phase := "idle"
+var _pending := 0
+var _save_failed := false
+var _gifts_only := false
+var _gift_tween: Tween
+var _burst: Control
+var _sparkles: Array[Label] = []
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scrim = ColorRect.new()
+	_scrim.name = "ModalScrim"
+	_scrim.color = Color(0.05, 0.13, 0.20, 0.42)
+	_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_scrim)
+	_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_safe = MarginContainer.new()
+	_safe.name = "SafeArea"
+	_safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_safe)
+	_safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build_home()
+	_build_modal()
+	resized.connect(_layout_safe_area)
+	_layout_safe_area()
+	show_home(0, 0)
+
+func _layout_safe_area() -> void:
+	if is_instance_valid(_safe):
+		Style.apply_safe_area(self, _safe)
+
+func _build_home() -> void:
+	_home = VBoxContainer.new()
+	_home.name = "Home"
+	_home.add_theme_constant_override("separation", Style.u(10))
+	_home.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_safe.add_child(_home)
+	var metrics := HBoxContainer.new()
+	metrics.name = "TopMetrics"
+	metrics.add_theme_constant_override("separation", Style.u(8))
+	metrics.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_home.add_child(metrics)
+	var wallet_chip := Style.panel("WalletPill", Style.GOLD, 18, 10)
+	_wallet = Style.label("₹ 0", 22)
+	wallet_chip.add_child(_wallet)
+	metrics.add_child(wallet_chip)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	metrics.add_child(gap)
+	_best = Style.button("BEST 0",false,"podium")
+	_best.name = "BestRecords"
+	_best.pressed.connect(func(): records_requested.emit())
+	metrics.add_child(_best)
+	var settings := Style.button("",false,"cog")
+	settings.name = "Settings"
+	settings.tooltip_text = "Settings"
+	settings.pressed.connect(func(): settings_requested.emit())
+	metrics.add_child(settings)
+	var game_title := Style.label("INDIAN\nSUBWAY RUNNER", 34, Style.PAPER, HORIZONTAL_ALIGNMENT_CENTER)
+	game_title.name = "GameTitle"
+	game_title.add_theme_color_override("font_outline_color", Style.INK)
+	game_title.add_theme_constant_override("outline_size", Style.u(5))
+	_home.add_child(game_title)
+	var tagline := Style.label("No ticket. The TC spotted Inzy!",15,Style.PAPER,HORIZONTAL_ALIGNMENT_CENTER)
+	tagline.add_theme_color_override("font_outline_color",Style.INK)
+	tagline.add_theme_constant_override("outline_size",Style.u(3))
+	_home.add_child(tagline)
+	# This spacer leaves the live 3D characters and railway platform unobstructed.
+	_home.add_child(Style.spacer())
+	var run_button := Style.button("TAP TO RUN", true,"next")
+	run_button.name = "TapToRun"
+	run_button.custom_minimum_size.y = Style.u(60)
+	run_button.add_theme_font_size_override("font_size", Style.u(25))
+	run_button.pressed.connect(func(): start_requested.emit())
+	_home.add_child(run_button)
+	_inventory = HBoxContainer.new()
+	_inventory.name = "InventoryActions"
+	_inventory.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_inventory.add_theme_constant_override("separation",Style.u(8))
+	_home.add_child(_inventory)
+	_headstart_button = Style.button("HEADSTART",false,"next")
+	_headstart_button.name = "Headstart"
+	_headstart_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_headstart_button.pressed.connect(func(): headstart_requested.emit())
+	_inventory.add_child(_headstart_button)
+	_headstart_button.hide()
+	_gifts_button = Style.button("GIFTS",false,"star")
+	_gifts_button.name = "Gifts"
+	_gifts_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_gifts_button.pressed.connect(func(): gifts_requested.emit())
+	_inventory.add_child(_gifts_button)
+	_gifts_button.hide()
+	_inventory.hide()
+	var nav := HBoxContainer.new()
+	nav.name = "BottomNavigation"
+	nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nav.add_theme_constant_override("separation", Style.u(8))
+	_home.add_child(nav)
+	var missions := Style.button("Missions",false,"flag")
+	missions.name = "Missions"
+	missions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	missions.pressed.connect(func(): missions_requested.emit())
+	nav.add_child(missions)
+	var characters := Style.button("Characters",false,"users")
+	characters.name = "Characters"
+	characters.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	characters.pressed.connect(func(): characters_requested.emit())
+	nav.add_child(characters)
+	var shop := Style.button("Shop",false,"shopping-cart")
+	shop.name = "Shop"
+	shop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shop.pressed.connect(func(): shop_requested.emit())
+	nav.add_child(shop)
+
+func _build_modal() -> void:
+	_modal_layer = CenterContainer.new()
+	_modal_layer.name = "Modal"
+	_modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_safe.add_child(_modal_layer)
+	_card = Style.panel("SummaryCard", Style.PAPER, 24, 18)
+	# Width must remain below logical portrait safe width, including side margins.
+	_card.custom_minimum_size.x = Style.u(268)
+	_card.mouse_filter = Control.MOUSE_FILTER_STOP
+	_modal_layer.add_child(_card)
+
+	var body := VBoxContainer.new()
+	body.name = "CardBody"
+	body.add_theme_constant_override("separation", Style.u(10))
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.add_child(body)
+	_title = Style.label("RUN COMPLETE", 26, Style.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	_title.name = "Title"
+	body.add_child(_title)
+	_new_best = Style.label("★ NEW HIGH SCORE!", 16, Color("#156F5D"), HORIZONTAL_ALIGNMENT_CENTER)
+	_new_best.name = "NewBest"
+	body.add_child(_new_best)
+	_summary = Style.label("Distance  0 m\nCoins  ₹ 0", 22, Style.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	_summary.name = "Summary"
+	body.add_child(_summary)
+	_notice = Style.label("",14,Color("#B24A32"),HORIZONTAL_ALIGNMENT_CENTER)
+	_notice.name = "Notice"
+	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(_notice)
+	_notice.hide()
+	_settings_stack = VBoxContainer.new()
+	_settings_stack.name = "AudioSettings"
+	_settings_stack.add_theme_constant_override("separation",Style.u(6))
+	body.add_child(_settings_stack)
+	_music_toggle = CheckButton.new()
+	_music_toggle.name = "Music"
+	_music_toggle.text = "Music"
+	_music_toggle.custom_minimum_size.y = Style.u(40)
+	_music_toggle.add_theme_font_size_override("font_size", Style.u(16))
+	for theme_key in ["font_color","font_pressed_color","font_hover_color","font_hover_pressed_color"]:
+		_music_toggle.add_theme_color_override(theme_key,Style.INK)
+	_music_toggle.toggled.connect(func(enabled): audio_setting_changed.emit("music",enabled))
+	_settings_stack.add_child(_music_toggle)
+	_effects_toggle = CheckButton.new()
+	_effects_toggle.name = "Effects"
+	_effects_toggle.text = "Sound & ambience"
+	_effects_toggle.custom_minimum_size.y = Style.u(40)
+	_effects_toggle.add_theme_font_size_override("font_size", Style.u(16))
+	for theme_key in ["font_color","font_pressed_color","font_hover_color","font_hover_pressed_color"]:
+		_effects_toggle.add_theme_color_override(theme_key,Style.INK)
+	_effects_toggle.toggled.connect(func(enabled): audio_setting_changed.emit("effects",enabled))
+	_settings_stack.add_child(_effects_toggle)
+	var credits := Style.label("Railway PA: chhavi (CC BY 4.0)\nMusic: BaDoink (CC0) • Icons: Kenney (CC0)",11,Style.MUTED,HORIZONTAL_ALIGNMENT_CENTER)
+	credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_settings_stack.add_child(credits)
+	_settings_stack.hide()
+
+	var gift_area := Control.new()
+	gift_area.name = "GiftReveal"
+	gift_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gift_area.custom_minimum_size = Style.v(0, 84)
+	body.add_child(gift_area)
+	_gift_label = GiftVisual.new()
+	_gift_label.name = "AnimatedGift"
+	_gift_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gift_area.add_child(_gift_label)
+	_gift_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_burst = Control.new()
+	_burst.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gift_area.add_child(_burst)
+	_burst.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for i in 8:
+		var sparkle := Style.label("✦", 22, Style.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+		sparkle.name = "Spark%d" % i
+		sparkle.custom_minimum_size = Style.v(26, 30)
+		_burst.add_child(sparkle)
+		sparkle.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		sparkle.hide()
+		_sparkles.append(sparkle)
+	_reward_label = Style.label("", 19, Color("#156F5D"), HORIZONTAL_ALIGNMENT_CENTER)
+	_reward_label.name = "Reward"
+	_reward_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(_reward_label)
+	_gift_button = Style.button("OPEN MYSTERY BOX", true)
+	_gift_button.name = "OpenBox"
+	_gift_button.pressed.connect(_on_open_box)
+	body.add_child(_gift_button)
+	_continue_button = Style.button("CONTINUE", true)
+	_continue_button.name = "AcknowledgeReward"
+	_continue_button.pressed.connect(func():
+		if _gift_phase == "revealed":
+			_continue_button.disabled = true
+			reward_acknowledged.emit())
+	body.add_child(_continue_button)
+	_continue_button.hide()
+	_action_button = Style.button("PLAY AGAIN", true)
+	_action_button.name = "PrimaryAction"
+	_action_button.pressed.connect(func():
+		if _screen in ["pause","settings"]:
+			resume_requested.emit()
+		elif _screen == "results" and _gift_phase == "idle":
+			if _save_failed:
+				retry_save_requested.emit()
+			elif _gifts_only:
+				home_requested.emit()
+			else:
+				play_again_requested.emit())
+	body.add_child(_action_button)
+	_home_button = Style.button("HOME",false,"home")
+	_home_button.name = "ReturnHome"
+	_home_button.pressed.connect(func():
+		if can_leave():
+			home_requested.emit())
+	body.add_child(_home_button)
+
+func _cancel_gift_motion() -> void:
+	if _gift_tween != null and _gift_tween.is_valid():
+		_gift_tween.kill()
+	_gift_phase = "idle"
+	_continue_button.hide()
+	_continue_button.disabled = false
+	_home_button.disabled = false
+	_gift_label.rotation = 0.0
+	_gift_label.scale = Vector2.ONE
+	for sparkle in _sparkles:
+		sparkle.hide()
+
+func update_home(wallet: int,best: int,headstarts: int,pending: int) -> void:
+	_wallet.text = "₹ %d" % maxi(0,wallet)
+	_best.text = "BEST %d" % maxi(0,best)
+	set_headstarts(headstarts)
+	set_pending_gifts(pending)
+
+func show_home(wallet: int, best: int) -> void:
+	_cancel_gift_motion()
+	_screen = "home"
+	_save_failed = false
+	_gifts_only = false
+	_wallet.text = "₹ %d" % maxi(0, wallet)
+	_best.text = "BEST %d" % maxi(0, best)
+	_home.show()
+	_scrim.hide()
+	_modal_layer.hide()
+	show()
+
+# Optional inventory projection: root consumes a headstart only after commit.
+func set_headstarts(count: int) -> void:
+	_headstart_button.visible = count > 0
+	_headstart_button.text = "HEADSTART (%d)" % maxi(count, 0)
+	_inventory.visible = _headstart_button.visible or _gifts_button.visible
+
+func set_pending_gifts(count: int) -> void:
+	_gifts_button.visible = count > 0
+	_gifts_button.text = "GIFTS (%d)" % maxi(count,0)
+	_inventory.visible = _headstart_button.visible or _gifts_button.visible
+
+func show_results(distance: float, coins: int, new_best: bool, pending: int, score: int = -1) -> void:
+	_cancel_gift_motion()
+	_screen = "results"
+	_save_failed = false
+	_gifts_only = false
+	_pending = maxi(0, pending)
+	_home.hide()
+	_scrim.show()
+	_modal_layer.show()
+	_title.text = "RUN COMPLETE"
+	_new_best.visible = new_best
+	_summary.text = "Distance  %d m\nCoins  ₹ %d" % [roundi(maxf(distance, 0.0)), maxi(0, coins)]
+	if score >= 0:
+		_summary.text = "Score  %d\n" % score + _summary.text
+	_settings_stack.hide()
+	set_notice("")
+	_home_button.text = "HOME"
+	_home_button.show()
+	_reward_label.hide()
+	_gift_label.set_opened(false)
+	_gift_label.get_parent().visible = _pending > 0
+	_gift_button.visible = _pending > 0
+	_gift_button.disabled = false
+	_gift_button.text = "OPEN BOX  (%d)" % _pending
+	_action_button.text = "PLAY AGAIN"
+	_action_button.disabled = false
+	show()
+
+## Saved inventory may be opened without pretending a new run happened.
+func show_gifts(pending: int) -> void:
+	show_results(0,0,false,pending)
+	_gifts_only = true
+	_title.text = "MYSTERY BOXES"
+	_summary.text = "Open boxes earned on your runs."
+	_action_button.text = "BACK HOME"
+	_home_button.hide()
+
+## The root owns the pending run transaction. Never discard a failed finish.
+func set_save_failed(failed: bool) -> void:
+	if _screen != "results":
+		return
+	_save_failed = failed
+	_action_button.text = "RETRY SAVE" if failed else ("BACK HOME" if _gifts_only else "PLAY AGAIN")
+	_action_button.disabled = _gift_phase != "idle"
+	_gift_button.disabled = failed or _pending<=0 or _gift_phase!="idle"
+	_home_button.disabled = failed or _gift_phase!="idle"
+	set_notice("Progress could not be saved. Retry before leaving." if failed else "")
+
+func show_pause(music: bool = true,effects: bool = true,notice: String = "") -> void:
+	_show_settings_panel(false,music,effects,notice)
+
+func show_settings(music: bool,effects: bool,notice: String = "") -> void:
+	_show_settings_panel(true,music,effects,notice)
+
+func _show_settings_panel(home_settings: bool,music: bool,effects: bool,notice: String) -> void:
+	_cancel_gift_motion()
+	_screen = "settings" if home_settings else "pause"
+	_save_failed = false
+	_gifts_only = false
+	_home.hide()
+	_scrim.show()
+	_modal_layer.show()
+	_title.text = "SETTINGS" if home_settings else "PAUSED"
+	_new_best.hide()
+	_summary.text = "Your preferences." if home_settings else "Catch your breath."
+	_settings_stack.show()
+	_music_toggle.set_pressed_no_signal(music)
+	_effects_toggle.set_pressed_no_signal(effects)
+	set_notice(notice)
+	_home_button.text = "END RUN & HOME"
+	_home_button.visible = not home_settings
+	_gift_label.get_parent().hide()
+	_reward_label.hide()
+	_gift_button.hide()
+	_action_button.disabled = false
+	_action_button.text = "BACK" if home_settings else "RESUME"
+	show()
+
+func set_notice(text: String) -> void:
+	_notice.text = text
+	_notice.visible = not text.is_empty()
+
+func can_leave() -> bool:
+	return _gift_phase == "idle" and not _save_failed
+
+func current_screen() -> String:
+	return _screen
+
+func _on_open_box() -> void:
+	if _screen != "results" or _save_failed or _pending <= 0 or _gift_phase != "idle":
+		return
+	_gift_phase = "opening"
+	_gift_button.disabled = true
+	_action_button.disabled = true
+	_home_button.disabled = true
+	_reward_label.hide()
+	_gift_label.set_opened(false)
+	_gift_label.pivot_offset = _gift_label.size * 0.5
+	_gift_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	for step in [-0.14, 0.14, -0.12, 0.12, 0.0]:
+		_gift_tween.tween_property(_gift_label, "rotation", step, 0.055)
+	_gift_tween.tween_property(_gift_label, "scale", Vector2(1.18, 1.18), 0.09)
+	_gift_tween.tween_callback(func():
+		_gift_phase = "awaiting"
+		open_box_requested.emit())
+
+## The root must persist reward before invoking this method. Empty dictionary means
+## save failure; keep pending unchanged and allow retry.
+func show_reward(reward: Dictionary, pending: int) -> void:
+	if _screen != "results" or _save_failed or _gift_phase not in ["awaiting", "idle"]:
+		return
+	_pending = maxi(0, pending)
+	_gift_label.rotation = 0.0
+	_gift_label.scale = Vector2.ONE
+	_reward_label.show()
+	if reward.is_empty():
+		_action_button.disabled = false
+		_home_button.disabled = false
+		_reward_label.text = "Unable to save reward. Try again."
+		_gift_phase = "idle"
+		_gift_button.visible = _pending > 0
+		_gift_button.disabled = _pending == 0
+		return
+	var amount := maxi(0, int(reward.get("amount", 0)))
+	var kind := String(reward.get("kind", reward.get("type", "")))
+	match kind:
+		"coins", "coin":
+			_reward_label.text = "₹ %d COINS!" % amount
+		"skin_tokens", "skin_token", "tokens":
+			_reward_label.text = "%d SKIN TOKENS!" % amount
+		"headstart", "headstart_boost", "headstarts":
+			_reward_label.text = "%d HEADSTARTS!" % amount
+		_:
+			_reward_label.text = String(reward.get("label", "REWARD SAVED!"))
+	_gift_phase = "revealed"
+	_gift_label.get_parent().show()
+	_gift_label.set_opened(true)
+	_gift_button.hide()
+	_gift_button.disabled = true
+	_continue_button.show()
+	_continue_button.disabled = false
+	_action_button.disabled = true
+	_home_button.disabled = true
+	_gift_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_gift_tween.set_parallel(true)
+	for i in _sparkles.size():
+		var sparkle := _sparkles[i]
+		var origin := _burst.size * 0.5 - sparkle.size * 0.5
+		sparkle.position = origin
+		sparkle.modulate.a = 1.0
+		sparkle.show()
+		var direction := Vector2.RIGHT.rotated(TAU * float(i) / float(_sparkles.size()))
+		_gift_tween.tween_property(sparkle, "position", origin + direction * float(Style.u(45)), 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_gift_tween.tween_property(sparkle, "modulate:a", 0.0, 0.28)
+	_gift_tween.chain().tween_callback(func():
+		for sparkle in _sparkles:
+			sparkle.hide()
+		)
+
+## Root calls this only after the durable economy acknowledgement has returned.
+func acknowledge_reward(success: bool) -> void:
+	if _gift_phase != "revealed":
+		return
+	if not success:
+		_reward_label.text = "Your reward is saved. Continue to dismiss."
+		_continue_button.disabled = false
+		return
+	_cancel_gift_motion()
+	_reward_label.hide()
+	_gift_label.set_opened(false)
+	_gift_label.get_parent().visible = _pending > 0
+	_gift_button.visible = _pending > 0
+	_gift_button.text = "OPEN ANOTHER  (%d)" % _pending
+	_gift_button.disabled = false
+	_action_button.disabled = false

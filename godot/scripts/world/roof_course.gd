@@ -2,7 +2,7 @@ extends RefCounted
 ## Explicitly fantastical arcade lane: temporary glowing game ramps and a
 ## flat reward deck. All distances are engine coordinates, not railway advice.
 const Profiles = preload("res://scripts/world/hazard_profiles.gd")
-const LANES := [-2.5, 0.0, 2.5]
+const LANES := [-2.6, 0.0, 2.6]
 const HEIGHT := 3.36
 const DECK_HALF := 23.0
 const COURSE_HALF := 32.0

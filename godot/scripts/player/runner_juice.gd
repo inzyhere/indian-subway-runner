@@ -73,8 +73,8 @@ func reset()->void:
 		p.emitting=false
 func tick(dt:float,lateral:float,speed:float,grounded:bool,sliding:bool,landing:float)->void:
 	_clock+=dt
-	var target:=0.0 if sliding else deg_to_rad(10.0)*clampf(lateral/5.0,-1.0,1.0)
-	var omega:=15.0
+	var target:=0.0 if sliding else deg_to_rad(18.0)*clampf(lateral/25.0,-1.0,1.0)
+	var omega:=22.0
 	var error:=bank-target
 	var b:=bank_velocity+omega*error
 	var decay:=exp(-omega*dt)
@@ -84,13 +84,13 @@ func tick(dt:float,lateral:float,speed:float,grounded:bool,sliding:bool,landing:
 		landing_events+=1
 		_camera_impulse=maxf(_camera_impulse,clampf(landing/10.0,0.0,1.0))
 	_camera_impulse*=exp(-12.0*dt)
-	_phase=fposmod(_phase+dt*lerpf(7.0,14.0,clampf(speed/28.0,0.0,1.0)),TAU)
+	_phase=fposmod(_phase+dt*lerpf(7.0,14.0,clampf(speed/36.0,0.0,1.0)),TAU)
 func camera_offset(speed:float,grounded:bool,hit:float)->Vector3:
-	var s:=clampf(speed/28.0,0.0,1.0)
+	var s:=clampf(speed/36.0,0.0,1.0)
 	var shake:=maxf(_camera_impulse,hit)
 	return Vector3(cos(_phase*2.0)*shake*.024,(sin(_phase)*.012*s if grounded else 0.0)+sin(_phase*3.0)*shake*.042,0)
 func target_fov(speed:float)->float:
-	return 59.0+3.0*clampf((speed-15.0)/13.0,0.0,1.0)
+	return 62.0+2.0*clampf((speed-18.0)/18.0,0.0,1.0)
 func foot_plant(pos:Vector3,grounded:bool,dusty:bool)->void:
 	if not grounded or not dusty or _emitters.is_empty():
 		return

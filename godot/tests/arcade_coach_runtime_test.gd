@@ -1,0 +1,102 @@
+extends SceneTree
+const Route=preload("res://scripts/world/route_planner.gd")
+const Coach=preload("res://scripts/world/arcade_coach.gd")
+const Motor=preload("res://scripts/player/runner_motor.gd")
+const STEP:=1.0/60.0
+func _initialize()->void:
+	call_deferred("_run")
+func _fixed_tick(game:Node,speed:float)->void:
+	game._previous_feet=Vector3(game._motor.x,game._motor.y+game._roof_floor,0)
+	game._previous_slide_ticks=game._motor.slide_ticks
+	game._tick_displacement=speed*STEP
+	var before:float=game._distance
+	game._distance+=game._tick_displacement
+	game._update_player(STEP)
+	for e in game._obstacles:
+		var node:=e["node"] as Node3D
+		e["previous_z"]=node.position.z
+		node.position.z+=game._entry_motion(e,before,game._distance,STEP)
+	for q in game._coins:
+		(q["node"] as Node3D).position.z+=game._tick_displacement
+	for q in game._powerups:
+		(q["node"] as Node3D).position.z+=game._tick_displacement
+	game._check_collisions()
+func _run()->void:
+	var game:Node=(load("res://main.tscn") as PackedScene).instantiate()
+	game.presentation_audio_enabled=false
+	game.progress_persistence_enabled=false
+	root.add_child(game)
+	game.set_process(false)
+	game.set_physics_process(false)
+	for speed:float in [18.0,27.0,36.0]:
+		game._reset_run(true,7)
+		game._speed=speed
+		game._capture_witness_enabled=true
+		var p:=Route.plan_pattern(0,12.0,speed,1,7)
+		game._spawn_wave(p)
+		var count:int=game._dynamic.get_child_count()
+		var coach_node:=game._obstacles[0]["node"] as Node3D
+		var art:=coach_node.get_node("CoachArt/NormalizedImport") as Node3D
+		var box:=Coach.bounds(art)
+		assert(absf(box.size.z-14.0)<0.002 and absf(box.end.y-3.2)<0.002 and absf(box.position.y-Coach.RAIL_TOP)<0.002)
+		var launched:=false
+		for t in range(600):
+			game._capture_route_drive()
+			_fixed_tick(game,speed)
+			launched=launched or game._capture_parkour_phase>0
+			assert(game._dynamic.get_child_count()==count,"no new node after pool warmup")
+			if game._capture_roof_transfer:
+				break
+		assert(game._running and launched and game._capture_roof_transfer and game._support_solver.grounded and absf(game._support_solver.y-3.2)<0.002,"actual coach ramp and adjacent roof transfer at speed "+str(speed))
+		print("ACTUAL_COACH_TRANSFER speed=",speed," at=",game._distance," y=",game._support_solver.y," lane=",game._motor.lane)
+		# Separate physical witness starts on the ramp lane of G. This is the
+		# optional game-only moving roof path, not the ordinary ground witness.
+		game._reset_run(true,7)
+		game._capture_witness_enabled=false
+		game._speed=speed
+		var moving_p:=Route.plan_pattern(7,12.0,speed,0,7)
+		var moving_h:Dictionary=moving_p["hazards"][0]
+		var ramp_h:Dictionary=moving_p["hazards"][1]
+		game._spawn_wave(moving_p)
+		var moving:Dictionary=game._obstacles[0]
+		var moving_node:=moving["node"] as Node3D
+		var ramp_lane:=int(ramp_h["lane"])
+		game._motor.lane=ramp_lane
+		game._motor.x=float(Motor.LANES[ramp_lane])
+		var target_lane:=int(moving_h["lane"])
+		var jumped:=false
+		var landed:=false
+		var transfer_velocity:=speed+float(moving_h["move_speed"])
+		var moving_support:=2*int(moving["id"])
+		for t in range(600):
+			if not jumped and game._support_solver.grounded and absf(game._roof_floor-3.2)<0.002 and moving_node.position.z>=-transfer_velocity*2.0*Route.JUMP_VELOCITY/Route.GRAVITY:
+				game._jump()
+				game._move_lane(target_lane-ramp_lane)
+				jumped=true
+			_fixed_tick(game,speed)
+			if jumped and game._support_solver.grounded and game._support_solver.support_id==moving_support:
+				landed=true
+				break
+			if not game._running:
+				break
+		assert(game._running and jumped and landed and game._motor.lane==target_lane and absf(game._support_solver.y-3.2)<0.002,"actual moving train roof landing at "+str(speed))
+		print("ACTUAL_MOVING_ROOF_TRANSFER speed=",speed," extra=",moving_h["move_speed"]," y=",game._support_solver.y," lane=",game._motor.lane)
+	# An oncoming front at ground height is lethal without shield.
+	game._reset_run(true,7)
+	game._spawn_obstacle(1,"moving_coach",-6.9)
+	game._previous_feet=Vector3.ZERO
+	game._tick_displacement=.6
+	game._check_collisions()
+	assert(not game._running,"moving coach ground front ends run")
+	game._reset_run(true,7)
+	game._spawn_obstacle(1,"moving_coach",-6.9)
+	game._shield_charges=1
+	game._previous_feet=Vector3.ZERO
+	game._tick_displacement=.6
+	game._check_collisions()
+	assert(game._running and game._shield_charges==0,"shield absorbs moving coach front")
+	assert(game._gameplay_pool.exhausted==0 and game._gameplay_pool.rejected_waves==0)
+	print("ARCADE_COACH_RUNTIME_PASS three stationary and three moving roof transfers")
+	game.queue_free()
+	await process_frame
+	quit()

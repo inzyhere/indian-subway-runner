@@ -9,10 +9,10 @@ func _run()->void:
 	var q:=Quality.new()
 	for i in range(1000):
 		q.observe(.025)
-	assert(q.scale==.75 and q.shadow_distance==35.0)
+	assert(is_equal_approx(q.scale,.67) and q.shadow_distance==35.0)
 	for i in range(6000):
 		q.observe(.016)
-	assert(is_equal_approx(q.scale,.85) and q.shadow_distance==42.0)
+	assert(is_equal_approx(q.scale,.85) and q.shadow_distance==40.0)
 	for key in ["ballast","concrete","platform","canopy","rail_head","rail_base"]:
 		var m:=Surface.surface(key)
 		assert(m.albedo_texture!=null and m.normal_texture!=null and m.ao_texture==m.roughness_texture and m.ao_texture==m.metallic_texture)
@@ -33,8 +33,12 @@ func _run()->void:
 	j.configure(true)
 	assert(j._emitters.size()==6)
 	for k in range(120):
-		j.tick(1.0/60.0,5,20,true,false,0)
-	assert(j.bank>.1)
+		j.tick(1.0/60.0,25,20,true,false,0)
+	assert(j.bank>deg_to_rad(17.0) and j.bank<=deg_to_rad(18.0)+.001)
+	for k in range(120):
+		j.tick(1.0/60.0,-25,20,true,false,0)
+	assert(j.bank<deg_to_rad(-17.0) and j.bank>=deg_to_rad(-18.0)-.001)
+	assert(is_equal_approx(j.target_fov(18.0),62.0) and is_equal_approx(j.target_fov(36.0),64.0))
 	j.foot_plant(Vector3.ZERO,false,true)
 	assert(j.dust_events==0)
 	j.foot_plant(Vector3.ZERO,true,false)
