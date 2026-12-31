@@ -112,9 +112,26 @@ jobs:
           test -s "$APK_PATH"
           sha256sum "$APK_PATH"
 
+      - name: Verify Android signature, package, ABI and launcher resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.1"
+          {
+            sha256sum "$APK_PATH"
+            "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK_PATH"
+            "$BUILD_TOOLS/aapt" dump badging "$APK_PATH"
+            unzip -Z1 "$APK_PATH" | grep -Ei '(^lib/arm64-v8a/|mipmap|launcher|icon)' | head -80 || true
+          } | tee builds/AndroidBuildVerification.txt
+          grep -F "package: name='com.inzyhere.indiansubwayrunner' versionCode='6'" builds/AndroidBuildVerification.txt
+          grep -F "native-code: 'arm64-v8a'" builds/AndroidBuildVerification.txt
+          grep -F 'application-icon-' builds/AndroidBuildVerification.txt
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: indian-subway-runner-debug-apk
-          path: builds/IndianSubwayRunner.apk
+          path: |
+            builds/IndianSubwayRunner.apk
+            builds/AndroidBuildVerification.txt
           if-no-files-found: error
