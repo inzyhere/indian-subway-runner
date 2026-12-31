@@ -1,5 +1,6 @@
 extends SceneTree
 const Aligned = preload("res://scripts/world/aligned_track.gd")
+const Neighbourhood = preload("res://scripts/world/neighbourhood.gd")
 const Art = preload("res://scripts/world/station_art.gd")
 var failures := 0
 func _initialize() -> void:
@@ -8,6 +9,15 @@ func require(ok: bool, message: String) -> void:
 	if not ok:
 		failures += 1
 		printerr("FAIL: ", message)
+func measure(node: Node3D, t: Transform3D, result: Dictionary) -> void:
+	var transform := t * node.transform
+	if node is MeshInstance3D:
+		var bounds := transform * (node as MeshInstance3D).get_aabb()
+		result["bounds"] = bounds if int(result["count"]) == 0 else (result["bounds"] as AABB).merge(bounds)
+		result["count"] = int(result["count"]) + 1
+	for child in node.get_children():
+		if child is Node3D:
+			measure(child as Node3D, transform, result)
 func _run() -> void:
 	var kit := (load("res://assets/models/SM_Track_Kit.glb") as PackedScene).instantiate() as Node3D
 	require(Aligned.rebuild(kit), "original track mesh samples found")
@@ -36,5 +46,32 @@ func _run() -> void:
 	require(absf(stall.position.y + Art.TEA_FOOT_Y*Art.TEA_SCALE - Art.PLATFORM_Y) < 0.001,"station floor aligned")
 	require(props.find_children("Chai*", "MeshInstance3D", true, false).is_empty(),"old counter removed")
 	props.free()
+	var platform := (load("res://assets/models/SM_Platform_Kit.glb") as PackedScene).instantiate() as Node3D
+	Art.label_platform(platform)
+	var labels := platform.find_children("*", "Label3D", true, false)
+	require(labels.size() == 4, "two bilingual platform boards")
+	for sign in labels:
+		var label := sign as Label3D
+		if label.text == "चाय चौक":
+			require(label.font == Art.HINDI_FONT and label.font.has_char("च".unicode_at(0)), "actual Devanagari font glyph")
+	platform.free()
+	for variant in range(6):
+		var segment := Node3D.new()
+		Neighbourhood.build(segment, variant)
+		var district := segment.get_node("Neighbourhood") as Node3D
+		var buildings := 0
+		for child in district.get_children():
+			if child.name.begins_with("NeighbourhoodGround"):
+				continue
+			var result := {"count": 0, "bounds": AABB()}
+			measure(child as Node3D, Transform3D.IDENTITY, result)
+			var bounds: AABB = result["bounds"]
+			require(int(result["count"]) > 0, "real building mesh")
+			require(bounds.position.x > 8.0 or bounds.end.x < -8.0, "outside track and platform corridor")
+			require(absf(bounds.position.y - Neighbourhood.GROUND_Y) < 0.02, "building feet meet ground")
+			require(bounds.position.z >= -18.0 and bounds.end.z <= 18.0, "recycled scene stays inside segment")
+			buildings += 1
+		require(buildings == 4,"deterministic four building placements")
+		segment.free()
 	print("station_geometry_test failures=",failures)
 	quit(0 if failures == 0 else 1)

@@ -8,6 +8,7 @@ const HazardProfiles = preload("res://scripts/world/hazard_profiles.gd")
 const RoutePlanner = preload("res://scripts/world/route_planner.gd")
 const AlignedTrack = preload("res://scripts/world/aligned_track.gd")
 const StationArt = preload("res://scripts/world/station_art.gd")
+const Neighbourhood = preload("res://scripts/world/neighbourhood.gd")
 const ProgressStore = preload("res://scripts/save/progress_store.gd")
 
 const LANES = [-2.5, 0.0, 2.5]
@@ -142,6 +143,7 @@ var _capture_witness_enabled := false
 var _capture_waves: Array[Dictionary] = []
 var _capture_demo_jump := false
 var _capture_demo_slide := false
+var _capture_seen_metro := false
 
 func _ready() -> void:
 	# Capture/test sessions must never affect real progress.
@@ -197,7 +199,7 @@ func _physics_process(delta: float) -> void:
 	if _status_timer > 0.0:
 		_status_timer -= dt
 		if _status_timer <= 0.0:
-			_status_label.text = "Swipe left/right, swipe up to jump, swipe down to slide."
+			_status_label.text = ""
 	if _boost_timer > 0.0:
 		_speed = min(MAX_SPEED + 6.0, _speed + dt * 1.4)
 	else:
@@ -252,11 +254,11 @@ func _apply_safe_area() -> void:
 	_top_hud.offset_left = 18.0 + insets.x
 	_top_hud.offset_right = -18.0 - insets.z
 	_top_hud.offset_top = 18.0 + insets.y
-	_top_hud.offset_bottom = 96.0 + insets.y
+	_top_hud.offset_bottom = 109.0 + insets.y
 	_gap_hud.offset_left = 18.0 + insets.x
 	_gap_hud.offset_right = -18.0 - insets.z
-	_gap_hud.offset_top = 104.0 + insets.y
-	_gap_hud.offset_bottom = 196.0 + insets.y
+	_gap_hud.offset_top = 118.0 + insets.y
+	_gap_hud.offset_bottom = 190.0 + insets.y
 	_bottom_hud.offset_left = 18.0 + insets.x
 	_bottom_hud.offset_right = -18.0 - insets.z
 	_bottom_hud.offset_top = -204.0 - insets.w
@@ -325,7 +327,7 @@ func _build_world() -> void:
 	_environment.sky = sky
 	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_environment.fog_enabled = true
-	_environment.fog_density = 0.0038
+	_environment.fog_density = 0.014
 	environment.environment = _environment
 	world.add_child(environment)
 
@@ -352,6 +354,7 @@ func _build_world() -> void:
 		segment.position.z = -144.0 + float(i) * TRACK_LENGTH
 		world.add_child(segment)
 		_track_segments.append(segment)
+		Neighbourhood.build(segment, i)
 
 		var track_kit := _instance_model(MODEL_TRACK_KIT)
 		if track_kit != null:
@@ -368,6 +371,7 @@ func _build_world() -> void:
 
 		var platform_kit := _instance_model(MODEL_PLATFORM_KIT)
 		if platform_kit != null:
+			StationArt.label_platform(platform_kit)
 			segment.add_child(platform_kit)
 		else:
 			for offset in [-6.35, 6.35]:
@@ -461,9 +465,22 @@ func _build_hud() -> void:
 	top.add_theme_constant_override("separation", 10)
 	root.add_child(top)
 
-	_chapter_label = _make_chip(top, "CASE 01 — PLATFORM 7", 260.0, 17)
-	_score_label = _make_chip(top, "SCORE 0", 150.0, 19)
-	_coin_label = _make_chip(top, "COINS 0", 110.0, 19)
+	var score_panel := PanelContainer.new()
+	score_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	score_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	score_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025,0.045,0.065,0.88), Color.TRANSPARENT,0,18,12))
+	top.add_child(score_panel)
+	var score_stack := VBoxContainer.new()
+	score_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	score_stack.add_theme_constant_override("separation", 2)
+	score_panel.add_child(score_stack)
+	_chapter_label = _make_label("CASE 01 • PLATFORM 7", 15, Color(0.95,0.77,0.30))
+	_score_label = _make_label("SCORE 0", 28, Color.WHITE)
+	score_stack.add_child(_chapter_label)
+	score_stack.add_child(_score_label)
+	_coin_label = _make_chip(top, "COINS 0", 140.0, 22)
+	_coin_label.add_theme_color_override("font_color", Color(1.0,0.82,0.34))
+	_coin_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pause_button = Button.new()
 	_pause_button.text = "Ⅱ"
 	_pause_button.tooltip_text = "Pause"
@@ -487,7 +504,9 @@ func _build_hud() -> void:
 	var gap_head := HBoxContainer.new()
 	gap_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gap_row.add_child(gap_head)
-	_gap_label = _make_label("CHASE GAP 8.0 m", 16, Color(0.86, 0.93, 1.0, 1.0))
+	_gap_label = _make_label("DETECTIVE 8.0 m", 17, Color.WHITE)
+	_gap_label.add_theme_color_override("font_outline_color", Color(0.02,0.03,0.05))
+	_gap_label.add_theme_constant_override("outline_size", 4)
 	gap_head.add_child(_gap_label)
 
 	_gap_bar = ProgressBar.new()
@@ -496,10 +515,10 @@ func _build_hud() -> void:
 	_gap_bar.step = 0.1
 	_gap_bar.value = 8.0
 	_gap_bar.show_percentage = false
-	_gap_bar.custom_minimum_size = Vector2(0.0, 16.0)
+	_gap_bar.custom_minimum_size = Vector2(0.0, 11.0)
 	_gap_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_gap_bar.add_theme_stylebox_override("background", _panel_style(Color(0.03, 0.06, 0.11, 0.85), Color(0.24, 0.36, 0.48, 1.0), 1, 7, 2))
-	var fill_style := _panel_style(Color(0.10, 0.72, 0.92, 0.95), Color(0.70, 0.95, 1.0, 1.0), 1, 7, 2)
+	_gap_bar.add_theme_stylebox_override("background", _panel_style(Color(0.03, 0.06, 0.11, 0.75), Color.TRANSPARENT, 0, 7, 2))
+	var fill_style := _panel_style(Color(0.98, 0.69, 0.20, 0.98), Color.TRANSPARENT, 0, 7, 2)
 	_gap_bar.add_theme_stylebox_override("fill", fill_style)
 	gap_row.add_child(_gap_bar)
 
@@ -523,8 +542,10 @@ func _build_hud() -> void:
 
 	_status_label = _make_label("Swipe, use arrows, or press Enter to start.", 16, Color(1.0, 0.90, 0.62, 1.0))
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status_label.add_theme_color_override("font_outline_color", Color(0.03,0.02,0.01))
+	_status_label.add_theme_constant_override("outline_size", 4)
 	bottom.add_child(_status_label)
-	_voice_caption = _make_label("", 18, Color(1.0, 1.0, 1.0))
+	_voice_caption = _make_label("", 22, Color(1.0, 1.0, 1.0))
 	_voice_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_voice_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_voice_caption.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -703,7 +724,7 @@ func _make_chip(parent: Node, text: String, min_width: float, font_size: int) ->
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(min_width, 44.0)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.02, 0.05, 0.10, 0.82), Color(0.22, 0.38, 0.52, 1.0), 1, 9, 10))
+	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.045, 0.065, 0.84), Color.TRANSPARENT, 0, 18, 12))
 	parent.add_child(panel)
 	var label := _make_label(text, font_size, Color(0.92, 0.96, 1.0, 1.0))
 	panel.add_child(label)
@@ -821,7 +842,7 @@ func _update_capture(delta: float) -> void:
 		_capture_index += 1
 		if _capture_index >= _capture_times.size():
 			_capture_requested = false
-			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide)
+			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro)
 
 func _capture_frame(index: int) -> void:
 	await RenderingServer.frame_post_draw
@@ -869,7 +890,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1) -> void:
 	_magnet_timer = 0.0
 	_boost_timer = 0.0
 	_camera_shake = 0.0
-	_status_timer = 0.0
+	_status_timer = 4.0 if auto_start else 0.0
 	_speed = START_SPEED
 	_score = 0.0
 	_distance = 0.0
@@ -968,7 +989,7 @@ func _end_run() -> void:
 	_play_animation(_player_anim, "idle", 1.0)
 	_play_animation(_pursuer_anim, "idle", 1.0)
 	_gap = 0.0
-	_gap_label.text = "CHASE GAP 0.0 m"
+	_gap_label.text = "DETECTIVE 0.0 m"
 	_status_label.text = "Caught! Tap to try the chase again." if saved else "Caught! Progress could not be saved."
 	_story_voice.play_event("caught")
 	_music.stop()
@@ -1084,25 +1105,26 @@ func _spawn_obstacle(lane: int, kind: String, z: float) -> void:
 		glb_path = MODEL_HIGH_BARRIER
 		model_path = String(FALLBACK_MODELS["high"])
 		visual_y = 1.55
-	elif kind == "train":
+	elif HazardProfiles.is_train(kind):
 		color = Color(0.10, 0.48, 0.62, 1.0)
-		glb_path = MODEL_TRAIN
+		glb_path = HazardProfiles.rail_vehicle_model(kind)
 		model_path = String(FALLBACK_MODELS["train"])
 		model_scale = 0.6
 		visual_scale = 1.0
-		visual_y = HazardProfiles.TRAIN_RAIL_TOP
-		size = Vector3(HazardProfiles.TRAIN_HALF_WIDTH * 2.0, HazardProfiles.TRAIN_TOP, HazardProfiles.TRAIN_HALF_DEPTH * 2.0)
+		visual_y = HazardProfiles.rail_vehicle_base(kind)
+		var shape: Dictionary = HazardProfiles.volumes(kind)[0]
+		size = Vector3(float(shape["width"])*2.0, float(shape["top"]), half_length*2.0)
 		_play_sfx("res://assets/audio/sfx/ISR_SFX_TrainHorn_001.wav")
 		_story_voice.play_event("incoming_train")
 
 	var visual: Node3D = _instance_model(glb_path)
 	if visual != null:
 		visual.scale = Vector3(visual_scale, visual_scale, visual_scale)
-		if kind == "train":
-			visual.position.y = HazardProfiles.TRAIN_RAIL_TOP
+		if HazardProfiles.is_train(kind):
+			visual.position.y = visual_y
 			visual.rotation_degrees.y = 180.0
-	elif kind == "train":
-		push_error("Required measured train asset missing: " + MODEL_TRAIN)
+	elif HazardProfiles.is_train(kind):
+		push_error("Required measured train asset missing: " + glb_path)
 		node.free()
 		return
 	else:
@@ -1121,6 +1143,8 @@ func _spawn_obstacle(lane: int, kind: String, z: float) -> void:
 	node.add_child(visual)
 
 	_dynamic.add_child(node)
+	if _capture_witness_enabled and kind == "metro":
+		_capture_seen_metro = true
 	_obstacles.append({"id": _next_entity_id(), "node": node, "lane": lane, "kind": kind, "hit": false, "passed": false, "half_length": half_length})
 
 func _spawn_coin(lane: int, z: float) -> void:
@@ -1298,9 +1322,9 @@ func _hit_obstacle() -> void:
 		_end_run()
 
 func _update_hud() -> void:
-	_chapter_label.text = "CASE %02d — %s" % [_chapter, String(_chapter_entry(_chapter)["title"])]
+	_chapter_label.text = "CASE %02d • %s" % [_chapter, String(_chapter_entry(_chapter)["title"])]
 	_score_label.text = "SCORE %d" % int(_score)
-	_gap_label.text = "CHASE GAP %.1f m" % max(0.0, _gap)
+	_gap_label.text = "DETECTIVE %.1f m" % max(0.0, _gap)
 	_gap_bar.value = clampf(_gap, 0.0, _gap_bar.max_value)
 	_coin_label.text = "COINS %d" % _coin_count
 	_distance_label.text = "DISTANCE %d m" % int(_distance)
@@ -1319,7 +1343,8 @@ func _update_hud() -> void:
 		power_text += part
 	if power_text == "":
 		power_text = "none"
-	_power_label.text = "POWER %s" % power_text.to_upper()
+	_power_label.text = power_text.to_upper()
+	_power_label.get_parent().visible = not parts.is_empty()
 
 func _play_sfx(path: String) -> void:
 	if not presentation_audio_enabled or not bool(_progress_data["effects"]):

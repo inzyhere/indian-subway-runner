@@ -50,6 +50,10 @@ func _make_next() -> Dictionary:
 	# Intentional second wave presents the first real car; later waves mix it in.
 	if _index == 1 or (_index > 1 and _rng.randf() < 0.28):
 		kind = "train"
+	# The fourth wave always introduces the actual Metro car, not a palette swap.
+	# Draw no extra RNG values: future seeded lane choices remain reproducible.
+	if _index == 3 or (kind == "train" and _index > 3 and _index % 2 == 0):
+		kind = "metro"
 	var reward := ""
 	if _index > 1 and _rng.randf() < 0.22:
 		reward = POWERUPS[_rng.randi_range(0, POWERUPS.size() - 1)]

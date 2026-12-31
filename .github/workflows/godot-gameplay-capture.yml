@@ -35,7 +35,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/godot/godot" --headless --path godot --editor --quit
 
-      - name: Verify actual renderer alignment and character rig
+      - name: Verify renderer scenery, rail cars, rigs and pause flow
         run: |
           set -o pipefail
           timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method gl_compatibility --script tests/station_geometry_test.gd 2>&1 | tee station-render-test.log
@@ -69,7 +69,7 @@ jobs:
           shopt -s nullglob
           pngs=("$RUNNER_TEMP/gameplay-captures"/gameplay_*.png)
           test "${#pngs[@]}" -ge 7
-          grep -F "CAPTURE_WITNESS running=true" godot-capture.log | grep -F "jump=true slide=true"
+          grep -F "CAPTURE_WITNESS running=true" godot-capture.log | grep -F "jump=true slide=true metro=true"
           ffmpeg -v error -y -i "$RUNNER_TEMP/gameplay-captures/route.avi" \
             -an -c:v libx264 -preset fast -crf 24 -pix_fmt yuv420p \
             "$RUNNER_TEMP/gameplay-captures/route-preview.mp4"

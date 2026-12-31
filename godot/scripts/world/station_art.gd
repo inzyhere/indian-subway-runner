@@ -1,5 +1,6 @@
 extends RefCounted
 
+const HINDI_FONT = preload("res://assets/fonts/NotoSansDevanagari-Bold.ttf")
 const TEA_MODEL := "res://assets/models/mint/indian-tea-stall-mobile.glb"
 const PLATFORM_Y := 0.52
 const TEA_SCALE := 1.28
@@ -58,3 +59,35 @@ static func apply_light(env: Environment, sky_mat: ProceduralSkyMaterial, sun: D
 	env.ambient_light_energy = ambient_energy
 	sun.light_color = sun_color
 	sun.light_energy = energy
+
+# Paint readable bilingual boards onto the existing platform art. The fictional
+# station name is authored here rather than exposing a random texture label.
+static func label_platform(platform: Node3D) -> void:
+	for side in [-1.0, 1.0]:
+		var suffix := "-1" if side < 0.0 else "+1"
+		var board := platform.find_child("Sign" + suffix,true,false) as MeshInstance3D
+		if board == null:
+			continue
+		var yellow := StandardMaterial3D.new()
+		yellow.albedo_color = Color(0.94,0.73,0.13)
+		yellow.roughness = 0.87
+		board.material_override = yellow
+		var face_x: float = float(side) * 4.888
+		var rotation: float = -float(side) * PI / 2.0
+		_board_label(platform, "चाय चौक", Vector3(face_x,2.42,-2.0), rotation, 82, 0.0024, true)
+		_board_label(platform, "CHAI CHOWK", Vector3(face_x,2.14,-2.0), rotation, 68, 0.0024, false)
+
+static func _board_label(parent: Node3D, caption: String, position: Vector3, yaw: float, size: int, pixels: float, hindi: bool) -> void:
+	var label := Label3D.new()
+	label.name = "StationHindiLabel" if hindi else "StationEnglishLabel"
+	label.text = caption
+	if hindi:
+		label.font = HINDI_FONT
+	label.font_size = size
+	label.pixel_size = pixels
+	label.modulate = Color(0.055,0.045,0.025)
+	label.outline_size = 0
+	label.shaded = false
+	label.position = position
+	label.rotation.y = yaw
+	parent.add_child(label)
