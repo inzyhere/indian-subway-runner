@@ -99,7 +99,7 @@ def pose(which,amount):
    articulation('Foot.'+side,-20*amount)
    articulation('UpperArm.'+side,38*amount)
    articulation('LowerArm.'+side,-45*amount)
-  articulation('Torso',(-70 if role=='runner' else -22)*amount)
+  articulation('Torso',(70 if role=='runner' else -22)*amount)
   body=rig.pose.bones['Body']
   body.location+=body.bone.matrix_local.to_3x3().inverted()@Vector((0,0,-.44*amount))
 def make_clip(name,keys):

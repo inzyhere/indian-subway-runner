@@ -38,6 +38,7 @@ func _run()->void:
 	require(game._distance>=500.0,"30 simulated seconds covered actual route")
 	require(game._gap>=8.0,"capture did not lose chase gap")
 	require(trains_seen>=2 and metro_seen and express_seen,"both measured real rail cars generated in game")
+	require(game._capture_seen_roof and game._capture_roof_ticks > 25,"real runner spends time on actual train roof")
 	require(game._coin_count>0,"witness collects safe trail")
 	game._motor.x = 2.5
 	game._motor.lane = 2

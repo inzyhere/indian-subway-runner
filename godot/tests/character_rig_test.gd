@@ -54,6 +54,13 @@ func _run() -> void:
 	require(game._player_anim.assigned_animation == "slide", "actual slide clip")
 	require(absf(game._player_anim.current_animation_position - 10.0 / 60.0) < 0.02, "slide samples fixed physics time")
 	require(game._low_slide_pose(game._motor.slide_ticks), "mid slide low envelope")
+	var runner_skeleton := find_skeleton(game._player_body)
+	var head_index := runner_skeleton.find_bone("Head")
+	var torso_index := runner_skeleton.find_bone("Torso")
+	if head_index >= 0 and torso_index >= 0:
+		var head_world := runner_skeleton.global_transform * runner_skeleton.get_bone_global_pose(head_index).origin
+		var torso_world := runner_skeleton.global_transform * runner_skeleton.get_bone_global_pose(torso_index).origin
+		require(head_world.z < torso_world.z, "slide bends forward in direction of travel")
 	for tick in range(28):
 		game._update_player(1.0 / 60.0)
 	require(game._player_anim.current_animation == "run" and game._player_anim.is_playing(), "returns to run")
@@ -67,7 +74,8 @@ func _run() -> void:
 	for lane in range(3):
 		game._motor.lane = lane
 		game._motor.x = float(game.LANES[lane])
-		game._update_player(1.0/60.0)
+		for settle in range(24):
+			game._update_player(1.0/60.0)
 		if DisplayServer.get_name() != "headless":
 			await RenderingServer.frame_post_draw
 			var viewport := root.get_visible_rect().size
@@ -75,6 +83,9 @@ func _run() -> void:
 			var head: Vector2 = game._camera.unproject_position(game._player.global_position + Vector3(0,1.70,0))
 			require(feet.x > viewport.x*0.06 and feet.x < viewport.x*0.94, "outer lane stays framed")
 			require((feet.y-head.y)/viewport.y > 0.13 and (feet.y-head.y)/viewport.y < 0.40, "character readable at play camera distance")
+			var detective_head: Vector2 = game._camera.unproject_position(game._pursuer.global_position + Vector3(0,1.65,0))
+			require(detective_head.x > viewport.x*0.02 and detective_head.x < viewport.x*0.98 and detective_head.y > viewport.y*0.10 and detective_head.y < viewport.y*0.93, "detective is actually framed behind runner")
+			require(absf(detective_head.x-head.x) > viewport.x * 0.09, "detective does not disappear behind runner")
 	game._spawn_coin(1,-4)
 	var coin: Node3D = game._coins[-1]["node"]
 	var gold_count := 0

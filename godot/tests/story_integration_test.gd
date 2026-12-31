@@ -21,8 +21,10 @@ func _run() -> void:
 	require(game.MODEL_PLAYER.resource_path.ends_with("/quaternius/runner.glb"), "runner is the fleeing youth")
 	require(game.MODEL_PURSUER.resource_path.ends_with("/quaternius/detective.glb"), "detective chases from behind")
 	game._on_start_pressed()
-	require(game._running and not game._story_panel.visible, "home starts exactly once")
+	require(game._opening_active and not game._running and not game._story_panel.visible, "home starts animated opening once")
 	require(game._voice_caption.text.begins_with("जासूस:"), "intro routed through voice captions")
+	game._update_opening(game.OPENING_SECONDS)
+	require(game._running and not game._opening_active, "opening transitions into chase")
 	game._distance = 59.0
 	game._story_voice.advance(10.0)
 	for i in range(6):
@@ -34,7 +36,7 @@ func _run() -> void:
 	require(game._voice_caption.text.begins_with("जासूस:"), "catch preempts platform speech")
 	game._chapter = 5
 	game._on_start_pressed()
-	require(game._chapter == 1 and game._distance == 0.0, "retry resets run and chapter")
+	require(game._opening_active and game._chapter == 1 and game._distance == 0.0, "retry resets run and chapter")
 	require(game._gap == 8.0, "retry restores starting gap")
 	game._story_voice.reset()
 	game._music.stop()

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const RoofCourse = preload("res://scripts/world/roof_course.gd")
 const Profiles = preload("res://scripts/world/hazard_profiles.gd")
 const LOOKAHEAD := 72.0
 const FIRST_CENTER := 100.0
@@ -72,12 +73,13 @@ func _make_next() -> Dictionary:
 		"kind": kind,
 		"approach_ratio": approach_ratio,
 		"reward": reward,
+		"roof": RoofCourse.enabled(_index),
 		# A witness starts lateral transition only after the preceding
 		# obstacle has entirely cleared; leave a control/reaction reserve.
 		"switch_after_m": _previous_clear + MAX_ROUTE_SPEED * 0.65
 	}
 	_previous_safe_lane = safe_lane
-	_previous_clear = _next_center + Profiles.half_depth(kind) + 0.29 + 0.20
+	_previous_clear = _next_center + maxf(Profiles.half_depth(kind),RoofCourse.COURSE_HALF if bool(row["roof"]) else 0.0) + 0.49
 	_next_center += SPACING
 	_index += 1
 	return row

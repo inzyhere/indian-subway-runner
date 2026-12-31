@@ -24,7 +24,7 @@ func _run() -> void:
 	game.set_physics_process(false)
 	game.set_process(false)
 	var crowd = game._crowd
-	require(crowd.actors.size() == 6, "six fixed skinned actors, no dynamic crowd churn")
+	require(crowd.actors.size() == 18, "eighteen fixed skinned actors, no dynamic crowd churn")
 	var identities: Array[int] = []
 	for item in crowd.actors:
 		var actor := item["actor"] as Node3D
@@ -40,6 +40,7 @@ func _run() -> void:
 	game._reset_run(true,42)
 	var saw_vendor := false
 	var saw_worker := false
+	var saw_public := false
 	var saw_motion := false
 	var previous: Dictionary = {}
 	# Actual game world recycling across multiple full chunk cycles.
@@ -54,6 +55,7 @@ func _run() -> void:
 			if actor.visible:
 				saw_vendor = saw_vendor or actor.name == "ChaiVendor"
 				saw_worker = saw_worker or actor.name == "PlatformWorker"
+				saw_public = saw_public or String(actor.name).begins_with("Commuter")
 				if actor.name == "PlatformWorker":
 					var skeleton := skeleton_of(actor)
 					var poses: Array[Transform3D] = []
@@ -68,7 +70,7 @@ func _run() -> void:
 					previous[id] = poses
 		if DisplayServer.get_name() != "headless" and tick % 120 == 0:
 			await RenderingServer.frame_post_draw
-	require(saw_vendor and saw_worker and saw_motion, "both NPCs visible and live skinned walking poses")
+	require(saw_vendor and saw_worker and saw_motion and saw_public, "both NPCs visible and live skinned walking poses")
 	require(crowd.actors.size()==identities.size(), "same pool size after recycling")
 	for i in range(identities.size()):
 		require(crowd.actors[i]["actor"].get_instance_id()==identities[i], "same actor reused")
