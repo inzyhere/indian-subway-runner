@@ -43,3 +43,13 @@ camera and forward-route cutaway checks to tagged decorative spans, keep
 playable bridge unchanged, and retain sky reflections while using explicit
 diffuse fill and limited low-energy paint-colored shadow fill. Re-render
 required; do not classify the prior images as final visual acceptance.
+
+Pinned follow-up Vulkan preview (second head, artifact ID 18345959213, SHA-256
+a5d599ce15f881a245e338ab4e52032003f9283a4f36864393b6f04af5fd325d):
+actual home shows recognizable white/blue livery even in shadow, and
+bridge phase 3 shows clear unobstructed forward route while playable deck and
+original camera remain. 22 frames and 845.08 virtual metre witness passed,
+with no rejected waves. Software Vulkan still reports the pre-existing seven
+Texture RIDs on teardown; no assertion that this is resolved or a device-leak
+measurement. The separate material regression now allows IEEE float32
+roundoff at 0.10 (0.10001 maximum), not a larger visual intensity.
