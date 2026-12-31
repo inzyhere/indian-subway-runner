@@ -13,6 +13,14 @@ const METRO_HALF_WIDTH := 1.096
 # Metro wheel tread minimum = 0.072106 source metres * .68.
 const METRO_BASE_Y := 0.291
 const METRO_TOP := 3.052
+const ENGINE_MODEL := "res://assets/models/rail_island/wap7-arcade.glb"
+const DIESEL_MODEL := "res://assets/models/rail_island/wdm2-arcade.glb"
+const COACH_MODEL := "res://assets/models/rail_island/icf-arcade.glb"
+const LHB_MODEL := "res://assets/models/rail_island/lhb-arcade.glb"
+const ENGINE_HALF_DEPTH := 4.8
+const CONSIST_HALF_DEPTH := 22.62
+const ROLLING_WIDTH := 1.07
+const ROLLING_TOP := 3.16
 const LOW_HALF_DEPTH := 0.35
 const HIGH_HALF_DEPTH := 0.30
 
@@ -20,6 +28,8 @@ static func half_depth(kind: String) -> float:
 	match kind:
 		"train": return TRAIN_HALF_DEPTH
 		"metro": return METRO_HALF_DEPTH
+		"engine": return ENGINE_HALF_DEPTH
+		"consist": return CONSIST_HALF_DEPTH
 		"high": return HIGH_HALF_DEPTH
 	return LOW_HALF_DEPTH
 
@@ -28,6 +38,8 @@ static func volumes(kind: String) -> Array[Dictionary]:
 		return [{"x": 0.0, "width": TRAIN_HALF_WIDTH, "depth": TRAIN_HALF_DEPTH, "bottom": 0.0, "top": TRAIN_TOP}]
 	if kind == "metro":
 		return [{"x": 0.0, "width": METRO_HALF_WIDTH, "depth": METRO_HALF_DEPTH, "bottom": 0.0, "top": METRO_TOP}]
+	if kind in ["engine","consist"]:
+		return [{"x":0.0,"width":ROLLING_WIDTH,"depth":half_depth(kind),"bottom":0.0,"top":ROLLING_TOP}]
 	if kind == "high":
 		# Centre luggage/beam, plus separate posts with full vertical footprint.
 		return [
@@ -38,10 +50,14 @@ static func volumes(kind: String) -> Array[Dictionary]:
 	return [{"x": 0.0, "width": 0.96, "depth": LOW_HALF_DEPTH, "bottom": 0.0, "top": 0.82}]
 
 static func is_train(kind: String) -> bool:
-	return kind in ["train", "metro"]
+	return kind in ["train", "metro", "engine", "consist"]
 
 static func rail_vehicle_model(kind: String) -> String:
-	return METRO_MODEL if kind == "metro" else TRAIN_MODEL
+	match kind:
+		"metro": return METRO_MODEL
+		"engine": return ENGINE_MODEL
+		"consist": return DIESEL_MODEL
+	return TRAIN_MODEL
 
 static func rail_vehicle_base(kind: String) -> float:
 	return METRO_BASE_Y if kind == "metro" else TRAIN_RAIL_TOP

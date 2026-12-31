@@ -11,6 +11,7 @@ const RunnerMotor = preload("res://scripts/player/runner_motor.gd")
 const Contacts = preload("res://scripts/player/swept_contacts.gd")
 const GestureRouter = preload("res://scripts/input/gesture_router.gd")
 const HazardProfiles = preload("res://scripts/world/hazard_profiles.gd")
+const RailConsist = preload("res://scripts/world/rail_consist.gd")
 const RoofCourse = preload("res://scripts/world/roof_course.gd")
 const RoutePlanner = preload("res://scripts/world/route_planner.gd")
 const AlignedTrack = preload("res://scripts/world/aligned_track.gd")
@@ -49,6 +50,7 @@ const MODEL_TRAIN := HazardProfiles.TRAIN_MODEL
 const MODEL_LOW_BARRIER := "res://assets/models/SM_Obstacle_PlatformBarrier_Low.glb"
 const MODEL_HIGH_BARRIER := "res://assets/models/SM_Obstacle_LuggageStack_High.glb"
 const MODEL_COIN := "res://assets/models/SM_Collectible_Coin_Polished.glb"
+const RupeeCoin = preload("res://scripts/world/rupee_coin.gd")
 const MODEL_TRACK_KIT := "res://assets/models/SM_Track_Kit.glb"
 const MODEL_PLATFORM_KIT := "res://assets/models/SM_Platform_Kit.glb"
 const MODEL_STATION_KIT := "res://assets/models/SM_Station_Kit.glb"
@@ -194,6 +196,11 @@ var _capture_seen_metro := false
 var _capture_seen_moving_train := false
 var _capture_seen_roof := false
 var _capture_roof_ticks := 0
+var _roof_kind := ""
+var _bridge_phase := 0
+var _bridge_ticks := 0
+var _bridge_coins := 0
+var _roof_coins := 0
 var _roof_floor := 0.0
 var _roof_center := -10000.0
 var _roof_courses: Array[Dictionary] = []
@@ -203,7 +210,6 @@ var _smoke_frames := 0
 var _smoke_shutdown := false
 var _app_backgrounded := false
 var _capture_voice_events: Array[String] = []
-var _coin_materials := {}
 
 func _ready() -> void:
 	_smoke_shutdown = "--smoke-shutdown" in OS.get_cmdline_user_args()
@@ -266,6 +272,7 @@ func _physics_process(delta: float) -> void:
 		if not _capture_demo_slide and _distance + _speed*0.23 >= IntroCourse.HIGH_CENTER:
 			_capture_demo_slide = true
 			_slide()
+		_capture_bridge_drive()
 		while not _capture_waves.is_empty() and _distance >= float(_capture_waves[0]["switch_after_m"]):
 			var cue: Dictionary = _capture_waves.pop_front()
 			_move_lane(int(cue["safe_lane"]) - _motor.lane)
@@ -1167,6 +1174,7 @@ func _update_capture(delta: float) -> void:
 		if _capture_index >= _capture_times.size():
 			print("CAPTURE_TERRITORY animals=",_territory.seen.has("animal")," traffic=",_territory.traffic_updates," living_animals=",_territory.animals.size()," road=",_territory.seen.has("road_overpass")," farmland=",_territory.seen.has("farmland")," jungle=",_territory.seen.has("jungle")," ghat=",_territory.seen.has("ghat_bridge")," randomized=",_territory.recycle_shuffles," mandir=",_territory.seen.has("mandir")," masjid=",_territory.seen.has("masjid"))
 			print("CAPTURE_FIELD gravel=", _field_audio.gravel_contacts, " metal=", _field_audio.metal_contacts, " landings=", _field_audio.landings, " moving_train_audio=", _capture_wheel_audio, " coin_audio=", _field_audio.coin_events, " jump_audio=", _field_audio.jump_events, " roll_audio=", _field_audio.roll_events, " breath_audio=", _field_audio.breath_events, " cloth_audio=", _field_audio.cloth_events, " real_music=", _music.playing)
+			print("CAPTURE_TRAVERSAL bridge_phase=",_bridge_phase," bridge_ticks=",_bridge_ticks," roof_coins=",_roof_coins," bridge_coins=",_bridge_coins)
 			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train, " roof=", _capture_seen_roof, " roof_ticks=", _capture_roof_ticks, " low_clear=", _capture_low_cleared, " high_clear=", _capture_high_cleared, " pursuer_action=", _capture_pursuer_action, " roll=", _capture_roll_seen)
 
 func _prepare_capture_shutdown() -> void:
@@ -1256,6 +1264,11 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_roof_courses.clear()
 	_roof_floor = 0.0
 	_roof_center = -10000.0
+	_roof_kind = ""
+	_bridge_phase = 0
+	_bridge_ticks = 0
+	_bridge_coins = 0
+	_roof_coins = 0
 	_camera_lift = 0.0
 	_camera.fov = 61.0
 	_capture_seen_roof = false
@@ -1602,7 +1615,7 @@ func _update_player(delta: float) -> void:
 	ContactShadow.update(_pursuer_shadow,_pursuer.position, maxf(0.128,float(cue["floor"])+0.004), float(cue["y"]))
 	_field_audio.sync_anim(_player_anim, _motor.y > 0.0 or _motor.vy > 0.0, _roof_floor > 0.05)
 	_camera.fov = lerpf(_camera.fov,59.0+3.0*clampf((_speed-START_SPEED)/(MAX_SPEED-START_SPEED),0.0,1.0),1.0-exp(-delta*2.8))
-	_camera_lift = lerpf(_camera_lift, _roof_floor + minf(_motor.y,1.5)*0.35, minf(1.0,delta*10.0))
+	_camera_lift = lerpf(_camera_lift, minf(4.0,_roof_floor + minf(_motor.y,1.5)*0.35), minf(1.0,delta*10.0))
 	_camera.position = _camera_base + Vector3(float(cue["camera_x"]) + 0.95*clampf(_roof_floor/RoofCourse.HEIGHT,0.0,1.0), _camera_lift, 0.0)
 	if _camera_shake > 0.0:
 		_camera.position += Vector3(
@@ -1612,43 +1625,73 @@ func _update_player(delta: float) -> void:
 		)
 	_camera.look_at(Vector3(_player.position.x * 0.85, 0.6 + _camera_lift, -5.5), Vector3.UP)
 
+func _capture_bridge_drive() -> void:
+	if _bridge_phase >= 4:
+		return
+	for row in _roof_courses:
+		var offset := _distance-float(row["center"])
+		if _bridge_phase == 0 and _roof_kind == "roof" and _motor.y < 0.01 and offset >= -18.0 and offset < -12.0:
+			_jump()
+			_move_lane(int(row["bridge_lane"])-_motor.lane)
+			_bridge_phase=1
+		elif _bridge_phase==1 and _roof_kind=="bridge" and _motor.y<0.01:
+			_bridge_phase=2
+			if _capture_requested:
+				_capture_frame(101)
+		elif _bridge_phase==2 and _roof_kind=="bridge" and offset>=-1.0 and _motor.y<0.01:
+			_jump()
+			_move_lane(int(row["lane"])-_motor.lane)
+			_bridge_phase=3
+		elif _bridge_phase==3 and _roof_kind=="roof" and _motor.y<0.01:
+			_bridge_phase=4
+			if _capture_requested:
+				_capture_frame(102)
+
 func _update_roof_support() -> void:
 	var next_floor := 0.0
 	var next_center := -10000.0
+	var next_kind := ""
+	var feet: float = _motor.y + _roof_floor
 	for row in _roof_courses:
 		var center := float(row["center"])
 		var offset := _distance-center
 		var height := RoofCourse.height_at(offset)
-		if absf(_motor.x-float(LANES[int(row["lane"])])) > RoofCourse.SUPPORT_HALF_WIDTH or height <= 0.0:
+		var kind := "roof"
+		if absf(offset)<=RoofCourse.BRIDGE_HALF and absf(_motor.x-float(LANES[int(row.get("bridge_lane",0))])) <= RoofCourse.SUPPORT_HALF_WIDTH:
+			height=RoofCourse.BRIDGE_HEIGHT
+			kind="bridge"
+		elif absf(_motor.x-float(LANES[int(row["lane"])])) > RoofCourse.SUPPORT_HALF_WIDTH or height<=0.0:
 			continue
-		# Stay on a continuous route; a lateral merge into a tall deck
-		# cannot teleport the runner upward through a visible obstacle.
-		if is_equal_approx(center,_roof_center):
-			next_floor = height
-			next_center = center
-		elif offset < -RoofCourse.DECK_HALF and height <= 0.32:
-			next_floor = height
-			next_center = center
-		elif _motor.y + _roof_floor >= height and _motor.vy <= 0.0:
-			var feet: float = _motor.y + _roof_floor
-			_motor.y = maxf(0.0,feet-height)
-			next_floor = height
-			next_center = center
-		if next_floor > 0.0:
-			if _capture_witness_enabled and RoofCourse.is_deck(offset) and _motor.y < 0.05:
-				if not _capture_seen_roof and _capture_requested:
-					_capture_frame(99)
-				_capture_seen_roof = true
-				_capture_roof_ticks += 1
+		var same := is_equal_approx(center,_roof_center) and (_roof_kind==kind or (_roof_kind=="" and kind=="roof"))
+		var ramp_entry := kind=="roof" and offset < -RoofCourse.DECK_HALF and height <= 0.32 and _roof_floor<=0.0
+		var landing: bool = _motor.vy<=0.0 and (feet>=height or (_previous_feet.y>=height and feet<height))
+		if same or ramp_entry or landing:
+			next_floor=height
+			next_center=center
+			next_kind=kind
+			if not same and not ramp_entry:
+				_motor.y=maxf(0.0,feet-height)
+				if _motor.y<=0.01:
+					_motor.y=0.0
+					_motor.vy=0.0
+					_motor.air_ticks=0
+			elif same and _motor.y>0.0:
+				_motor.y=maxf(0.0,feet-height)
+			if _capture_witness_enabled and _motor.y<0.05:
+				if kind=="bridge":
+					_bridge_ticks+=1
+				elif RoofCourse.is_deck(offset):
+					if not _capture_seen_roof and _capture_requested:
+						_capture_frame(99)
+					_capture_seen_roof=true
+					_capture_roof_ticks+=1
 			break
-	if next_floor == 0.0 and _roof_floor > 0.0:
-		# Dropping from the deck preserves world height and enters normal
-		# airborne motor motion; no instant snap to the track.
-		_motor.y += _roof_floor
-		if _motor.slide_ticks > 0:
-			_motor.slide_ticks = 0
-	_roof_floor = next_floor
-	_roof_center = next_center
+	if next_floor==0.0 and _roof_floor>0.0:
+		_motor.y+=_roof_floor
+		_motor.slide_ticks=0
+	_roof_floor=next_floor
+	_roof_center=next_center
+	_roof_kind=next_kind
 
 func _pursuer_roof_height() -> float:
 	if _roof_floor <= 0.0:
@@ -1746,14 +1789,21 @@ func _spawn_wave(wave: Dictionary) -> void:
 		_spawn_obstacle(companion,"train",(_distance-center)*companion_ratio,companion_ratio)
 	var roof := bool(wave.get("roof",false))
 	if roof:
-		_spawn_obstacle(safe_lane,"train",_distance-center,1.0)
+		_spawn_obstacle(safe_lane,"consist",_distance-center,1.0)
 		var entry := _obstacles[-1]
 		entry["roof"] = true
 		entry["half_length"] = RoofCourse.COURSE_HALF
 		RoofCourse.build_deck(entry["node"])
-		_roof_courses.append({"center": center, "lane": safe_lane})
-	for offset in RoutePlanner.TRAIL_OFFSETS:
-		_spawn_coin(safe_lane, _distance - (center + float(offset)),RoofCourse.height_at(float(offset)) if roof else 0.0)
+		var bridge_lane := 1 if safe_lane!=1 else 0
+		RoofCourse.build_bridge(entry["node"],float(LANES[bridge_lane])-float(LANES[safe_lane]))
+		_roof_courses.append({"center": center, "lane": safe_lane, "bridge_lane": bridge_lane})
+		for offset in [-21,-16,-11,-6,-1,4,9,14,19,25]:
+			_spawn_coin(safe_lane,_distance-center-float(offset),RoofCourse.height_at(float(offset)),"roof")
+		for offset in [-10,-6,-2,2,6,10]:
+			_spawn_coin(bridge_lane,_distance-center-float(offset),RoofCourse.BRIDGE_HEIGHT,"bridge")
+	if not roof:
+		for offset in RoutePlanner.TRAIL_OFFSETS:
+			_spawn_coin(safe_lane, _distance - (center + float(offset)))
 	if not String(wave["reward"]).is_empty():
 		_spawn_powerup(safe_lane, _distance - (center + 10.0), String(wave["reward"]),RoofCourse.height_at(10.0) if roof else 0.0)
 
@@ -1788,7 +1838,7 @@ func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 
 		var shape: Dictionary = HazardProfiles.volumes(kind)[0]
 		size = Vector3(float(shape["width"])*2.0, float(shape["top"]), half_length*2.0)
 
-	var visual: Node3D = _instance_model(glb_path)
+	var visual: Node3D = RailConsist.build(HazardProfiles.COACH_MODEL if _entity_id % 2 == 0 else HazardProfiles.LHB_MODEL) if kind=="consist" else _instance_model(glb_path)
 	if visual != null:
 		visual.scale = Vector3(visual_scale, visual_scale, visual_scale)
 		if HazardProfiles.is_train(kind):
@@ -1842,37 +1892,19 @@ func _decorate_warning_barrier(model: Node3D, kind: String) -> void:
 			panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			model.add_child(panel)
 
-func _coat_coin(model: Node3D) -> void:
-	for child in model.find_children("*", "MeshInstance3D", true, false):
-		var mesh := child as MeshInstance3D
-		for surface in range(mesh.mesh.get_surface_count()):
-			var original := mesh.mesh.surface_get_material(surface) as StandardMaterial3D
-			if original == null:
-				continue
-			var key := original.resource_name
-			if key.is_empty():
-				key = str(original.get_instance_id())
-			if not _coin_materials.has(key):
-				var gold := original.duplicate() as StandardMaterial3D
-				gold.metallic = 0.20
-				gold.roughness = 0.32
-				gold.emission_enabled = true
-				gold.emission = Color(1.0, 0.63, 0.08)
-				gold.emission_energy_multiplier = 0.13
-				_coin_materials[key] = gold
-			mesh.set_surface_override_material(surface, _coin_materials[key])
 
-func _spawn_coin(lane: int, z: float, elevation: float = 0.0) -> void:
+func _spawn_coin(lane: int, z: float, elevation: float = 0.0, surface: String = "ground") -> void:
 	var node := Node3D.new()
 	node.position = Vector3(LANES[lane], 0.95+elevation, z)
 	node.set_meta("pickup_elevation",elevation)
+	node.set_meta("pickup_surface",surface)
 
 	var model := _instance_model(MODEL_COIN)
 	if model != null:
 		model.scale = Vector3(0.85, 0.85, 0.85)
 		# Compatibility rendering has no reliable reflected environment for
 		# highly metallic coins; use a shared warm shaded material set.
-		_coat_coin(model)
+		RupeeCoin.apply(model)
 		node.add_child(model)
 	else:
 		var loaded = load(String(FALLBACK_MODELS["coin"]))
@@ -2013,6 +2045,10 @@ func _check_collisions() -> void:
 
 func _collect_coin(index: int) -> void:
 	var node := _coins[index]["node"] as Node3D
+	if node.get_meta("pickup_surface","ground")=="bridge":
+		_bridge_coins+=1
+	elif node.get_meta("pickup_surface","ground")=="roof":
+		_roof_coins+=1
 	_coin_count += 1
 	_score += 10.0
 	_field_audio.coin()

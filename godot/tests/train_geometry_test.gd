@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Consist = preload("res://scripts/world/rail_consist.gd")
 const Profiles = preload("res://scripts/world/hazard_profiles.gd")
 var failures := 0
 func _initialize() -> void:
@@ -57,5 +58,22 @@ func _run() -> void:
 		var color := red.mesh.surface_get_material(0) as StandardMaterial3D
 		require(color != null and color.albedo_color.r > color.albedo_color.b*3.0, "actual Metro red material")
 	metro.free()
+	var engine := (load(Profiles.ENGINE_MODEL) as PackedScene).instantiate() as Node3D
+	var engine_result := {"count":0,"bounds":AABB()}
+	visit(engine,Transform3D.IDENTITY,engine_result)
+	var engine_bounds: AABB=engine_result["bounds"]
+	require(absf(engine_bounds.size.z-2.0*Profiles.ENGINE_HALF_DEPTH)<0.02,"short engine envelope matches source artwork")
+	require(absf(engine_bounds.size.x-2.0*Profiles.ROLLING_WIDTH)<0.02,"engine width matches envelope")
+	engine.free()
+	for coach_path in [Profiles.COACH_MODEL,Profiles.LHB_MODEL]:
+		var consist := Consist.build(coach_path)
+		require(consist!=null and consist.get_child_count()==4,"actual locomotive and three separate coaches")
+		var consist_result := {"count":0,"bounds":AABB()}
+		visit(consist,Transform3D.IDENTITY,consist_result)
+		var cb: AABB=consist_result["bounds"]
+		require(absf(cb.size.z-2.0*Profiles.CONSIST_HALF_DEPTH)<0.05,"long consist envelope matches imported geometry")
+		require(absf(cb.get_center().z)<0.02,"full consist centered")
+		require(cb.size.y+Profiles.TRAIN_RAIL_TOP<=Profiles.ROLLING_TOP+0.02,"visuals below platform")
+		consist.free()
 	print("train_geometry_test failures=", failures, " mesh_groups=",result["count"]," bounds=",bounds)
 	quit(0 if failures == 0 else 1)

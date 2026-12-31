@@ -21,11 +21,15 @@ func _run()->void:
 	var max_train_id := -1
 	var metro_seen := false
 	var express_seen := false
+	var engine_seen := false
+	var consist_seen := false
 	for tick in range(1800):
 		game._physics_process(1.0/60.0)
 		for entry in game._obstacles:
 			var id := int(entry["id"])
 			var kind := String(entry["kind"])
+			engine_seen = engine_seen or kind=="engine"
+			consist_seen = consist_seen or kind=="consist"
 			if kind in ["train", "metro"] and id > max_train_id:
 				trains_seen += 1
 				max_train_id=id
@@ -42,6 +46,10 @@ func _run()->void:
 	require(trains_seen>=2 and metro_seen and express_seen,"both measured real rail cars generated in game")
 	require(game._capture_seen_roof and game._capture_roof_ticks > 25,"real runner spends time on actual train roof")
 	require(game._coin_count>0,"witness collects safe trail")
+	require(engine_seen and consist_seen,"both new rolling stock classes")
+	require(game._bridge_phase==4 and game._bridge_ticks>5,"actual bridge ascent and return to roof")
+	require(game._bridge_coins>0 and game._roof_coins>0,"actual bridge and train roof currency collected")
+	print("TRAVERSAL_TEST phase=",game._bridge_phase," ticks=",game._bridge_ticks," coins=",game._bridge_coins," roof=",game._roof_coins)
 	game._motor.x = 2.5
 	game._motor.lane = 2
 	for tick in range(20):

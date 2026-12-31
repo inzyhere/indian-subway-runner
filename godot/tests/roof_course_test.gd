@@ -27,7 +27,7 @@ func _run() -> void:
 	var saw_deck := false
 	var previous_height := 0.0
 	# Real support calls at boosted speed, using continuous world distance.
-	for i in range(80):
+	for i in range(128):
 		game._distance += 34.0*Motor.STEP
 		game._update_player(Motor.STEP)
 		var current: float = game._roof_floor

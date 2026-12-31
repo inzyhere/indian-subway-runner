@@ -95,8 +95,10 @@ func _run() -> void:
 	for node in coin.find_children("*","MeshInstance3D",true,false):
 		var mesh := node as MeshInstance3D
 		for surface in range(mesh.mesh.get_surface_count()):
-			var gold := mesh.get_surface_override_material(surface) as StandardMaterial3D
-			if gold != null and gold.metallic < 0.3 and gold.emission_enabled:
+			var gold := mesh.material_override as StandardMaterial3D
+			if gold == null:
+				gold = mesh.get_surface_override_material(surface) as StandardMaterial3D
+			if mesh.visible and gold != null and gold.metallic < 0.3 and gold.emission_enabled and gold.albedo_color.r > gold.albedo_color.b:
 				gold_count += 1
 	require(gold_count > 0,"coins use warm compatible actual materials")
 	# Let the actual renderer initialize and drain deferred texture uploads before teardown.

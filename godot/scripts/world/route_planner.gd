@@ -64,6 +64,10 @@ func _make_next() -> Dictionary:
 	# timetable or physical railway speed. The crossing remains at center
 	# for all runner speeds; approaching trains occupy a *narrower* distance
 	# window than static bounds used by the conservative lane witness.
+	if _index % 6 == 4:
+		kind = "consist"
+	elif _index % 6 == 5:
+		kind = "engine"
 	var approach_ratio := 1.0
 	if Profiles.is_train(kind):
 		approach_ratio = minf(MAX_APPROACH_RATIO,(1.48 if kind == "metro" else 1.60)+float(_index)*0.018)
@@ -94,6 +98,6 @@ func _make_next() -> Dictionary:
 ## Compact waves only when neither side is a roof ramp; conservative minimum
 ## envelopes preserve the existing proof at 34 m/s including boosts.
 static func spacing_after(index: int) -> float:
-	if RoofCourse.enabled(index) or RoofCourse.enabled(index+1):
-		return SPACING
+	if RoofCourse.enabled(index) or RoofCourse.enabled(index+1) or index % 6 == 4 or (index+1) % 6 == 4:
+		return 86.0
 	return maxf(MIN_SPACING,SPACING-minf(8.0,float(index)*0.8))
