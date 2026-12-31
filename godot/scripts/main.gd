@@ -1,5 +1,11 @@
 extends Node3D
 
+const ModularArt = preload("res://scripts/world/modular_art_chunks.gd")
+const GameplayPool = preload("res://scripts/world/gameplay_pool.gd")
+const MobileQuality = preload("res://scripts/world/mobile_quality.gd")
+const FrameBudget = preload("res://scripts/world/frame_budget.gd")
+const MobileLighting = preload("res://scripts/world/mobile_lighting.gd")
+const RunnerJuice = preload("res://scripts/player/runner_juice.gd")
 const FieldAudio = preload("res://scripts/audio/field_audio.gd")
 const ArcadeMenu = preload("res://scripts/ui/arcade_menu.gd")
 const ArcadeStyle = preload("res://scripts/ui/arcade_theme.gd")
@@ -11,6 +17,7 @@ const RunnerMotor = preload("res://scripts/player/runner_motor.gd")
 const Contacts = preload("res://scripts/player/swept_contacts.gd")
 const GestureRouter = preload("res://scripts/input/gesture_router.gd")
 const HazardProfiles = preload("res://scripts/world/hazard_profiles.gd")
+const RailFinish = preload("res://scripts/world/rail_finish.gd")
 const RailConsist = preload("res://scripts/world/rail_consist.gd")
 const RoofCourse = preload("res://scripts/world/roof_course.gd")
 const RoutePlanner = preload("res://scripts/world/route_planner.gd")
@@ -77,14 +84,26 @@ var _pursuer_shadow: MeshInstance3D
 var _player: Node3D
 var _player_body: Node3D
 var _player_anim: AnimationPlayer
+var _runner_skeleton: Skeleton3D
+var _runner_foot_left := -1
+var _runner_foot_right := -1
+var _juice: Node3D
 var _inzy_expression
 var _pursuer: Node3D
 var _pursuer_anim: AnimationPlayer
 var _camera: Camera3D
 var _camera_base := Vector3(0.0, 3.65, 5.9)
 var _dynamic: Node3D
+var _gameplay_pool := GameplayPool.new()
+var _art_chunks: Node3D
 var _environment: Environment
-var _sky_material: ProceduralSkyMaterial
+var _sky_material: Material
+var _mobile_probe: ReflectionProbe
+var _mobile_rendering := false
+var _warming_visuals := false
+var _frame_budget := FrameBudget.new()
+var _mobile_quality := MobileQuality.new()
+var _perf_next_report := 10.0
 var _sun: DirectionalLight3D
 var _music: AudioStreamPlayer
 var _sfx: AudioStreamPlayer
@@ -212,6 +231,9 @@ var _app_backgrounded := false
 var _capture_voice_events: Array[String] = []
 
 func _ready() -> void:
+	if OS.has_feature("android"):
+		Engine.max_fps=60
+	_frame_budget.enabled = "--perf-log" in OS.get_cmdline_user_args() or (OS.has_feature("android") and OS.is_debug_build())
 	_smoke_shutdown = "--smoke-shutdown" in OS.get_cmdline_user_args()
 	if _smoke_shutdown:
 		progress_persistence_enabled = false
@@ -231,8 +253,19 @@ func _ready() -> void:
 	_setup_capture()
 	get_viewport().size_changed.connect(_configure_gestures)
 	_configure_gestures()
+	if OS.has_feature("android") and _mobile_rendering:
+		await _warm_mobile_visuals()
 
 func _process(delta: float) -> void:
+	if OS.has_feature("android") and _mobile_rendering and _running and not _paused and _mobile_quality.observe(delta):
+		get_viewport().scaling_3d_scale=_mobile_quality.scale
+		_sun.directional_shadow_max_distance=_mobile_quality.shadow_distance
+		print("MOBILE_QUALITY scale=",_mobile_quality.scale," shadow=",_mobile_quality.shadow_distance)
+	if _running and not _paused and _frame_budget.enabled:
+		_frame_budget.observe(delta)
+		if _frame_budget.elapsed >= _perf_next_report:
+			print(_frame_budget.report())
+			_perf_next_report+=10.0
 	if _smoke_shutdown:
 		_smoke_frames += 1
 		if _smoke_frames == 75:
@@ -424,37 +457,105 @@ func _unhandled_input(event: InputEvent) -> void:
 		var e := event as InputEventScreenDrag
 		_gesture.drag(e.index, e.screen_relative)
 
+func _warm_mobile_visuals() -> void:
+	# Draw representative prebuilt materials in the real viewport during the
+	# existing splash, never mid-chase. The overlay prevents input/blink.
+	_warming_visuals=true
+	var layer:=CanvasLayer.new()
+	layer.layer=100
+	add_child(layer)
+	var cover:=TextureRect.new()
+	cover.texture=preload("res://assets/ui/runner_splash.png")
+	cover.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	cover.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	cover.mouse_filter=Control.MOUSE_FILTER_STOP
+	layer.add_child(cover)
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var trim:=preload("res://scripts/world/trim_atlas.gd")
+	var samples:=Node3D.new()
+	add_child(samples)
+	for i in range(3):
+		trim.place(samples,"WarmMaterial%d"%i,Vector3((i-1)*.7,1.2,-3),Vector3(.65,.65,.65),["trim_arch","trim_stalls","prop_atlas"][i],0)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	for sample in _gameplay_pool.representatives():
+		var old:=sample.position
+		sample.position=Vector3(0,0,-6)
+		sample.show()
+		await RenderingServer.frame_post_draw
+		sample.hide()
+		sample.position=old
+	samples.queue_free()
+	layer.queue_free()
+	_warming_visuals=false
+	print("MOBILE_VISUAL_WARMUP complete")
+
+func _build_reflection_proxies(world:Node3D)->void:
+	var proxy:=Node3D.new()
+	proxy.name="FixedReflectionProxies"
+	world.add_child(proxy)
+	for side in [-1.0,1.0]:
+		var block:=_make_box(Vector3(4,4,18),_make_material(Color(.42,.36,.28)))
+		block.position=Vector3(side*8,2,-12)
+		block.layers=4
+		block.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		proxy.add_child(block)
+	var ground:=_make_box(Vector3(22,.15,36),_make_material(Color(.27,.23,.20)))
+	ground.position=Vector3(0,-.20,-12)
+	ground.layers=4
+	ground.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	proxy.add_child(ground)
+
 func _build_world() -> void:
 	var world := Node3D.new()
 	world.name = "World"
 	add_child(world)
 
+
 	var environment := WorldEnvironment.new()
-	_environment = Environment.new()
-	_environment.background_mode = Environment.BG_SKY
-	_sky_material = ProceduralSkyMaterial.new()
-	var sky := Sky.new()
-	sky.sky_material = _sky_material
-	_environment.sky = sky
-	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_environment.fog_enabled = true
-	_environment.fog_density = 0.0055
-	environment.environment = _environment
+	environment.name = "WorldEnvironment"
 	world.add_child(environment)
-
 	_sun = DirectionalLight3D.new()
-	_sun.rotation_degrees = Vector3(-42.0, -51.0, 0.0)
-	_sun.directional_shadow_max_distance = 60.0
-	_sun.shadow_blur = 1.3
-	_sun.shadow_enabled = true
+	_sun.name = "Sun"
 	world.add_child(_sun)
-	StationArt.apply_light(_environment, _sky_material, _sun, 0)
-
-	var fill := DirectionalLight3D.new()
-	fill.rotation_degrees = Vector3(-24.0, 152.0, 0.0)
-	fill.light_energy = 0.17
-	fill.light_color = Color(0.49, 0.72, 1.0)
-	world.add_child(fill)
+	var method := RenderingServer.get_current_rendering_method()
+	var driver := RenderingServer.get_current_rendering_driver_name()
+	print("MOBILE_RENDERER method=",method," driver=",driver)
+	_mobile_rendering = method == "mobile"
+	if _mobile_rendering and _frame_budget.enabled and DisplayServer.get_name()!="headless":
+		_frame_budget.measured_viewport=get_viewport().get_viewport_rid()
+		RenderingServer.viewport_set_measure_render_time(_frame_budget.measured_viewport,true)
+	if _mobile_rendering:
+		_mobile_probe=ReflectionProbe.new()
+		_mobile_probe.name="FixedStationReflection"
+		_mobile_probe.position=Vector3(0,3,-12)
+		# The probe is parented to fixed world, never moving railway chunks.
+		world.add_child(_mobile_probe)
+		MobileLighting.apply(_sun,environment,_mobile_probe)
+		_build_reflection_proxies(world)
+		_environment=environment.environment
+		_sky_material=_environment.sky.sky_material
+	else:
+		# Explicit Compatibility fallback, not advertised as Vulkan.
+		_environment = Environment.new()
+		_environment.background_mode=Environment.BG_SKY
+		_sky_material=ProceduralSkyMaterial.new()
+		var sky := Sky.new()
+		sky.sky_material=_sky_material
+		sky.radiance_size=Sky.RADIANCE_SIZE_128
+		_environment.sky=sky
+		_environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+		_environment.fog_enabled=true
+		environment.environment=_environment
+		_sun.rotation_degrees=Vector3(-42,-51,0)
+		_sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		_sun.directional_shadow_max_distance=42.0
+		_sun.directional_shadow_split_1=0.22
+		_sun.directional_shadow_blend_splits=false
+		_sun.shadow_bias=0.03
+		_sun.shadow_normal_bias=1.0
+		_sun.shadow_enabled=true
+		StationArt.apply_light(_environment,_sky_material as ProceduralSkyMaterial,_sun,0)
 
 	var track_material := _make_material(Color(0.22, 0.25, 0.30, 1.0))
 	var rail_material := _make_material(Color(0.95, 0.62, 0.12, 1.0))
@@ -512,6 +613,10 @@ func _build_world() -> void:
 			StationDetail.build(segment, i)
 			_crowd.build(segment, i)
 		_territory.cap_visibility(segment)
+	_art_chunks=ModularArt.new()
+	_art_chunks.name="ForegroundArtChunks20m"
+	world.add_child(_art_chunks)
+	_art_chunks.configure(_territory)
 
 	_player = Node3D.new()
 	_player.name = "Player"
@@ -526,6 +631,9 @@ func _build_world() -> void:
 	_configure_character_clips(_player_anim)
 	var rigs := _player_body.find_children("*", "Skeleton3D", true, false)
 	if not rigs.is_empty():
+		_runner_skeleton=rigs[0] as Skeleton3D
+		_runner_foot_left=_runner_skeleton.find_bone("Foot.L")
+		_runner_foot_right=_runner_skeleton.find_bone("Foot.R")
 		_inzy_expression = preload("res://scripts/player/inzy_expression.gd").new()
 		rigs[0].add_child(_inzy_expression)
 
@@ -548,12 +656,18 @@ func _build_world() -> void:
 	_camera.position = _camera_base
 	_camera.fov = 61.0
 	_camera.near = 0.25
+	_camera.cull_mask = _camera.cull_mask & ~4
 	add_child(_camera)
 	_camera.look_at(Vector3(0.0, 0.60, -5.5), Vector3.UP)
+	_juice=RunnerJuice.new()
+	_juice.name="VisualJuice"
+	add_child(_juice)
+	_juice.configure(_mobile_rendering)
 
 	_dynamic = Node3D.new()
 	_dynamic.name = "Dynamic"
 	add_child(_dynamic)
+	_warm_gameplay_pool()
 
 	_music = AudioStreamPlayer.new()
 	_music.name = "Music"
@@ -582,6 +696,7 @@ func _build_world() -> void:
 	_field_audio = FieldAudio.new()
 	add_child(_field_audio)
 	_field_audio.configure()
+	_field_audio.foot_contact.connect(_on_foot_plant)
 	_field_audio.set_enabled(_effects_enabled())
 	_story_voice.caption_requested.connect(_show_voice_caption)
 	_story_voice.cue_started.connect(_on_story_cue_started)
@@ -1174,6 +1289,7 @@ func _update_capture(delta: float) -> void:
 		if _capture_index >= _capture_times.size():
 			print("CAPTURE_TERRITORY animals=",_territory.seen.has("animal")," traffic=",_territory.traffic_updates," living_animals=",_territory.animals.size()," road=",_territory.seen.has("road_overpass")," farmland=",_territory.seen.has("farmland")," jungle=",_territory.seen.has("jungle")," ghat=",_territory.seen.has("ghat_bridge")," randomized=",_territory.recycle_shuffles," mandir=",_territory.seen.has("mandir")," masjid=",_territory.seen.has("masjid"))
 			print("CAPTURE_FIELD gravel=", _field_audio.gravel_contacts, " metal=", _field_audio.metal_contacts, " landings=", _field_audio.landings, " moving_train_audio=", _capture_wheel_audio, " coin_audio=", _field_audio.coin_events, " jump_audio=", _field_audio.jump_events, " roll_audio=", _field_audio.roll_events, " breath_audio=", _field_audio.breath_events, " cloth_audio=", _field_audio.cloth_events, " real_music=", _music.playing)
+			print("CAPTURE_POOLS gameplay=",_gameplay_pool.capacity()," peak=",_gameplay_pool.peak_active," exhausted=",_gameplay_pool.exhausted," art=",_art_chunks.capacity()," recycled=",_art_chunks.recycled," dust=",_juice.dust_events)
 			print("CAPTURE_TRAVERSAL bridge_phase=",_bridge_phase," bridge_ticks=",_bridge_ticks," roof_coins=",_roof_coins," bridge_coins=",_bridge_coins)
 			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train, " roof=", _capture_seen_roof, " roof_ticks=", _capture_roof_ticks, " low_clear=", _capture_low_cleared, " high_clear=", _capture_high_cleared, " pursuer_action=", _capture_pursuer_action, " roll=", _capture_roll_seen)
 
@@ -1212,6 +1328,10 @@ func _capture_frame(index: int) -> void:
 	print("captured gameplay frame: ", path)
 
 func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio: bool = false) -> void:
+	_frame_budget.reset()
+	_mobile_quality.reset()
+	_juice.reset()
+	_perf_next_report=10.0
 	if auto_start and is_instance_valid(_arcade_menu):
 		_arcade_menu.hide_screen(true)
 	_opening_active = false
@@ -1256,10 +1376,9 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_previous_slide_ticks = 0
 	_pa_pending = auto_start
 	_chapter = 1
-	StationArt.apply_light(_environment, _sky_material, _sun, 0)
-	for child in _dynamic.get_children():
-		_dynamic.remove_child(child)
-		child.queue_free()
+	if not _mobile_rendering:
+		StationArt.apply_light(_environment, _sky_material as ProceduralSkyMaterial, _sun, 0)
+	_gameplay_pool.release_all()
 	_obstacles.clear()
 	_roof_courses.clear()
 	_roof_floor = 0.0
@@ -1284,6 +1403,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_run_seed = int(randi()) if seed_override < 0 else seed_override
 	_crowd.reset()
 	_territory.reset(_run_seed)
+	_art_chunks.reset(_run_seed)
 
 	_lane = 1
 	_jump_y = 0.0
@@ -1342,6 +1462,8 @@ func _on_start_pressed() -> void:
 	_show_story(_chapter)
 
 func _begin_chase(seed_override: int = -1) -> void:
+	if _warming_visuals:
+		return
 	_field_audio.action("ui")
 	_reset_run(true, seed_override)
 	_story_voice.play_event("case_intro")
@@ -1419,6 +1541,7 @@ func _finish_opening(target: Vector3) -> void:
 	# Recenter the floating-origin gameplay coordinates without changing
 	# any actor-to-camera or scenery-to-camera displacement.
 	var player_world := _player.position
+	_art_chunks.rebase(player_world)
 	for segment in _track_segments:
 		segment.position = OpeningMotion.rebase_vector(segment.position,player_world)
 	for child in _dynamic.get_children():
@@ -1495,7 +1618,8 @@ func _advance_chapter() -> void:
 	_chapter += 1
 	_next_chapter_score += CHAPTER_SCORE_STEP
 	var index := (_chapter - 1) % CHAPTERS.size()
-	StationArt.apply_light(_environment, _sky_material, _sun, index)
+	if not _mobile_rendering:
+		StationArt.apply_light(_environment, _sky_material as ProceduralSkyMaterial, _sun, index)
 	_field_audio.action("reward")
 	_announce("CHAPTER %d — %s" % [_chapter, String(_chapter_entry(_chapter)["title"])], 2.6)
 	var story_cues := ["platform_seven", "express_coach", "next_station", "night_yard", "bridge_ahead"]
@@ -1563,6 +1687,8 @@ func _game_run_rate(speed: float) -> float:
 	return lerpf(grounded,arcade,smoothstep(5.0,START_SPEED,speed))
 
 func _update_player(delta: float) -> void:
+	var airborne_before: bool = _motor.y>0.0 or _motor.vy!=0.0
+	var previous_vy: float = _motor.vy
 	var landing_from_fast_fall: bool = _motor.fast_fall_slide
 	_motor.step(delta)
 	if landing_from_fast_fall and _motor.slide_ticks == RunnerMotor.SLIDE_TICKS:
@@ -1579,12 +1705,13 @@ func _update_player(delta: float) -> void:
 	var cue: Dictionary = _pursuit.update(_motor.x,_motor.y,_roof_floor,_motor.slide_ticks,_motor.air_ticks,_motor.vx,_gap,_speed,delta)
 	_pursuer.position = Vector3(float(cue["x"]),PLAYER_Y+float(cue["y"])+float(cue["floor"]),float(cue["z"]))
 	# Velocity drives visual bank and yaw only; collision still uses the motor.
-	var bank := 0.0 if sliding else clampf(_motor.vx*0.020,-0.23,0.23)
+	var impact: float = absf(previous_vy) if airborne_before and _motor.y<=0.0 and _motor.vy==0.0 and previous_vy<0.0 else 0.0
+	_juice.tick(delta,_motor.vx,_speed,_motor.y<=0.0,sliding,impact)
 	var grounded_run: bool = not sliding and _motor.y <= 0.0 and _motor.vy <= 0.0
 	var sprint_pitch := lerpf(0.045,0.105,smoothstep(3.8,MAX_SPEED,_speed)) if grounded_run else 0.0
 	_player_body.rotation.x = lerpf(_player_body.rotation.x,sprint_pitch,1.0-exp(-delta*12.0))
 	_pursuer.rotation.x = lerpf(_pursuer.rotation.x,0.0,1.0-exp(-delta*12.0))
-	_player_body.rotation.z = lerpf(_player_body.rotation.z,bank,1.0-exp(-delta*17.0))
+	_player_body.rotation.z = _juice.bank
 	_player_body.rotation.y = lerpf(_player_body.rotation.y,PI-clampf(_motor.vx*0.010,-0.16,0.16),1.0-exp(-delta*15.0))
 	_pursuer.rotation.z = lerpf(_pursuer.rotation.z,clampf(float(cue["vx"])*0.020,-0.20,0.20),1.0-exp(-delta*17.0))
 
@@ -1614,33 +1741,37 @@ func _update_player(delta: float) -> void:
 	ContactShadow.update(_player_shadow,_player.position, maxf(0.128,_roof_floor+0.004), _motor.y)
 	ContactShadow.update(_pursuer_shadow,_pursuer.position, maxf(0.128,float(cue["floor"])+0.004), float(cue["y"]))
 	_field_audio.sync_anim(_player_anim, _motor.y > 0.0 or _motor.vy > 0.0, _roof_floor > 0.05)
-	_camera.fov = lerpf(_camera.fov,59.0+3.0*clampf((_speed-START_SPEED)/(MAX_SPEED-START_SPEED),0.0,1.0),1.0-exp(-delta*2.8))
+	_camera.fov = lerpf(_camera.fov,_juice.target_fov(_speed),1.0-exp(-delta*2.8))
 	_camera_lift = lerpf(_camera_lift, minf(4.0,_roof_floor + minf(_motor.y,1.5)*0.35), minf(1.0,delta*10.0))
 	_camera.position = _camera_base + Vector3(float(cue["camera_x"]) + 0.95*clampf(_roof_floor/RoofCourse.HEIGHT,0.0,1.0), _camera_lift, 0.0)
-	if _camera_shake > 0.0:
-		_camera.position += Vector3(
-			_view_rng.randf_range(-0.16, 0.16),
-			_view_rng.randf_range(-0.10, 0.10),
-			0.0
-		)
+	_camera.position+=_juice.camera_offset(_speed,grounded_run,clampf(_camera_shake/0.35,0.0,1.0))
 	_camera.look_at(Vector3(_player.position.x * 0.85, 0.6 + _camera_lift, -5.5), Vector3.UP)
+
+func _on_foot_plant(_half:int,on_roof:bool,_landing:bool)->void:
+	if not _running or _paused or on_roof:
+		return
+	var position:=_player.global_position
+	if is_instance_valid(_runner_skeleton) and _runner_foot_left>=0 and _runner_foot_right>=0:
+		var left:Vector3=_runner_skeleton.global_transform*_runner_skeleton.get_bone_global_pose(_runner_foot_left).origin
+		var right:Vector3=_runner_skeleton.global_transform*_runner_skeleton.get_bone_global_pose(_runner_foot_right).origin
+		position=left if left.y<right.y else right
+	position.y=0.13
+	_juice.foot_plant(position,_motor.y<=0.0 and _motor.vy<=0.0,true)
 
 func _capture_bridge_drive() -> void:
 	if _bridge_phase >= 4:
 		return
 	for row in _roof_courses:
 		var offset := _distance-float(row["center"])
-		if _bridge_phase == 0 and _roof_kind == "roof" and _motor.y < 0.01 and offset >= -18.0 and offset < -12.0:
+		if _bridge_phase == 0 and _roof_kind == "roof" and _motor.y < 0.01 and offset >= -RoofCourse.BRIDGE_HALF-_speed*0.34 and offset < -RoofCourse.BRIDGE_HALF:
 			_jump()
-			_move_lane(int(row["bridge_lane"])-_motor.lane)
 			_bridge_phase=1
 		elif _bridge_phase==1 and _roof_kind=="bridge" and _motor.y<0.01:
 			_bridge_phase=2
 			if _capture_requested:
 				_capture_frame(101)
-		elif _bridge_phase==2 and _roof_kind=="bridge" and offset>=-1.0 and _motor.y<0.01:
+		elif _bridge_phase==2 and _roof_kind=="bridge" and offset>=lerpf(1.2,-1.1,clampf((_speed-24.0)/10.0,0.0,1.0)) and _motor.y<0.01:
 			_jump()
-			_move_lane(int(row["lane"])-_motor.lane)
 			_bridge_phase=3
 		elif _bridge_phase==3 and _roof_kind=="roof" and _motor.y<0.01:
 			_bridge_phase=4
@@ -1657,7 +1788,9 @@ func _update_roof_support() -> void:
 		var offset := _distance-center
 		var height := RoofCourse.height_at(offset)
 		var kind := "roof"
-		if absf(offset)<=RoofCourse.BRIDGE_HALF and absf(_motor.x-float(LANES[int(row.get("bridge_lane",0))])) <= RoofCourse.SUPPORT_HALF_WIDTH:
+		var bridge_in_range: bool = absf(offset)<=RoofCourse.BRIDGE_HALF and absf(_motor.x)<=RoofCourse.BRIDGE_SPAN_HALF
+		var bridge_landing: bool = _motor.vy<=0.0 and (feet>=RoofCourse.BRIDGE_HEIGHT or (_previous_feet.y>=RoofCourse.BRIDGE_HEIGHT and feet<RoofCourse.BRIDGE_HEIGHT))
+		if bridge_in_range and ((_roof_kind=="bridge" and is_equal_approx(center,_roof_center)) or bridge_landing):
 			height=RoofCourse.BRIDGE_HEIGHT
 			kind="bridge"
 		elif absf(_motor.x-float(LANES[int(row["lane"])])) > RoofCourse.SUPPORT_HALF_WIDTH or height<=0.0:
@@ -1722,6 +1855,7 @@ func _update_world(delta: float) -> void:
 			segment.position.z -= TRACK_LENGTH * float(_track_segments.size())
 			recycled.append(segment)
 	_territory.reroll_far(recycled)
+	_art_chunks.advance(delta,_speed)
 	_update_wire_visibility()
 	_crowd.update(delta)
 	_territory.update(delta)
@@ -1735,7 +1869,7 @@ func _update_world(delta: float) -> void:
 		if not bool(_obstacles[i].get("roof",false)) and not bool(_obstacles[i].get("parked",false)):
 			_check_train_warning(_obstacles[i])
 		if node.position.z > float(_obstacles[i]["half_length"]) + 16.0:
-			node.queue_free()
+			_gameplay_pool.release(node)
 			_obstacles.remove_at(i)
 
 	for i in range(_roof_courses.size()-1,-1,-1):
@@ -1746,7 +1880,7 @@ func _update_world(delta: float) -> void:
 		node.position.z += _speed * delta
 		node.rotation_degrees.y += delta * 180.0
 		if node.position.z > 18.0:
-			node.queue_free()
+			_gameplay_pool.release(node)
 			_coins.remove_at(i)
 
 	for i in range(_powerups.size() - 1, -1, -1):
@@ -1754,7 +1888,7 @@ func _update_world(delta: float) -> void:
 		node.position.z += _speed * delta
 		node.rotation_degrees.z += delta * 120.0
 		if node.position.z > 18.0:
-			node.queue_free()
+			_gameplay_pool.release(node)
 			_powerups.remove_at(i)
 
 	if not _tutorial_spawned and _running:
@@ -1789,18 +1923,12 @@ func _spawn_wave(wave: Dictionary) -> void:
 		_spawn_obstacle(companion,"train",(_distance-center)*companion_ratio,companion_ratio)
 	var roof := bool(wave.get("roof",false))
 	if roof:
-		_spawn_obstacle(safe_lane,"consist",_distance-center,1.0)
-		var entry := _obstacles[-1]
-		entry["roof"] = true
-		entry["half_length"] = RoofCourse.COURSE_HALF
-		RoofCourse.build_deck(entry["node"])
-		var bridge_lane := 1 if safe_lane!=1 else 0
-		RoofCourse.build_bridge(entry["node"],float(LANES[bridge_lane])-float(LANES[safe_lane]))
-		_roof_courses.append({"center": center, "lane": safe_lane, "bridge_lane": bridge_lane})
-		for offset in [-21,-16,-11,-6,-1,4,9,14,19,25]:
+		_spawn_obstacle(safe_lane,"consist",_distance-center,1.0,true)
+		_roof_courses.append({"center": center, "lane": safe_lane})
+		for offset in [-21,-16,-11,9,14,19,25]:
 			_spawn_coin(safe_lane,_distance-center-float(offset),RoofCourse.height_at(float(offset)),"roof")
-		for offset in [-10,-6,-2,2,6,10]:
-			_spawn_coin(bridge_lane,_distance-center-float(offset),RoofCourse.BRIDGE_HEIGHT,"bridge")
+		for offset in [-3,0,3]:
+			_spawn_coin(safe_lane,_distance-center-float(offset),RoofCourse.BRIDGE_HEIGHT,"bridge")
 	if not roof:
 		for offset in RoutePlanner.TRAIL_OFFSETS:
 			_spawn_coin(safe_lane, _distance - (center + float(offset)))
@@ -1811,9 +1939,8 @@ func _next_entity_id() -> int:
 	_entity_id += 1
 	return _entity_id
 
-func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 1.0) -> void:
+func _create_obstacle(kind: String, coach_path: String, roof: bool) -> Node3D:
 	var node := Node3D.new()
-	node.position = Vector3(LANES[lane], 0.0, z)
 
 	var color := Color(0.95, 0.45, 0.10, 1.0)
 	var glb_path := MODEL_LOW_BARRIER
@@ -1838,7 +1965,7 @@ func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 
 		var shape: Dictionary = HazardProfiles.volumes(kind)[0]
 		size = Vector3(float(shape["width"])*2.0, float(shape["top"]), half_length*2.0)
 
-	var visual: Node3D = RailConsist.build(HazardProfiles.COACH_MODEL if _entity_id % 2 == 0 else HazardProfiles.LHB_MODEL) if kind=="consist" else _instance_model(glb_path)
+	var visual: Node3D = RailConsist.build(coach_path) if kind=="consist" else _instance_model(glb_path)
 	if visual != null:
 		visual.scale = Vector3(visual_scale, visual_scale, visual_scale)
 		if HazardProfiles.is_train(kind):
@@ -1847,7 +1974,7 @@ func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 
 	elif HazardProfiles.is_train(kind):
 		push_error("Required measured train asset missing: " + glb_path)
 		node.free()
-		return
+		return null
 	else:
 		var loaded = load(model_path)
 		var mesh := loaded as Mesh
@@ -1865,12 +1992,74 @@ func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 
 	if not HazardProfiles.is_train(kind):
 		_decorate_warning_barrier(visual,kind)
 
+	if roof:
+		RoofCourse.build_deck(node)
+		RoofCourse.build_bridge(node,0.0)
+	if HazardProfiles.is_train(kind):
+		RailFinish.apply(visual)
+		for item in visual.find_children("*","GeometryInstance3D",true,false):
+			(item as GeometryInstance3D).layers=2
+		_prepare_train_audio(node)
+	return node
+
+func _warm_gameplay_pool() -> void:
+	# Conservative concurrent horizon: introductory cars + multiple future waves.
+	for kind in ["low","high","train","metro","engine"]:
+		var count:=8 if kind=="train" else 4
+		for i in range(count):
+			_register_pooled("obstacle_"+kind,_create_obstacle(kind,HazardProfiles.COACH_MODEL,false))
+	for i in range(2):
+		var suffix: String = ["a","b"][i]
+		var coach: String = [HazardProfiles.COACH_MODEL,HazardProfiles.LHB_MODEL][i]
+		for copy in range(3):
+			_register_pooled("obstacle_consist_"+suffix,_create_obstacle("consist",coach,false))
+		for copy in range(2):
+			_register_pooled("roof_consist_"+suffix,_create_obstacle("consist",coach,true))
+	for i in range(64):
+		_register_pooled("coin",_create_coin())
+	for kind in POWERUP_TYPES:
+		for i in range(4):
+			_register_pooled("power_"+kind,_create_powerup(kind))
+	print("GAMEPLAY_POOL warmed=",_gameplay_pool.capacity())
+
+func _register_pooled(key: String,node: Node3D) -> void:
+	assert(node!=null)
 	_dynamic.add_child(node)
-	if _capture_witness_enabled and kind == "metro":
-		_capture_seen_metro = true
-	if _capture_witness_enabled and HazardProfiles.is_train(kind) and approach_ratio > 1.0:
-		_capture_seen_moving_train = true
-	_obstacles.append({"id": _next_entity_id(), "node": node, "lane": lane, "kind": kind, "hit": false, "passed": false, "half_length": half_length, "warned": false, "approach_ratio": approach_ratio})
+	_gameplay_pool.register(key,node)
+
+func _prepare_train_audio(train: Node3D) -> void:
+	var horn:=AudioStreamPlayer3D.new()
+	horn.name="ApproachWarningHorn"
+	horn.stream=TRAIN_HORN
+	horn.unit_size=14.0
+	horn.max_distance=46.0
+	horn.volume_db=-12.0
+	train.add_child(horn)
+	var wheels:=AudioStreamPlayer3D.new()
+	wheels.name="RecordedRollingTrain"
+	wheels.stream=TRAIN_WHEELS
+	wheels.position=Vector3(0,0.4,0)
+	wheels.unit_size=18.0
+	wheels.max_distance=55.0
+	wheels.volume_db=-3.0
+	train.add_child(wheels)
+
+func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 1.0, roof: bool = false) -> void:
+	var key: String = "roof_consist" if roof else "obstacle_"+kind
+	if kind=="consist":
+		key+="_a" if _entity_id%2==0 else "_b"
+	var node:=_gameplay_pool.acquire(key)
+	if node==null:
+		return
+	node.position=Vector3(LANES[lane],0,z)
+	if roof:
+		(node.get_node("ArcadeBridge") as Node3D).position.x=-float(LANES[lane])
+	if _capture_witness_enabled and kind=="metro":
+		_capture_seen_metro=true
+	if _capture_witness_enabled and HazardProfiles.is_train(kind) and approach_ratio>1.0:
+		_capture_seen_moving_train=true
+	var half_length:=RoofCourse.COURSE_HALF if roof else HazardProfiles.half_depth(kind)
+	_obstacles.append({"id":_next_entity_id(),"node":node,"lane":lane,"kind":kind,"hit":false,"passed":false,"half_length":half_length,"warned":false,"approach_ratio":approach_ratio,"roof":roof})
 
 # Generic high-contrast warning paint, not borrowed reference artwork.
 func _decorate_warning_barrier(model: Node3D, kind: String) -> void:
@@ -1893,11 +2082,8 @@ func _decorate_warning_barrier(model: Node3D, kind: String) -> void:
 			model.add_child(panel)
 
 
-func _spawn_coin(lane: int, z: float, elevation: float = 0.0, surface: String = "ground") -> void:
+func _create_coin() -> Node3D:
 	var node := Node3D.new()
-	node.position = Vector3(LANES[lane], 0.95+elevation, z)
-	node.set_meta("pickup_elevation",elevation)
-	node.set_meta("pickup_surface",surface)
 
 	var model := _instance_model(MODEL_COIN)
 	if model != null:
@@ -1926,13 +2112,20 @@ func _spawn_coin(lane: int, z: float, elevation: float = 0.0, surface: String = 
 			coin.material_override = _make_material(Color(1.0, 0.82, 0.18, 1.0))
 			node.add_child(coin)
 
-	_dynamic.add_child(node)
-	_coins.append({"id": _next_entity_id(), "node": node, "lane": lane})
+	return node
 
-func _spawn_powerup(lane: int, z: float, kind: String, elevation: float = 0.0) -> void:
-	var node := Node3D.new()
-	node.position = Vector3(LANES[lane], 1.2+elevation, z)
+func _spawn_coin(lane: int,z: float,elevation: float=0.0,surface: String="ground")->void:
+	var node:=_gameplay_pool.acquire("coin")
+	if node==null:
+		return
+	node.position=Vector3(LANES[lane],0.95+elevation,z)
+	node.rotation=Vector3.ZERO
 	node.set_meta("pickup_elevation",elevation)
+	node.set_meta("pickup_surface",surface)
+	_coins.append({"id":_next_entity_id(),"node":node,"lane":lane})
+
+func _create_powerup(kind:String) -> Node3D:
+	var node := Node3D.new()
 
 	var color := _powerup_color(kind)
 	var model := _instance_model(String(POWERUP_MODELS[kind]))
@@ -1954,8 +2147,16 @@ func _spawn_powerup(lane: int, z: float, kind: String, elevation: float = 0.0) -
 		visual.material_override = _make_material(color)
 		node.add_child(visual)
 
-	_dynamic.add_child(node)
-	_powerups.append({"id": _next_entity_id(), "node": node, "lane": lane, "kind": kind})
+	return node
+
+func _spawn_powerup(lane:int,z:float,kind:String,elevation:float=0.0)->void:
+	var node:=_gameplay_pool.acquire("power_"+kind)
+	if node==null:
+		return
+	node.position=Vector3(LANES[lane],1.2+elevation,z)
+	node.rotation=Vector3.ZERO
+	node.set_meta("pickup_elevation",elevation)
+	_powerups.append({"id":_next_entity_id(),"node":node,"lane":lane,"kind":kind})
 
 func _powerup_color(kind: String) -> Color:
 	if kind == "shield":
@@ -1988,6 +2189,9 @@ func _check_collisions() -> void:
 			var surface := RoofCourse.height_at(p1.z)
 			if surface > 0.30 and absf(p1.x) < 1.2 and p1.y < surface-0.10:
 				time = 0.0
+			var cross_x := -node.position.x
+			# Arcade deck underside is solid; ground alternate route remains open.
+			time=minf(time,Contacts.solid(p0-Vector3(cross_x,0,0),p1-Vector3(cross_x,0,0),RoofCourse.BRIDGE_SPAN_HALF,RoofCourse.BRIDGE_HALF,RoofCourse.BRIDGE_HEIGHT-RoofCourse.BRIDGE_THICKNESS,RoofCourse.BRIDGE_HEIGHT-0.08,height))
 		for shape in HazardProfiles.volumes(kind):
 			var offset := Vector3(float(shape["x"]), 0.0, 0.0)
 			time = minf(time, Contacts.solid(p0 - offset, p1 - offset, float(shape["width"]), float(shape["depth"]), float(shape["bottom"]), float(shape["top"]), height))
@@ -2031,7 +2235,7 @@ func _check_collisions() -> void:
 				var index := _powerups.find(e)
 				if index >= 0:
 					_apply_powerup(String(e["kind"]))
-					(e["node"] as Node3D).queue_free()
+					_gameplay_pool.release(e["node"] as Node3D)
 					_powerups.remove_at(index)
 			3:
 				if not bool(e["passed"]) and not bool(e["hit"]):
@@ -2052,7 +2256,7 @@ func _collect_coin(index: int) -> void:
 	_coin_count += 1
 	_score += 10.0
 	_field_audio.coin()
-	node.queue_free()
+	_gameplay_pool.release(node)
 	_coins.remove_at(index)
 
 func _apply_powerup(kind: String) -> void:
@@ -2131,29 +2335,16 @@ func _check_train_warning(entry: Dictionary) -> void:
 	_story_voice.play_event("incoming_train")
 	if not _effects_enabled():
 		return
-	var horn := AudioStreamPlayer3D.new()
-	horn.name = "ApproachWarningHorn"
-	horn.stream = TRAIN_HORN
-	horn.position = Vector3(0,1.6,float(entry["half_length"]))
-	horn.unit_size = 14.0
-	horn.max_distance = 46.0
-	horn.volume_db = -12.0
-	train.add_child(horn)
-	entry["horn_node"] = horn
+
+	var horn:=train.get_node("ApproachWarningHorn") as AudioStreamPlayer3D
+	horn.position=Vector3(0,1.6,float(entry["half_length"]))
+	entry["horn_node"]=horn
 	horn.play()
-	# Separate localized, genuine wheel/rolling noise only for moving trains.
-	if float(entry.get("approach_ratio",1.0)) > 1.0:
-		var wheels := AudioStreamPlayer3D.new()
-		wheels.name = "RecordedRollingTrain"
-		wheels.stream = TRAIN_WHEELS
-		wheels.position = Vector3(0,0.4,0)
-		wheels.unit_size = 18.0
-		wheels.max_distance = 55.0
-		wheels.volume_db = -3.0
-		train.add_child(wheels)
-		entry["wheel_node"] = wheels
+	if float(entry.get("approach_ratio",1.0))>1.0:
+		var wheels:=train.get_node("RecordedRollingTrain") as AudioStreamPlayer3D
+		entry["wheel_node"]=wheels
 		wheels.play()
-		_capture_wheel_audio += 1
+		_capture_wheel_audio+=1
 
 func _stop_train_horns() -> void:
 	for entry in _obstacles:

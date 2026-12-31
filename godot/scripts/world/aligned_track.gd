@@ -47,9 +47,12 @@ static func rebuild(kit: Node3D) -> bool:
 	var sleeper_positions := sleeper_transforms(sleeper.get_aabb())
 	var heads := _batch("AlignedRailHeads",head.mesh,rail_positions)
 	heads.material_override = Surfaces.surface("rail_head")
+	heads.layers=2
 	kit.add_child(heads)
 	var feet := _batch("AlignedRailFeet",foot.mesh,foot_positions)
 	feet.material_override = Surfaces.surface("rail_base")
+	feet.layers=2
+	feet.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	kit.add_child(feet)
 	var sleeper_batch := _batch("AlignedSleepers",sleeper.mesh,sleeper_positions)
 	sleeper_batch.material_override = Surfaces.surface("concrete")
