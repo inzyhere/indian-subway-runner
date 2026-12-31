@@ -1,0 +1,36 @@
+extends SceneTree
+var failures := 0
+func _initialize() -> void:
+	call_deferred("_run")
+func require(ok:bool,message:String) -> void:
+	if not ok:
+		failures += 1
+		printerr("FAIL: ",message)
+func _run()->void:
+	var game:Node=(load("res://main.tscn") as PackedScene).instantiate()
+	game.presentation_audio_enabled=false
+	root.add_child(game)
+	game.set_physics_process(false)
+	game.set_process(false)
+	game._capture_witness_enabled=true
+	game._begin_chase(421337)
+	var trains_seen := 0
+	var max_train_id := -1
+	for tick in range(1800):
+		game._physics_process(1.0/60.0)
+		for entry in game._obstacles:
+			var id := int(entry["id"])
+			if String(entry["kind"]) == "train" and id > max_train_id:
+				trains_seen += 1
+				max_train_id=id
+		if tick%60==0:
+			await process_frame
+	require(game._running,"witness keeps real main-scene run active")
+	require(game._distance>=500.0,"30 simulated seconds covered actual route")
+	require(game._gap>=8.0,"capture did not lose chase gap")
+	require(trains_seen>=2,"real trains generated in game")
+	require(game._coin_count>0,"witness collects safe trail")
+	print("route_runtime_preview_test failures=",failures," distance=",game._distance," gap=",game._gap," trains=",trains_seen," coins=",game._coin_count)
+	game.queue_free()
+	await process_frame
+	quit(0 if failures==0 else 1)

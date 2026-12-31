@@ -2,6 +2,9 @@ name: Godot Gameplay Capture
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/godot-gameplay-capture.yml"
 
 permissions:
   contents: read
@@ -19,7 +22,7 @@ jobs:
       - name: Install Xvfb
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb
+          sudo apt-get install -y xvfb ffmpeg
 
       - name: Download Godot
         run: |
@@ -32,16 +35,25 @@ jobs:
         run: |
           "$RUNNER_TEMP/godot/godot" --headless --path godot --editor --quit
 
+      - name: Verify actual renderer alignment
+        run: |
+          set -o pipefail
+          timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method gl_compatibility --script tests/station_geometry_test.gd 2>&1 | tee station-render-test.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" station-render-test.log; then exit 1; fi
+
       - name: Capture gameplay
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/gameplay-captures"
-          timeout 240 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" \
+          timeout 720 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" \
             --path godot \
             --audio-driver Dummy \
-            --resolution 720x1280 \
+            --windowed \
+            --resolution 480x854 \
             --rendering-method gl_compatibility \
             --rendering-driver opengl3 \
+            --fixed-fps 30 \
+            --write-movie "$RUNNER_TEMP/gameplay-captures/route.avi" \
             --quit-after 900 \
             -- \
             --capture-gameplay \
@@ -52,7 +64,14 @@ jobs:
           fi
           shopt -s nullglob
           pngs=("$RUNNER_TEMP/gameplay-captures"/gameplay_*.png)
-          test "${#pngs[@]}" -ge 5
+          test "${#pngs[@]}" -ge 6
+          grep -F "CAPTURE_WITNESS running=true" godot-capture.log
+          ffmpeg -v error -y -i "$RUNNER_TEMP/gameplay-captures/route.avi" \
+            -an -c:v libx264 -preset fast -crf 24 -pix_fmt yuv420p \
+            "$RUNNER_TEMP/gameplay-captures/route-preview.mp4"
+          duration="$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$RUNNER_TEMP/gameplay-captures/route-preview.mp4")"
+          awk -v seconds="$duration" 'BEGIN {exit !(seconds >= 29.5 && seconds <= 30.5)}'
+          rm "$RUNNER_TEMP/gameplay-captures/route.avi"
 
       - name: Upload gameplay captures
         if: always()
@@ -61,4 +80,6 @@ jobs:
           name: godot-gameplay-captures
           path: |
             godot-capture.log
+            station-render-test.log
             ${{ runner.temp }}/gameplay-captures/*.png
+            ${{ runner.temp }}/gameplay-captures/route-preview.mp4

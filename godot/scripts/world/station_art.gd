@@ -1,0 +1,60 @@
+extends RefCounted
+
+const TEA_MODEL := "res://assets/models/mint/indian-tea-stall-mobile.glb"
+const PLATFORM_Y := 0.52
+const TEA_SCALE := 1.28
+# The game-ready source is centred vertically, with foot plane at -0.9581.
+const TEA_FOOT_Y := -0.95810181
+
+static func replace_tea_counter(props: Node3D) -> bool:
+	var packed := load(TEA_MODEL) as PackedScene
+	if packed == null:
+		push_error("Required tea-stall art unavailable")
+		return false
+	var stall := packed.instantiate() as Node3D
+	stall.name = "TexturedChaiStall"
+	stall.scale = Vector3.ONE * TEA_SCALE
+	stall.rotation_degrees.y = -90.0
+	stall.position = Vector3(6.35, PLATFORM_Y - TEA_FOOT_Y * TEA_SCALE, -5.0)
+	for item in props.find_children("*", "MeshInstance3D", true, false):
+		var n := String(item.name)
+		if n.begins_with("Chai") or n.begins_with("StallPost") or n.begins_with("Tea"):
+			item.get_parent().remove_child(item)
+			item.free()
+	props.add_child(stall)
+	return true
+
+# Morning station, subdued night-yard, and a warm evening bridge palette.
+static func apply_light(env: Environment, sky_mat: ProceduralSkyMaterial, sun: DirectionalLight3D, chapter_index: int) -> void:
+	var top := Color(0.18, 0.47, 0.75)
+	var horizon := Color(0.80, 0.86, 0.91)
+	var ground := Color(0.52, 0.58, 0.61)
+	var ambient := Color(0.79, 0.86, 0.94)
+	var sun_color := Color(1.0, 0.88, 0.74)
+	var energy := 1.45
+	var ambient_energy := 0.75
+	if chapter_index == 3:
+		top = Color(0.09, 0.16, 0.29)
+		horizon = Color(0.34, 0.43, 0.56)
+		ground = Color(0.22, 0.27, 0.36)
+		ambient = Color(0.60, 0.72, 0.95)
+		sun_color = Color(0.70, 0.80, 1.0)
+		energy = 0.55
+		ambient_energy = 0.8
+	elif chapter_index == 4:
+		top = Color(0.38, 0.47, 0.66)
+		horizon = Color(0.98, 0.72, 0.52)
+		ground = Color(0.57, 0.48, 0.42)
+		ambient = Color(0.84, 0.77, 0.72)
+		sun_color = Color(1.0, 0.71, 0.45)
+		energy = 1.15
+	sky_mat.sky_top_color = top
+	sky_mat.sky_horizon_color = horizon
+	sky_mat.ground_bottom_color = ground
+	sky_mat.ground_horizon_color = horizon
+	env.background_color = horizon
+	env.fog_light_color = horizon
+	env.ambient_light_color = ambient
+	env.ambient_light_energy = ambient_energy
+	sun.light_color = sun_color
+	sun.light_energy = energy
