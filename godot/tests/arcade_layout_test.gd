@@ -89,6 +89,13 @@ func _run()->void:
 			await _settle()
 			_check_buttons(menu,0,menu.size.x,page+" "+str(height))
 			require(menu._body.get_global_rect().end.x<=menu.size.x+1.0,page+" scroll content fits horizontal screen")
+			if page in ["characters","store"]:
+				for label in menu.find_children("SkinStatus","Label",true,false):
+					var status:=label as Label
+					require(status.size.x>Style.u(80),page+" status has readable horizontal space")
+					require(status.get_line_count()<=2,page+" status is at most two lines, not single-glyph wrapping")
+				require(menu._scroll.scroll_vertical==0,page+" fresh navigation starts at top")
+
 			if page=="characters":
 				require(menu._preview_world.render_target_update_mode!=SubViewport.UPDATE_DISABLED and menu._preview_actor.visible,"preview live only on character page")
 			else:

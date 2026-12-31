@@ -179,6 +179,8 @@ func show_screen(screen: String, data: Dictionary, results: Dictionary = {}) -> 
 	if screen=="store" and not _focus_shop_id.is_empty():
 		call_deferred("_scroll_to_skin",_focus_shop_id)
 		_focus_shop_id=""
+	elif new_page:
+		_scroll.set_deferred("scroll_vertical",0)
 	if new_page:
 		call_deferred("_focus_back")
 		if _motion != null:
@@ -416,6 +418,7 @@ func _outfit_card(row: Dictionary, buying: bool) -> void:
 	layout.add_child(content)
 	var swatch := PanelContainer.new()
 	swatch.custom_minimum_size = Style.v(64,72)
+	swatch.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
 	swatch.add_theme_stylebox_override("panel",Style.box(row["color"],13,3))
 	content.add_child(swatch)
 	var avatar := TextureRect.new()
@@ -447,8 +450,11 @@ func _outfit_card(row: Dictionary, buying: bool) -> void:
 		if token_cost>0:
 			availability_text+=" • %d token%s" % [token_cost,"" if token_cost==1 else "s"]
 	var status := Style.label(availability_text,13,Style.INK)
+	status.name="SkinStatus"
 	status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	status.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	# A wrapped label shrunk to its minimum (one glyph) produced a
+	# vertical letter-by-letter price/ownership column in real renders.
+	status.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	status.add_theme_stylebox_override("normal",Style.box(Style.SKY if owned else Style.SUBTLE,8,4))
 	details.add_child(status)
 	var actions := HBoxContainer.new()

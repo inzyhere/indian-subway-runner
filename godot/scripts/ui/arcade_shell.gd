@@ -88,6 +88,10 @@ func _ready() -> void:
 func _layout_safe_area() -> void:
 	if is_instance_valid(_safe):
 		Style.apply_safe_area(self, _safe)
+	if is_instance_valid(_settings_scroll):
+		_settings_scroll.custom_minimum_size=Vector2(minf(Style.u(322),maxf(Style.u(250),size.x-Style.u(86))),minf(Style.u(495),maxf(Style.u(260),size.y*.59)))
+	if is_instance_valid(_credits_scroll):
+		_credits_scroll.custom_minimum_size=Vector2(minf(Style.u(322),maxf(Style.u(250),size.x-Style.u(86))),minf(Style.u(495),maxf(Style.u(260),size.y*.59)))
 
 func _build_home() -> void:
 	_home = VBoxContainer.new()
@@ -460,7 +464,13 @@ func set_save_failed(failed: bool) -> void:
 
 func _add_volume(label:String,key:String)->void:
 	var row:=VBoxContainer.new()
-	row.add_child(Style.label(label,14,Style.INK))
+	var heading:=HBoxContainer.new()
+	var title:=Style.label(label,14,Style.INK)
+	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	heading.add_child(title)
+	var percentage:=Style.display_label("100%",14,Style.TERRACOTTA)
+	heading.add_child(percentage)
+	row.add_child(heading)
 	var slider:=HSlider.new()
 	slider.name=key
 	slider.min_value=0
@@ -468,6 +478,8 @@ func _add_volume(label:String,key:String)->void:
 	slider.step=5
 	slider.custom_minimum_size.y=Style.u(40)
 	slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	slider.set_meta("percentage_label",percentage)
+	slider.value_changed.connect(func(value:float): percentage.text="%d%%"%roundi(value))
 	slider.drag_ended.connect(func(changed:bool):
 		if changed: preference_changed.emit(key,int(slider.value)))
 	slider.gui_input.connect(func(event:InputEvent):
@@ -499,7 +511,10 @@ func refresh_preferences(values:Dictionary)->void:
 	for key:String in _preference_controls:
 		if not values.has(key): continue
 		var control:Control=_preference_controls[key]
-		if control is Slider: control.set_value_no_signal(float(values[key]))
+		if control is Slider:
+			control.set_value_no_signal(float(values[key]))
+			var percentage:Label=control.get_meta("percentage_label")
+			percentage.text="%d%%"%int(values[key])
 		elif control is CheckButton: control.set_pressed_no_signal(bool(values[key]))
 		elif control is OptionButton:
 			var index:int=control.get_meta("values").find(values[key])
