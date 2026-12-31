@@ -72,7 +72,7 @@ jobs:
           shopt -s nullglob
           pngs=("$RUNNER_TEMP/gameplay-captures"/gameplay_*.png)
           test "${#pngs[@]}" -ge 7
-          grep -F "CAPTURE_WITNESS running=true" godot-capture.log | grep -F "jump=true slide=true metro=true"
+          grep -F "CAPTURE_WITNESS running=true" godot-capture.log | grep -F "jump=true slide=true metro=true moving=true"
           grep -F "CAPTURE_VOICE id=case_intro audio=true" godot-capture.log
           grep -F "CAPTURE_VOICE id=incoming_train audio=true" godot-capture.log
           ffmpeg -v error -y -i "$RUNNER_TEMP/gameplay-captures/route.avi" \

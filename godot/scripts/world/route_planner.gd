@@ -54,6 +54,13 @@ func _make_next() -> Dictionary:
 	# Draw no extra RNG values: future seeded lane choices remain reproducible.
 	if _index == 3 or (kind == "train" and _index > 3 and _index % 2 == 0):
 		kind = "metro"
+	# Route-relative train motion is an arcade travel law rather than a real
+	# timetable or physical railway speed. The crossing remains at center
+	# for all runner speeds; approaching trains occupy a *narrower* distance
+	# window than static bounds used by the conservative lane witness.
+	var approach_ratio := 1.0
+	if Profiles.is_train(kind):
+		approach_ratio = 1.18 if kind == "metro" else (1.25 if _index < 5 else 1.35)
 	var reward := ""
 	if _index > 1 and _rng.randf() < 0.22:
 		reward = POWERUPS[_rng.randi_range(0, POWERUPS.size() - 1)]
@@ -63,6 +70,7 @@ func _make_next() -> Dictionary:
 		"blocked_lane": blocked,
 		"safe_lane": safe_lane,
 		"kind": kind,
+		"approach_ratio": approach_ratio,
 		"reward": reward,
 		# A witness starts lateral transition only after the preceding
 		# obstacle has entirely cleared; leave a control/reaction reserve.
