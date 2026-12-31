@@ -1,0 +1,64 @@
+name: Godot Complete Arcade UI Journey
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "tools/test/arcade_full_journey_capture.gd"
+      - ".github/workflows/godot-arcade-ui-journey.yml"
+permissions:
+  contents: read
+jobs:
+  complete-journey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    env:
+      GODOT_VERSION: 4.7.2-stable
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Xvfb and encoding tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ffmpeg
+      - name: Download pinned Godot
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
+          ln -sf "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot/godot"
+      - name: Prepare standalone journey verification
+        run: |
+          cp tools/test/arcade_full_journey_capture.gd godot/tests/arcade_full_journey_capture.gd
+          "$RUNNER_TEMP/godot/godot" --headless --path godot --editor --quit
+      - name: Verify all 16 real UI and gameplay stages
+        run: |
+          set -o pipefail
+          timeout 120 "$RUNNER_TEMP/godot/godot" --headless --verbose --fixed-fps 30 --path godot --script tests/arcade_full_journey_capture.gd 2>&1 | tee journey-headless.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" journey-headless.log; then exit 1; fi
+          grep -F "ARCADE_FULL_JOURNEY_PASS 16 stages real game and UI" journey-headless.log
+      - name: Record actual complete game and menu journey
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/journey"
+          timeout 1000 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --windowed --resolution 480x854 --audio-driver Dummy --rendering-method gl_compatibility --rendering-driver opengl3 --fixed-fps 30 --verbose --write-movie "$RUNNER_TEMP/journey/walkthrough.avi" --script tests/arcade_full_journey_capture.gd -- --journey-dir="$RUNNER_TEMP/journey" 2>&1 | tee journey-render.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" journey-render.log; then exit 1; fi
+          grep -F "ARCADE_FULL_JOURNEY_PASS 16 stages real game and UI" journey-render.log
+          test "$(grep -c '^JOURNEY ' journey-render.log)" -eq 16
+          test "$(find "$RUNNER_TEMP/journey" -name 'journey_*.png' -type f -size +0c | wc -l)" -eq 16
+          ffmpeg -v error -y -i "$RUNNER_TEMP/journey/walkthrough.avi" -map 0:v:0 -map 0:a:0 -c:a aac -b:a 96k -c:v libx264 -preset fast -crf 26 -pix_fmt yuv420p -movflags +faststart "$RUNNER_TEMP/journey/complete-ui-journey.mp4"
+          duration="$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$RUNNER_TEMP/journey/complete-ui-journey.mp4")"
+          awk -v seconds="$duration" 'BEGIN {exit !(seconds>=24 && seconds<=45)}'
+          ffmpeg -hide_banner -i "$RUNNER_TEMP/journey/complete-ui-journey.mp4" -vn -af volumedetect -f null - 2> "$RUNNER_TEMP/journey/audio-levels.log"
+          awk '/mean_volume:/ { if ($(NF-1)>-65) ok=1 } END {exit !ok}' "$RUNNER_TEMP/journey/audio-levels.log"
+          rm "$RUNNER_TEMP/journey/walkthrough.avi"
+      - name: Upload verifiable journey recording and frames
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: complete-arcade-ui-journey
+          path: |
+            journey-headless.log
+            journey-render.log
+            ${{ runner.temp }}/journey/journey_*.png
+            ${{ runner.temp }}/journey/complete-ui-journey.mp4
+            ${{ runner.temp }}/journey/audio-levels.log
