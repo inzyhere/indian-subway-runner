@@ -41,5 +41,21 @@ func _run() -> void:
 	require(absf(bounds.position.z + bounds.size.z * 0.5) < 0.01, "train centered along route")
 	require(absf(bounds.position.y) < 0.01, "wheel-contact plane")
 	node.free()
+	var metro := (load(Profiles.METRO_MODEL) as PackedScene).instantiate() as Node3D
+	var metro_result := {"count": 0, "bounds": AABB()}
+	visit(metro, Transform3D.IDENTITY, metro_result)
+	var metro_bounds: AABB = metro_result["bounds"]
+	require(int(metro_result["count"]) == 8, "Metro uses eight explicit PBR groups")
+	require(absf(metro_bounds.size.x - Profiles.METRO_HALF_WIDTH*2.0) < 0.01, "Metro width")
+	require(absf(metro_bounds.size.z - Profiles.METRO_HALF_DEPTH*2.0) < 0.01, "Metro length")
+	require(absf(metro_bounds.size.y + Profiles.METRO_BASE_Y - Profiles.METRO_TOP) < 0.01, "Metro height")
+	require(absf(metro_bounds.get_center().z) < 0.01 and absf(metro_bounds.get_center().x) < 0.01, "Metro centered")
+	require(absf(Profiles.METRO_BASE_Y + 0.072106*0.68 - Profiles.TRAIN_RAIL_TOP) < 0.002, "measured Metro wheel tread meets rail top")
+	var red := metro.find_child("MetroCar_red",true,false) as MeshInstance3D
+	require(red != null, "Metro red stripe geometry exists")
+	if red != null:
+		var color := red.mesh.surface_get_material(0) as StandardMaterial3D
+		require(color != null and color.albedo_color.r > color.albedo_color.b*3.0, "actual Metro red material")
+	metro.free()
 	print("train_geometry_test failures=", failures, " mesh_groups=",result["count"]," bounds=",bounds)
 	quit(0 if failures == 0 else 1)

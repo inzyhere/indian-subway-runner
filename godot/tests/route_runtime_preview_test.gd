@@ -19,20 +19,25 @@ func _run()->void:
 	require(game._camera.near >= 0.25, "near clip avoids tiny wire/fixture intersections")
 	var trains_seen := 0
 	var max_train_id := -1
+	var metro_seen := false
+	var express_seen := false
 	for tick in range(1800):
 		game._physics_process(1.0/60.0)
 		for entry in game._obstacles:
 			var id := int(entry["id"])
-			if String(entry["kind"]) == "train" and id > max_train_id:
+			var kind := String(entry["kind"])
+			if kind in ["train", "metro"] and id > max_train_id:
 				trains_seen += 1
 				max_train_id=id
+				metro_seen = metro_seen or kind == "metro"
+				express_seen = express_seen or kind == "train"
 		if tick%60==0:
 			await process_frame
 	require(game._running,"witness keeps real main-scene run active")
 	require(game._capture_demo_jump and game._capture_demo_slide,"witness exercises both original action poses")
 	require(game._distance>=500.0,"30 simulated seconds covered actual route")
 	require(game._gap>=8.0,"capture did not lose chase gap")
-	require(trains_seen>=2,"real trains generated in game")
+	require(trains_seen>=2 and metro_seen and express_seen,"both measured real rail cars generated in game")
 	require(game._coin_count>0,"witness collects safe trail")
 	game._motor.x = 2.5
 	game._motor.lane = 2

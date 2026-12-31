@@ -60,6 +60,12 @@ func _run() -> void:
 	game._check_collisions()
 	require(game._gap == 5.0, "full measured car front collision, not old half-length")
 	game._reset_run(true, 42)
+	game._spawn_obstacle(1, "metro", -7.25)
+	game._tick_displacement = 0.5
+	game._previous_feet = Vector3.ZERO
+	game._check_collisions()
+	require(game._gap == 5.0, "measured Metro front collision")
+	game._reset_run(true, 42)
 	game._motor.x = 2.5
 	game._previous_feet = Vector3(2.5,0,0)
 	game._spawn_obstacle(1,"train",0)

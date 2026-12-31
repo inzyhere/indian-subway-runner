@@ -38,7 +38,12 @@ static func rebuild(kit: Node3D) -> bool:
 	var sleeper_positions := sleeper_transforms(sleeper.get_aabb())
 	kit.add_child(_batch("AlignedRailHeads",head.mesh,rail_positions))
 	kit.add_child(_batch("AlignedRailFeet",foot.mesh,foot_positions))
-	kit.add_child(_batch("AlignedSleepers",sleeper.mesh,sleeper_positions))
+	var sleeper_batch := _batch("AlignedSleepers",sleeper.mesh,sleeper_positions)
+	var concrete := StandardMaterial3D.new()
+	concrete.albedo_color = Color(0.48,0.49,0.47)
+	concrete.roughness = 0.96
+	sleeper_batch.material_override = concrete
+	kit.add_child(sleeper_batch)
 	for n in to_remove:
 		n.get_parent().remove_child(n)
 		n.free()

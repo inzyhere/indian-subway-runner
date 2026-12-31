@@ -68,6 +68,7 @@ func _run() -> void:
 		var waves := waves_for(seed_value)
 		require(waves == waves_for(seed_value), "same seed yields identical descriptors")
 		require(waves[1]["kind"] == "train", "first real train guaranteed")
+		require(waves[3]["kind"] == "metro", "actual Delhi Metro introduced in fourth wave")
 		for i in range(waves.size()):
 			var row := waves[i]
 			require(row["blocked_lane"] != row["safe_lane"], "reward lane never occupied")
