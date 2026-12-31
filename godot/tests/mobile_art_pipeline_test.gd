@@ -53,15 +53,22 @@ func _run()->void:
 	game.set_physics_process(false)
 	var chunks:Node3D=game._art_chunks
 	var count:=chunks.get_child_count()
-	assert(chunks.capacity()==21 and count==21 and chunks._active.size()==6)
+	assert(chunks.capacity()==21 and count==21 and chunks._active.size()==game.TRACK_COUNT)
 	for node in chunks._all:
 		assert(node.has_node("ExitAnchor") and node.has_node("StaticGeometry") and node.has_node("Clutter_MultiMesh") and node.has_node("Gameplay/Colliders") and node.has_node("Gameplay/ObstacleSpawnPoints"))
 		assert((node.get_node("ExitAnchor") as Marker3D).position.z==-20.0)
 	var initial_id:int=chunks._all[0].get_instance_id()
+	for segment in game._territory.segments:
+		assert(segment.has_node("GridOrigin/ExitAnchor"))
+		assert((segment.get_node("GridOrigin/ExitAnchor") as Marker3D).position.z==-20.0)
 	for i in range(3000):
 		game._speed=28.0
 		game._update_world(1.0/60.0)
 		assert(chunks.get_child_count()==count)
+		for segment in game._territory.segments:
+			var art:Node3D=chunks._assignments[segment.get_instance_id()]
+			assert(art.get_meta("kind")==segment.get_meta("territory"))
+			assert(art.global_position.distance_to((segment.get_node("GridOrigin") as Marker3D).global_position)<.005)
 		for k in range(1,chunks._active.size()):
 			var a:Node3D=chunks._active[(chunks._head+k-1)%chunks._active.size()]
 			var b:Node3D=chunks._active[(chunks._head+k)%chunks._active.size()]

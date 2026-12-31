@@ -39,7 +39,7 @@ func _run() -> void:
 		require(skeleton != null and player != null, "actual skeleton and animation player")
 		if skeleton == null or player == null:
 			continue
-		require(skeleton.get_bone_count() >= 60, "full skinned skeleton")
+		require(skeleton.get_bone_count() >= 53 and skeleton.find_bone("Sole.L")>=0 and skeleton.find_bone("Sole.R")>=0 and skeleton.find_bone("HairTip")>=0, "full skinned skeleton")
 		for clip in ["idle", "run", "walk", "jump", "slide"]:
 			require(player.has_animation(clip), "required real clip: " + clip)
 			if player.has_animation(clip):

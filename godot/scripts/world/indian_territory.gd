@@ -1,6 +1,6 @@
 extends RefCounted
 ## Fictional route, visually inspired by the Sahyadri/Konkan landscape.
-## Eight persistent chunks; terrain, vehicles and animals are scenery only.
+## Thirteen persistent 20-unit chunks; terrain, vehicles and animals are scenery only.
 ## No gameplay collisions or actual railway infrastructure measurements.
 const TREE = preload("res://assets/models/territory/tree.glb")
 const COW = preload("res://assets/models/territory/cow.glb")
@@ -10,12 +10,12 @@ const TRUCK = preload("res://assets/models/territory/truck.glb")
 const MANDIR = preload("res://assets/models/territory/mandir.glb")
 const MASJID = preload("res://assets/models/territory/masjid.glb")
 const VILLAGE_HOUSE = preload("res://assets/models/mint/indian-house-mobile.glb")
-const KINDS := ["road_overpass","jungle","ghat_bridge","jungle","farmland","road_overpass","station","station"]
-const CHUNK_LENGTH := 36.0
+const KINDS := ["road_overpass","connector","jungle","connector","ghat_bridge","connector","jungle","farmland","connector","road_overpass","connector","station","station"]
+const CHUNK_LENGTH := 20.0
 const FAR_SHUFFLE_Z := -172.0
 const SCENERY_RANGE := 140.0
 const ROAD_CLEARANCE := 8.1
-const HALF := 18.0
+const HALF := 10.0
 const SCENERY_EDGE := 4.55
 const TRAFFIC_LIMIT := 4
 var animals: Array[Dictionary] = []
@@ -111,7 +111,7 @@ func _land(parent: Node3D, biome: String, side: float) -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	const NX := 15
-	const NZ := 18
+	const NZ := 10
 	var base := Color(0.78,0.91,0.63) if biome=="farmland" else Color(0.80,0.92,0.67)
 	if biome=="ghat_bridge":
 		base=Color(0.75,0.85,0.68)
@@ -195,7 +195,7 @@ func build(segment: Node3D, slot: int) -> void:
 			var total := 10 if biome=="jungle" else (5 if biome=="ghat_bridge" else 3)
 			for i in range(total):
 				var x := rng.randf_range(8.7,12.0) if biome=="jungle" and i<5 else (rng.randf_range(12.0,25.0) if biome!="ghat_bridge" else rng.randf_range(15.0,30.0))
-				var z := rng.randf_range(-15.5,15.5)
+				var z := rng.randf_range(-8.3,8.3)
 				var h := height_at(biome,x,z,side)
 				var palm := _place(root,TREE,"Broadleaf_%s_%d"%[side,i],Vector3(side*x,h-0.10,z),rng.randf_range(4.3,8.4),rng.randf_range(0.0,TAU))
 				for mesh in palm.find_children("*","MeshInstance3D",true,false):
@@ -219,9 +219,9 @@ func _build_fields(root: Node3D, side: float) -> void:
 		var x:=8.0+float(i)*1.7
 		var z:=0.0
 		var h:=height_at("farmland",x,z,side)
-		rows.append(_row(Vector3(side*x,h+0.02,z),Vector3(0.95,0.09,30.0),Color(0.38,0.55,0.17) if i%2==0 else Color(0.48,0.43,0.21)))
-		for k in range(8):
-			rows.append(_row(Vector3(side*x,h+0.25,-13.5+float(k)*3.8),Vector3(0.82,0.48,0.85),Color(0.38,0.57,0.18)))
+		rows.append(_row(Vector3(side*x,h+0.02,z),Vector3(0.95,0.09,16.0),Color(0.38,0.55,0.17) if i%2==0 else Color(0.48,0.43,0.21)))
+		for k in range(5):
+			rows.append(_row(Vector3(side*x,h+0.25,-7.6+float(k)*3.8),Vector3(0.82,0.48,0.85),Color(0.38,0.57,0.18)))
 	_batch(root,"FieldRows_%s"%side,rows)
 
 func _add_animal(parent: Node3D, model: PackedScene, name: String, pos: Vector3, height: float, yaw: float, animation: String, slot: int) -> void:
@@ -269,13 +269,13 @@ func _build_road(root: Node3D) -> void:
 func _build_roadside_village(root: Node3D, slot: int) -> void:
 	var rows: Array[Dictionary]=[]
 	for side in [-1.0,1.0]:
-		rows.append(_row(Vector3(side*10.2,0.19,0.0),Vector3(3.2,0.14,35.9),Color(0.28,0.28,0.26)))
-		for i in range(6):
-			rows.append(_row(Vector3(side*10.2,0.266,-15.0+float(i)*5.7),Vector3(0.10,0.015,2.2),Color(0.75,0.70,0.53)))
+		rows.append(_row(Vector3(side*10.2,0.19,0.0),Vector3(3.2,0.14,19.9),Color(0.28,0.28,0.26)))
+		for i in range(4):
+			rows.append(_row(Vector3(side*10.2,0.266,-8.1+float(i)*5.4),Vector3(0.10,0.015,2.2),Color(0.75,0.70,0.53)))
 	_batch(root,"VillageRoadside",rows)
 	var mandir:=slot==0
 	var label:="Mandir" if mandir else "Masjid"
-	var building:=_place(root,MANDIR if mandir else MASJID,label,Vector3(16.3,0.25,10.5),5.5 if mandir else 4.8)
+	var building:=_place(root,MANDIR if mandir else MASJID,label,Vector3(16.3,0.25,6.0),5.5 if mandir else 4.8)
 	var pad:=MeshInstance3D.new()
 	pad.name="RespectfulCourtyard"
 	var slab:=BoxMesh.new()
@@ -287,14 +287,14 @@ func _build_roadside_village(root: Node3D, slot: int) -> void:
 	pad.material_override=mat
 	pad.position.y=-0.065
 	building.add_child(pad)
-	var house:=_place(root,VILLAGE_HOUSE,"VillageHouse",Vector3(-16.8,0.15,9.0),4.2)
+	var house:=_place(root,VILLAGE_HOUSE,"VillageHouse",Vector3(-16.8,0.15,5.5),4.2)
 	landmarks.append({"actor":building,"house":house,"kind":"mandir" if mandir else "masjid","slot":slot})
 
 func _build_valley_bridge(root: Node3D) -> void:
 	var river:=MeshInstance3D.new()
 	river.name="GhatRiver"
 	var plane:=PlaneMesh.new()
-	plane.size=Vector2(26.0,29.0)
+	plane.size=Vector2(26.0,20.0)
 	river.mesh=plane
 	var m:=StandardMaterial3D.new()
 	m.albedo_color=Color(0.13,0.36,0.38)
@@ -307,14 +307,14 @@ func _build_valley_bridge(root: Node3D) -> void:
 	var steel:=Color(0.22,0.28,0.28)
 	var stone:=Color(0.48,0.40,0.32)
 	for side in [-1.0,1.0]:
-		rows.append(_row(Vector3(side*4.40,-0.30,0.0),Vector3(0.32,0.55,30.0),stone))
-		rows.append(_row(Vector3(side*4.62,0.25,0.0),Vector3(0.23,0.49,30.0),steel))
-		rows.append(_row(Vector3(side*4.62,2.3,0.0),Vector3(0.20,0.20,30.0),steel))
-		for i in range(6):
-			var z:=-14.5+float(i)*5.8
+		rows.append(_row(Vector3(side*4.40,-0.30,0.0),Vector3(0.32,0.55,20.0),stone))
+		rows.append(_row(Vector3(side*4.62,0.25,0.0),Vector3(0.23,0.49,20.0),steel))
+		rows.append(_row(Vector3(side*4.62,2.3,0.0),Vector3(0.20,0.20,20.0),steel))
+		for i in range(4):
+			var z:=-9.0+float(i)*6.0
 			rows.append(_row(Vector3(side*4.62,1.15,z),Vector3(0.20,2.4,0.20),steel))
-			if i<5:
-				rows.append(_beam(Vector3(side*4.62,0.45,z),Vector3(side*4.62,2.3,z+5.8),0.15,steel))
+			if i<3:
+				rows.append(_beam(Vector3(side*4.62,0.45,z),Vector3(side*4.62,2.3,z+6.0),0.15,steel))
 	_batch(root,"GhatRailBridge",rows,true)
 
 # Stations can meet a road or cultivated transition; dense forest or
@@ -323,9 +323,9 @@ static func can_follow(a: String,b: String) -> bool:
 	if a==b:
 		return a=="station"
 	if a=="station":
-		return b in ["road_overpass","farmland"]
+		return b in ["road_overpass","farmland","connector"]
 	if b=="station":
-		return a in ["road_overpass","farmland"]
+		return a in ["road_overpass","farmland","connector"]
 	return true
 
 func ordered_segments() -> Array[Node3D]:
@@ -424,7 +424,7 @@ func _reroll_population(segment: Node3D) -> void:
 		local_animals.append(item)
 		var home: Vector3=item["home"]
 		var x:=signf(home.x)*_rng.randf_range(8.6,11.2)
-		var z:=_rng.randf_range(-11.0,11.0)
+		var z:=_rng.randf_range(-8.0,8.0)
 		var pos:=Vector3(x,height_at(biome,absf(x),z,signf(x)),z)
 		item["base"]=pos
 		item["enabled"]=true
@@ -441,7 +441,7 @@ func _reroll_population(segment: Node3D) -> void:
 			continue
 		var side:=1.0 if _rng.randf()<0.5 else -1.0
 		var x:=side*_rng.randf_range(15.8,17.1)
-		var z:=_rng.randf_range(10.0,11.6) if _rng.randf()<0.5 else _rng.randf_range(-13.6,-11.0)
+		var z:=_rng.randf_range(4.8,6.0) if _rng.randf()<0.5 else _rng.randf_range(-6.0,-4.8)
 		building.position=Vector3(x,height_at("road_overpass",absf(x),z,side)+0.14,z)
 		building.rotation.y=-side*PI/2.0
 		var house:=item["house"] as Node3D
@@ -479,7 +479,7 @@ func update(dt: float) -> void:
 		if distance < closest:
 			closest = distance
 			active_kind = String(segment.get_meta("territory"))
-		if distance < 18.0:
+		if distance < HALF:
 			seen[String(segment.get_meta("territory"))]=true
 	active_animals=0
 	for a in animals:

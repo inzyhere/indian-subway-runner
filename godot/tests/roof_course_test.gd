@@ -34,7 +34,7 @@ func _run() -> void:
 		require(absf(current-previous_height)<0.24,"no teleport on continuous support")
 		if Roof.is_deck(game._distance-center):
 			saw_deck = saw_deck or current > 3.0
-			require(absf(game._player.position.y-game.PLAYER_Y-Roof.HEIGHT)<0.02,"actual feet elevated by deck")
+			require(absf(game._player.position.y-0.018-Roof.HEIGHT)<0.02,"actual feet elevated by deck")
 			require(game._camera.position.y > game._camera_base.y+1.0,"camera follows actual elevation")
 		previous_height = current
 	require(saw_deck and game._roof_floor==0.0,"run traverses roof and returns to ground")

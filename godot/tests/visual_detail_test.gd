@@ -14,7 +14,7 @@ func require(ok: bool, message: String) -> void:
 func _run() -> void:
 	var segment := Node3D.new()
 	root.add_child(segment)
-	var track := (load("res://assets/models/SM_Track_Kit.glb") as PackedScene).instantiate() as Node3D
+	var track := (load("res://assets/models/modular20/SM_Track_Kit.glb") as PackedScene).instantiate() as Node3D
 	segment.add_child(track)
 	require(Aligned.rebuild(track),"track real mesh rebuild")
 	var ballast := track.find_child("BallastBed",true,false) as MeshInstance3D
@@ -26,7 +26,7 @@ func _run() -> void:
 	require(signals.get_child_count()==2,"two original detailed platform signals per segment")
 	for prop in signals.get_children():
 		require(absf((prop as Node3D).position.x)>4.2 and int(prop.get_meta("detail_part_count"))>=20 and prop.get_child_count()==1 and (prop.get_child(0) as MeshInstance3D).mesh.get_surface_count()<=6,"decorative signal outside playable corridor with housing, lamps and ladder")
-	var platform := (load("res://assets/models/SM_Platform_Kit.glb") as PackedScene).instantiate() as Node3D
+	var platform := (load("res://assets/models/modular20/SM_Platform_Kit.glb") as PackedScene).instantiate() as Node3D
 	segment.add_child(platform)
 	Surfaces.decorate_platform(platform)
 	require((platform.find_child("Platform+1",true,false) as MeshInstance3D).material_override==Surfaces.surface("platform"), "platform material upgraded")
@@ -34,7 +34,7 @@ func _run() -> void:
 	var detail := segment.get_node("RailwayDetail")
 	var bridge := detail.get_node("IndianFootbridge") as MultiMeshInstance3D
 	require(bridge.multimesh.instance_count>70 and Detail.BRIDGE_CLEARANCE>=8.1, "bridge has detailed walkway, exterior stairs and clearance")
-	require((detail.get_node("RailFasteners") as MultiMeshInstance3D).multimesh.instance_count==576,"measured fastener placement")
+	require((detail.get_node("RailFasteners") as MultiMeshInstance3D).multimesh.instance_count==3*Aligned.SLEEPER_COUNT*4,"measured fastener placement matches every modular sleeper")
 	require(detail.get_child_count()==5,"bounded draw batches")
 	var shadow := Shadow.create("TestContact")
 	segment.add_child(shadow)

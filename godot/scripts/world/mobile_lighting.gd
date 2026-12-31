@@ -28,7 +28,7 @@ static func apply(sun: DirectionalLight3D, world: WorldEnvironment, probe: Refle
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.55
+	env.ambient_light_sky_contribution = 0.60
 	env.ambient_light_color = Color(0.57,0.65,0.74)
 	env.ambient_light_energy = 0.85
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
@@ -36,7 +36,7 @@ static func apply(sun: DirectionalLight3D, world: WorldEnvironment, probe: Refle
 	env.tonemap_exposure = 0.90
 	env.tonemap_white = 1.8
 	env.fog_enabled = true
-	env.fog_density = 0.0055
+	env.fog_density = 0.0042
 	env.fog_aerial_perspective = 1.0
 	env.fog_sky_affect = 0.0
 	env.volumetric_fog_enabled = false

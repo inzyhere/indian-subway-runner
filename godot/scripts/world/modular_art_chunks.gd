@@ -1,7 +1,6 @@
 extends Node3D
-## Pooled 20-unit foreground art cartridges. The existing 36-unit rail/terrain
-## ring still owns rail geometry, safe route and biome transitions. These
-## independent cartridges sample that seeded territory at their seam anchors.
+## Pooled 20-unit foreground art cartridges snap to the single seeded
+## rail/territory GridOrigin. No separate position/select/recycle authority.
 ## No world GI bake, runtime instantiate/free or duplicated physics.
 const Trim=preload("res://scripts/world/trim_atlas.gd")
 const HINDI_FONT=preload("res://assets/fonts/NotoSansDevanagari-Bold.ttf")
@@ -20,6 +19,7 @@ var _head:=0
 var recycled:=0
 var _random:=RandomNumberGenerator.new()
 var _anchor_ids:Dictionary={}
+var _assignments:Dictionary={}
 var _prop_meshes:Dictionary={}
 func configure(territory:RefCounted)->void:
 	_territory=territory
@@ -31,38 +31,13 @@ func configure(territory:RefCounted)->void:
 			_all.append(node)
 			_anchor_ids[node.get_instance_id()]=node.get_node("ExitAnchor")
 			_release(node)
-func _biome_at(z:float)->String:
-	var nearest:=INF
-	var result:="connector"
-	for entry in _territory.segments:
-		var segment:=entry as Node3D
-		var d:=absf(segment.position.z-z)
-		if d<nearest:
-			nearest=d
-			result=String(segment.get_meta("territory","connector"))
-	return result
-func _acquire(front:Vector3)->Node3D:
-	# Neutral connector at an incompatible seam; do not place stalls or
-	# animals into a forest/station just because of random pool selection.
-	var a:=_biome_at(front.z-1.0)
-	var b:=_biome_at(front.z-LENGTH+1.0)
-	var key:=a if a==b and _free.has(a) else "connector"
-	if _free[key].is_empty():
-		key="connector"
-	if _free[key].is_empty():
-		# Every slot stays linked; plain connector reserved rather than
-		# choosing an incompatible recipe. Pool sized for six segments.
-		for k in ["station","road_overpass","ghat_bridge","farmland","jungle"]:
-			if not _free[k].is_empty() and k==a and a==b:
-				key=k
-				break
+func _acquire(segment:Node3D)->Node3D:
+	var key:=String(segment.get_meta("territory","connector"))
 	var list:Array=_free[key]
-	if list.is_empty():
-		push_error("No compatible art cartridge: "+key)
-		return null
+	assert(not list.is_empty(),"art capacity for "+key)
 	var index:=_random.randi_range(0,list.size()-1)
 	var node:Node3D=list.pop_at(index)
-	node.position=front
+	node.position=to_local((segment.get_node("GridOrigin") as Marker3D).global_position)
 	node.visible=true
 	node.process_mode=Node.PROCESS_MODE_INHERIT
 	return node
@@ -75,33 +50,32 @@ func reset(seed_value:int)->void:
 	for node in _active:
 		_release(node)
 	_active.clear()
+	_assignments.clear()
 	_head=0
 	recycled=0
-	var front:=Vector3(0,0,20)
-	for i in range(ACTIVE):
-		var node:=_acquire(front)
-		assert(node!=null)
-		_active.append(node)
-		front=to_local((node.get_node("ExitAnchor") as Marker3D).global_position)
-func advance(delta:float,speed:float)->void:
+	for segment in _territory.ordered_segments():
+		var n:=_acquire(segment)
+		_active.append(n)
+		_assignments[segment.get_instance_id()]=n
+func advance(_delta:float,_speed:float)->void:
 	if _active.is_empty():
 		return
-	for node in _active:
-		node.position.z+=speed*delta
-	while _active[_head].position.z>25.0:
-		var old:=_active[_head]
-		var tail:=_active[posmod(_head-1,_active.size())]
-		var marker:Marker3D=_anchor_ids[tail.get_instance_id()]
-		var front:=to_local(marker.global_position)
-		_release(old)
-		var next:=_acquire(front)
-		assert(next!=null)
-		_active[_head]=next
-		_head=(_head+1)%_active.size()
-		recycled+=1
-func rebase(offset:Vector3)->void:
-	for n in _active:
-		n.position-=Vector3(offset.x,0,offset.z)
+	_active.clear()
+	for segment in _territory.ordered_segments():
+		var id:int=segment.get_instance_id()
+		var n:Node3D=_assignments[id]
+		var front:Vector3=to_local((segment.get_node("GridOrigin") as Marker3D).global_position)
+		if absf(n.position.z-front.z)>LENGTH*.75:
+			_release(n)
+			n=_acquire(segment)
+			_assignments[id]=n
+			recycled+=1
+		n.position=front
+		_active.append(n)
+	_head=0
+func rebase(_offset:Vector3)->void:
+	# Parent rail/territory has already moved by the game origin shift.
+	advance(0,0)
 func capacity()->int:
 	return _all.size()
 func _child(parent:Node3D,label:String)->Node3D:

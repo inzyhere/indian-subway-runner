@@ -35,8 +35,8 @@ const ProgressStore = preload("res://scripts/save/progress_store.gd")
 const PlatformCrowd = preload("res://scripts/world/platform_crowd.gd")
 
 const LANES = [-2.5, 0.0, 2.5]
-const TRACK_LENGTH := 36.0
-const TRACK_COUNT := 8
+const TRACK_LENGTH := Territory.CHUNK_LENGTH
+const TRACK_COUNT := 13
 const START_SPEED := 15.0
 const MAX_SPEED := 28.0
 const PLAYER_Y := 0.11
@@ -52,16 +52,16 @@ const CHAPTERS = [
 	{"title": "BRIDGE JUNCTION", "line": "PA: Caution. Bridge ahead.", "hint": "Stay sharp. The gap is closing fast."}
 ]
 const POWERUP_TYPES = ["shield", "magnet", "boost"]
-const MODEL_PLAYER = preload("res://assets/models/quaternius/runner.glb")
-const MODEL_PURSUER = preload("res://assets/models/quaternius/detective.glb")
+const MODEL_PLAYER = preload("res://assets/models/makehuman/runner.glb")
+const MODEL_PURSUER = preload("res://assets/models/makehuman/detective.glb")
 const MODEL_TRAIN := HazardProfiles.TRAIN_MODEL
 const MODEL_LOW_BARRIER := "res://assets/models/SM_Obstacle_PlatformBarrier_Low.glb"
 const MODEL_HIGH_BARRIER := "res://assets/models/SM_Obstacle_LuggageStack_High.glb"
 const MODEL_COIN := "res://assets/models/SM_Collectible_Coin_Polished.glb"
 const RupeeCoin = preload("res://scripts/world/rupee_coin.gd")
-const MODEL_TRACK_KIT := "res://assets/models/SM_Track_Kit.glb"
-const MODEL_PLATFORM_KIT := "res://assets/models/SM_Platform_Kit.glb"
-const MODEL_STATION_KIT := "res://assets/models/SM_Station_Kit.glb"
+const MODEL_TRACK_KIT := "res://assets/models/modular20/SM_Track_Kit.glb"
+const MODEL_PLATFORM_KIT := "res://assets/models/modular20/SM_Platform_Kit.glb"
+const MODEL_STATION_KIT := "res://assets/models/modular20/SM_Station_Kit.glb"
 const MODEL_PROPS_KIT := "res://assets/models/SM_Props_RailwayKit.glb"
 const POWERUP_MODELS = {
 	"shield": "res://assets/models/SM_Powerup_Shield.glb",
@@ -89,6 +89,8 @@ var _runner_skeleton: Skeleton3D
 var _runner_foot_left := -1
 var _runner_foot_right := -1
 var _juice: Node3D
+var _stance_modifier
+var _pending_visual_foot := -2
 var _inzy_expression
 var _pursuer: Node3D
 var _pursuer_anim: AnimationPlayer
@@ -127,6 +129,7 @@ var _pause_music: CheckButton
 var _pause_effects: CheckButton
 var _best_label: Label
 var _progress_status: Label
+var _hud_stack: VBoxContainer
 var _top_hud: HBoxContainer
 var _gap_hud: VBoxContainer
 var _bottom_hud: VBoxContainer
@@ -383,14 +386,10 @@ func _apply_safe_area() -> void:
 				var factor := viewport_size / window_size
 				insets = Vector4(relative.x*factor.x, relative.y*factor.y,
 					(window_size.x-last.x)*factor.x, (window_size.y-last.y)*factor.y)
-	_top_hud.offset_left = 18.0 + insets.x
-	_top_hud.offset_right = -18.0 - insets.z
-	_top_hud.offset_top = 18.0 + insets.y
-	_top_hud.offset_bottom = 109.0 + insets.y
-	_gap_hud.offset_left = 18.0 + insets.x
-	_gap_hud.offset_right = -18.0 - insets.z
-	_gap_hud.offset_top = 118.0 + insets.y
-	_gap_hud.offset_bottom = 190.0 + insets.y
+	_hud_stack.offset_left = 18.0 + insets.x
+	_hud_stack.offset_right = -18.0 - insets.z
+	_hud_stack.offset_top = 12.0 + insets.y
+	_hud_stack.offset_bottom = 12.0 + insets.y
 	_bottom_hud.offset_left = 18.0 + insets.x
 	_bottom_hud.offset_right = -18.0 - insets.z
 	_bottom_hud.offset_top = -204.0 - insets.w
@@ -566,11 +565,22 @@ func _build_world() -> void:
 	var station_material := _make_material(Color(0.12, 0.38, 0.55, 1.0))
 	var lamp_material := _make_material(Color(1.0, 0.90, 0.55, 1.0))
 
+	assert(TRACK_COUNT==Territory.KINDS.size())
 	for i in range(TRACK_COUNT):
 		var segment := Node3D.new()
 		segment.name = "TrackSegment%d" % i
-		segment.position.z = 36.0 - float(TRACK_COUNT-1-i) * TRACK_LENGTH
+		segment.position.z = TRACK_LENGTH - float(TRACK_COUNT-1-i) * TRACK_LENGTH
 		world.add_child(segment)
+		# The authored front-centre coordinate is explicit; legacy art is
+		# authored around the centre with a fixed -10-unit grid offset.
+		var front:=Marker3D.new()
+		front.name="GridOrigin"
+		front.position.z=TRACK_LENGTH*.5
+		segment.add_child(front)
+		var exit_anchor:=Marker3D.new()
+		exit_anchor.name="ExitAnchor"
+		exit_anchor.position.z=-TRACK_LENGTH
+		front.add_child(exit_anchor)
 		_track_segments.append(segment)
 		_territory.build(segment, i)
 		if Territory.is_station(i):
@@ -578,7 +588,7 @@ func _build_world() -> void:
 
 		var track_kit := _instance_model(MODEL_TRACK_KIT)
 		if track_kit != null:
-			AlignedTrack.rebuild(track_kit)
+			AlignedTrack.rebuild(track_kit,i)
 			SignalArt.replace(track_kit,i)
 			segment.add_child(track_kit)
 		else:
@@ -636,10 +646,14 @@ func _build_world() -> void:
 	var rigs := _player_body.find_children("*", "Skeleton3D", true, false)
 	if not rigs.is_empty():
 		_runner_skeleton=rigs[0] as Skeleton3D
-		_runner_foot_left=_runner_skeleton.find_bone("Foot.L")
-		_runner_foot_right=_runner_skeleton.find_bone("Foot.R")
+		_runner_foot_left=_runner_skeleton.find_bone("Sole.L")
+		_runner_foot_right=_runner_skeleton.find_bone("Sole.R")
 		_inzy_expression = preload("res://scripts/player/inzy_expression.gd").new()
 		rigs[0].add_child(_inzy_expression)
+		_stance_modifier=preload("res://scripts/player/stance_modifier.gd").new()
+		rigs[0].add_child(_stance_modifier)
+		_stance_modifier.configure()
+		_runner_skeleton.skeleton_updated.connect(_flush_visual_foot)
 
 	_pursuer = MODEL_PURSUER.instantiate() as Node3D
 	_pursuer.scale = Vector3.ONE * CHARACTER_SCALE
@@ -716,16 +730,21 @@ func _build_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(root)
 
+	_hud_stack=VBoxContainer.new()
+	_hud_stack.name="SafeTopTelemetry"
+	_hud_stack.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_hud_stack.offset_left=18.0
+	_hud_stack.offset_right=-18.0
+	_hud_stack.offset_top=12.0
+	_hud_stack.offset_bottom=12.0
+	_hud_stack.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_hud_stack.add_theme_constant_override("separation",3)
+	root.add_child(_hud_stack)
 	var top := HBoxContainer.new()
 	_top_hud = top
-	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top.offset_left = 18.0
-	top.offset_right = -18.0
-	top.offset_top = 18.0
-	top.offset_bottom = 96.0
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_theme_constant_override("separation", 10)
-	root.add_child(top)
+	top.add_theme_constant_override("separation",8)
+	_hud_stack.add_child(top)
 
 	var score_panel := PanelContainer.new()
 	score_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -736,8 +755,9 @@ func _build_hud() -> void:
 	score_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	score_stack.add_theme_constant_override("separation", 2)
 	score_panel.add_child(score_stack)
-	_chapter_label = _make_label("CHAPTER 01 • PLATFORM 7", 15, Color(0.95,0.77,0.30))
-	_score_label = _make_label("SCORE 0", 25, Color.WHITE)
+	_chapter_label = _make_label("CHAPTER 01 • PLATFORM 7", 14, Color(0.95,0.77,0.30))
+	_chapter_label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	_score_label = _make_label("SCORE 0", 24, Color.WHITE)
 	score_stack.add_child(_chapter_label)
 	score_stack.add_child(_score_label)
 	_coin_label = _make_chip(top, "0", 118.0, 22, "coin")
@@ -757,19 +777,16 @@ func _build_hud() -> void:
 
 	var gap_row := VBoxContainer.new()
 	_gap_hud = gap_row
-	gap_row.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	gap_row.offset_left = 18.0
-	gap_row.offset_right = -18.0
-	gap_row.offset_top = 104.0
-	gap_row.offset_bottom = 196.0
 	gap_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	gap_row.add_theme_constant_override("separation", 6)
-	root.add_child(gap_row)
+	gap_row.add_theme_constant_override("separation",0)
+	_hud_stack.add_child(gap_row)
 
 	var gap_head := HBoxContainer.new()
 	gap_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gap_head.add_theme_constant_override("separation",8)
 	gap_row.add_child(gap_head)
-	_gap_label = _make_label("TC 8.0 m", 17, Color.WHITE)
+	_gap_label = _make_label("TC 8.0 m", 16, Color.WHITE)
+	_gap_label.custom_minimum_size.x=116
 	_gap_label.add_theme_color_override("font_outline_color", Color(0.02,0.03,0.05))
 	_gap_label.add_theme_constant_override("outline_size", 4)
 	gap_head.add_child(_gap_label)
@@ -780,12 +797,13 @@ func _build_hud() -> void:
 	_gap_bar.step = 0.1
 	_gap_bar.value = 8.0
 	_gap_bar.show_percentage = false
-	_gap_bar.custom_minimum_size = Vector2(0.0, 7.0)
+	_gap_bar.custom_minimum_size = Vector2(0.0, 5.0)
+	_gap_bar.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	_gap_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_gap_bar.add_theme_stylebox_override("background", _panel_style(Color(0.03, 0.06, 0.11, 0.75), Color.TRANSPARENT, 0, 7, 2))
 	var fill_style := _panel_style(Color(0.98, 0.69, 0.20, 0.98), Color.TRANSPARENT, 0, 7, 2)
 	_gap_bar.add_theme_stylebox_override("fill", fill_style)
-	gap_row.add_child(_gap_bar)
+	gap_head.add_child(_gap_bar)
 
 	var bottom := VBoxContainer.new()
 	_bottom_hud = bottom
@@ -1293,7 +1311,7 @@ func _update_capture(delta: float) -> void:
 		if _capture_index >= _capture_times.size():
 			print("CAPTURE_TERRITORY animals=",_territory.seen.has("animal")," traffic=",_territory.traffic_updates," living_animals=",_territory.animals.size()," road=",_territory.seen.has("road_overpass")," farmland=",_territory.seen.has("farmland")," jungle=",_territory.seen.has("jungle")," ghat=",_territory.seen.has("ghat_bridge")," randomized=",_territory.recycle_shuffles," mandir=",_territory.seen.has("mandir")," masjid=",_territory.seen.has("masjid"))
 			print("CAPTURE_FIELD gravel=", _field_audio.gravel_contacts, " metal=", _field_audio.metal_contacts, " landings=", _field_audio.landings, " moving_train_audio=", _capture_wheel_audio, " coin_audio=", _field_audio.coin_events, " jump_audio=", _field_audio.jump_events, " roll_audio=", _field_audio.roll_events, " breath_audio=", _field_audio.breath_events, " cloth_audio=", _field_audio.cloth_events, " real_music=", _music.playing)
-			print("CAPTURE_POOLS gameplay=",_gameplay_pool.capacity()," peak=",_gameplay_pool.peak_active," exhausted=",_gameplay_pool.exhausted," art=",_art_chunks.capacity()," recycled=",_art_chunks.recycled," dust=",_juice.dust_events)
+			print("CAPTURE_POOLS gameplay=",_gameplay_pool.capacity()," peak=",_gameplay_pool.peak_active," exhausted=",_gameplay_pool.exhausted," art=",_art_chunks.capacity()," recycled=",_art_chunks.recycled," dust=",_juice.dust_events," rejected=",_gameplay_pool.rejected_waves)
 			print("CAPTURE_TRAVERSAL bridge_phase=",_bridge_phase," bridge_ticks=",_bridge_ticks," roof_coins=",_roof_coins," bridge_coins=",_bridge_coins)
 			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train, " roof=", _capture_seen_roof, " roof_ticks=", _capture_roof_ticks, " low_clear=", _capture_low_cleared, " high_clear=", _capture_high_cleared, " pursuer_action=", _capture_pursuer_action, " roll=", _capture_roll_seen)
 
@@ -1356,6 +1374,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_motor.reset()
 	_support_solver.reset()
 	_support_distance=0.0
+	_pending_visual_foot=-2
 	_pursuit.reset()
 	_tutorial_spawned = false
 	_capture_low_cleared = false
@@ -1402,7 +1421,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_powerups.clear()
 
 	for i in range(_track_segments.size()):
-		_track_segments[i].position.z = 36.0 - float(TRACK_COUNT-1-i) * TRACK_LENGTH
+		_track_segments[i].position.z = TRACK_LENGTH - float(TRACK_COUNT-1-i) * TRACK_LENGTH
 		var wires := _track_segments[i].find_child("AlignedContactWires",true,false) as Node3D
 		if wires != null:
 			wires.visible = true
@@ -1693,6 +1712,9 @@ func _game_run_rate(speed: float) -> float:
 	return lerpf(grounded,arcade,smoothstep(5.0,START_SPEED,speed))
 
 func _update_player(delta: float) -> void:
+	# If several fixed ticks precede a render, consume the previous pose's
+	# actual plant once instead of losing it to a later physics tick.
+	_flush_visual_foot()
 	var landing_from_fast_fall: bool = _motor.fast_fall_slide
 	var jump_requested: bool = _support_solver.grounded and _motor.vy>0.0
 	var previous_x:float=_motor.x
@@ -1706,14 +1728,15 @@ func _update_player(delta: float) -> void:
 	_jump_velocity = _motor.vy
 	_slide_timer = float(_motor.slide_ticks) / 60.0
 	var sliding: bool = _motor.slide_ticks > 0
-	_player.position = Vector3(_motor.x, PLAYER_Y + _support_solver.y, 0.0)
+	var contact_lift:=lerpf(PLAYER_Y,0.018,smoothstep(0.0,0.30,_support_solver.floor_y))
+	_player.position = Vector3(_motor.x, contact_lift + _support_solver.y, 0.0)
 	_player_body.scale = Vector3.ONE * CHARACTER_SCALE
 	var cue: Dictionary = _pursuit.update(_motor.x,_motor.y,_roof_floor,_motor.slide_ticks,_motor.air_ticks,_motor.vx,_gap,_speed,delta)
 	_pursuer.position = Vector3(float(cue["x"]),PLAYER_Y+float(cue["y"])+float(cue["floor"]),float(cue["z"]))
 	# Velocity drives visual bank and yaw only; collision still uses the motor.
 	var impact: float = _support_solver.landing_speed
 	_juice.tick(delta,_motor.vx,_speed,_motor.y<=0.0,sliding,impact)
-	var grounded_run: bool = not sliding and _motor.y <= 0.0 and _motor.vy <= 0.0
+	var grounded_run: bool = not sliding and _support_solver.grounded
 	var sprint_pitch := lerpf(0.045,0.105,smoothstep(3.8,MAX_SPEED,_speed)) if grounded_run else 0.0
 	_player_body.rotation.x = lerpf(_player_body.rotation.x,sprint_pitch,1.0-exp(-delta*12.0))
 	_pursuer.rotation.x = lerpf(_pursuer.rotation.x,0.0,1.0-exp(-delta*12.0))
@@ -1746,23 +1769,40 @@ func _update_player(delta: float) -> void:
 
 	ContactShadow.update(_player_shadow,_player.position, maxf(0.128,_roof_floor+0.004), _motor.y)
 	ContactShadow.update(_pursuer_shadow,_pursuer.position, maxf(0.128,float(cue["floor"])+0.004), float(cue["y"]))
-	_field_audio.sync_anim(_player_anim, _motor.y > 0.0 or _motor.vy > 0.0, _roof_floor > 0.05)
+	var phase:=0.0
+	if _player_anim.has_animation(_player_anim.assigned_animation):
+		phase=fposmod(_player_anim.current_animation_position/maxf(_player_anim.current_animation_length,.001),1.0)
+	if is_instance_valid(_stance_modifier):
+		_stance_modifier.feed(_support_solver.grounded,phase,maxf(.128,_roof_floor),grounded_run,_juice.bank,-_juice.bank*.5)
+	_field_audio.sync_anim(_player_anim, not _support_solver.grounded, _roof_floor > 0.05)
 	_camera.fov = lerpf(_camera.fov,_juice.target_fov(_speed),1.0-exp(-delta*2.8))
 	_camera_lift = lerpf(_camera_lift, minf(4.0,_roof_floor + minf(_motor.y,1.5)*0.35), minf(1.0,delta*10.0))
 	_camera.position = _camera_base + Vector3(float(cue["camera_x"]) + 0.95*clampf(_roof_floor/RoofCourse.HEIGHT,0.0,1.0), _camera_lift, 0.0)
 	_camera.position+=_juice.camera_offset(_speed,grounded_run,clampf(_camera_shake/0.35,0.0,1.0))
 	_camera.look_at(Vector3(_player.position.x * 0.85, 0.6 + _camera_lift, -5.5), Vector3.UP)
 
-func _on_foot_plant(_half:int,on_roof:bool,_landing:bool)->void:
-	if not _running or _paused or on_roof:
+func _on_foot_plant(half:int,on_roof:bool,_landing:bool)->void:
+	if not _running or _paused or on_roof or not _support_solver.grounded:
+		return
+	# The authored contact identity is independent of which foot is lower.
+	_pending_visual_foot=half
+
+func _flush_visual_foot()->void:
+	if _pending_visual_foot==-2:
+		return
+	var half:=_pending_visual_foot
+	_pending_visual_foot=-2
+	if not _running or _paused or not _support_solver.grounded or _roof_floor>0.05:
 		return
 	var position:=_player.global_position
 	if is_instance_valid(_runner_skeleton) and _runner_foot_left>=0 and _runner_foot_right>=0:
 		var left:Vector3=_runner_skeleton.global_transform*_runner_skeleton.get_bone_global_pose(_runner_foot_left).origin
 		var right:Vector3=_runner_skeleton.global_transform*_runner_skeleton.get_bone_global_pose(_runner_foot_right).origin
-		position=left if left.y<right.y else right
-	position.y=0.13
-	_juice.foot_plant(position,_motor.y<=0.0 and _motor.vy<=0.0,true)
+		position=left if half==1 else right
+		if half<0:
+			position=left if left.y<right.y else right
+	position.y=maxf(.128,_roof_floor)
+	_juice.foot_plant(position,true,true)
 
 func _capture_bridge_drive() -> void:
 	if _bridge_phase >= 4:
@@ -1887,7 +1927,7 @@ func _update_world(delta: float) -> void:
 	var recycled: Array[Node3D]=[]
 	for segment in _track_segments:
 		segment.position.z += _speed * delta
-		if segment.position.z > 36.0:
+		if segment.position.z > TRACK_LENGTH+5.0:
 			segment.position.z -= TRACK_LENGTH * float(_track_segments.size())
 			recycled.append(segment)
 	_territory.reroll_far(recycled)
@@ -1914,7 +1954,13 @@ func _update_world(delta: float) -> void:
 	for i in range(_coins.size() - 1, -1, -1):
 		var node := _coins[i]["node"] as Node3D
 		node.position.z += _speed * delta
-		node.rotation_degrees.y += delta * 180.0
+		var visual:=node.get_child(0) as Node3D
+		if visual!=null:
+			var base_r:Vector3=visual.get_meta("coin_base_rotation",Vector3.ZERO)
+			var base_p:Vector3=visual.get_meta("coin_base_position",Vector3.ZERO)
+			var phase:=_distance*.19+float(node.get_meta("coin_phase",0.0))
+			visual.rotation=base_r+Vector3(deg_to_rad(8.0)*cos(phase),deg_to_rad(38.0)*sin(phase),0)
+			visual.position=base_p+Vector3(0,.035*sin(phase*.7),0)
 		if node.position.z > 18.0:
 			_gameplay_pool.release(node)
 			_coins.remove_at(i)
@@ -2185,6 +2231,14 @@ func _spawn_coin(lane: int,z: float,elevation: float=0.0,surface: String="ground
 	node.rotation=Vector3.ZERO
 	node.set_meta("pickup_elevation",elevation)
 	node.set_meta("pickup_surface",surface)
+	node.set_meta("coin_phase",float(_entity_id%7)*.83)
+	var visual:=node.get_child(0) as Node3D
+	if visual!=null:
+		if not visual.has_meta("coin_base_rotation"):
+			visual.set_meta("coin_base_rotation",visual.rotation)
+			visual.set_meta("coin_base_position",visual.position)
+		visual.rotation=visual.get_meta("coin_base_rotation")
+		visual.position=visual.get_meta("coin_base_position")
 	_gameplay_pool.commit(node)
 	_coins.append({"id":_next_entity_id(),"node":node,"lane":lane})
 

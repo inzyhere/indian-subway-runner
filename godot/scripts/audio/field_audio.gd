@@ -199,7 +199,7 @@ func sync_anim(animator: AnimationPlayer, airborne: bool, on_roof: bool) -> void
 	var phase := 0.0
 	if animator.has_animation(clip):
 		phase = fposmod(animator.current_animation_position / maxf(animator.current_animation_length, 0.001), 1.0)
-	contact_sample(clip, phase, airborne, on_roof)
+	contact_sample(clip, fposmod(phase+0.25,1.0) if clip in ["walk","run"] else phase, airborne, on_roof)
 
 func contact_sample(clip: String, phase: float, airborne: bool, on_roof: bool) -> void:
 	if not _active or _paused:

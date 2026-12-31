@@ -19,14 +19,18 @@ func measure(node: Node3D, t: Transform3D, result: Dictionary) -> void:
 		if child is Node3D:
 			measure(child as Node3D, transform, result)
 func _run() -> void:
-	var kit := (load("res://assets/models/SM_Track_Kit.glb") as PackedScene).instantiate() as Node3D
+	var kit := (load("res://assets/models/modular20/SM_Track_Kit.glb") as PackedScene).instantiate() as Node3D
 	require(Aligned.rebuild(kit), "original track mesh samples found")
 	var heads := kit.get_node("AlignedRailHeads") as MultiMeshInstance3D
 	var feet := kit.get_node("AlignedRailFeet") as MultiMeshInstance3D
-	var sleepers := kit.get_node("AlignedSleepers") as MultiMeshInstance3D
+	var sleepers := kit.get_node("AlignedSleepers") as Node3D
 	var wires := kit.get_node("AlignedContactWires") as MultiMeshInstance3D
 	require(heads.multimesh.instance_count == 6 and feet.multimesh.instance_count == 6,"three independent track pairs")
-	require(sleepers.multimesh.instance_count == 144,"48 sleepers per lane")
+	var sleeper_count:=0
+	for batch in sleepers.get_children():
+		require(batch is MultiMeshInstance3D and batch.multimesh.use_colors,"weathered sleeper batch seed tint")
+		sleeper_count+=batch.multimesh.instance_count
+	require(sleepers.get_child_count()==3 and sleeper_count==3*Aligned.SLEEPER_COUNT,"three authored variants and 27 sleepers per lane")
 	# Dummy rendering server reports identity for every MultiMesh transform.
 	# Exercise exact generated transforms in headless mode; in Xvfb CI read
 	# back the actual rendering server instance transforms instead.
@@ -38,7 +42,7 @@ func _run() -> void:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		require(absf(box.get_center().x - (lane + side*Aligned.RAIL_OFFSET)) < 0.001,"measured wheel alignment")
 		require(absf(box.end.y - Aligned.RAIL_TOP) < 0.001,"rail-head height")
-		require(absf(box.position.z + 18.0) < 0.001 and absf(box.end.z - 18.0) < 0.001,"seam endpoints")
+		require(absf(box.position.z + Aligned.SEGMENT_LENGTH*.5) < 0.001 and absf(box.end.z - Aligned.SEGMENT_LENGTH*.5) < 0.001,"seam endpoints")
 	require(wires.multimesh.instance_count == 3, "three finer contact wires")
 	var wire_plan := Aligned.wire_transforms(wires.multimesh.mesh.get_aabb())
 	for i in range(3):
@@ -54,7 +58,7 @@ func _run() -> void:
 	require(absf(stall.position.y + Art.TEA_FOOT_Y*Art.TEA_SCALE - Art.PLATFORM_Y) < 0.001,"station floor aligned")
 	require(props.find_children("Chai*", "MeshInstance3D", true, false).is_empty(),"old counter removed")
 	props.free()
-	var platform := (load("res://assets/models/SM_Platform_Kit.glb") as PackedScene).instantiate() as Node3D
+	var platform := (load("res://assets/models/modular20/SM_Platform_Kit.glb") as PackedScene).instantiate() as Node3D
 	Art.label_platform(platform)
 	var labels := platform.find_children("*", "Label3D", true, false)
 	require(labels.size() == 4, "two bilingual platform boards")
