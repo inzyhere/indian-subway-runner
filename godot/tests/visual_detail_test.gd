@@ -35,7 +35,10 @@ func _run() -> void:
 	var bridge := detail.get_node("IndianFootbridge") as MultiMeshInstance3D
 	require(bridge.multimesh.instance_count+(detail.get_node("IndianFootbridgeDeck") as MultiMeshInstance3D).multimesh.instance_count>70 and Detail.BRIDGE_CLEARANCE>=8.1, "bridge has detailed walkway, exterior stairs and clearance")
 	require((detail.get_node("RailFasteners") as MultiMeshInstance3D).multimesh.instance_count==3*Aligned.SLEEPER_COUNT*4,"measured fastener placement matches every modular sleeper")
-	require(detail.get_child_count()==6,"bounded draw batches")
+	require(detail.get_child_count()==8,"six shared scenery batches plus two independently hidden canopy gutters")
+	for name in ["CanopyGutter1","CanopyGutter2"]:
+		var gutter:=detail.get_node_or_null(name) as MultiMeshInstance3D
+		require(gutter!=null and gutter.multimesh.instance_count==1,"single-instance bounded canopy gutter "+name)
 	var shadow := Shadow.create("TestContact")
 	segment.add_child(shadow)
 	Shadow.update(shadow,Vector3(1.5,3.0,-2.0),0.128,2.8)

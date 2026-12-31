@@ -79,8 +79,19 @@ func _run()->void:
 		await _frames(4)
 	assert(stations.size()==8 and formations.size()==8 and witnesses==16)
 	if is_instance_valid(game._audio):game._prepare_capture_shutdown()
-	await _frames(8)
+	game.set_process(false)
+	game.set_physics_process(false)
+	game._juice.reset()
+	await _frames(12)
+	# Fixed-FPS recording outruns the asynchronous audio mixer on Godot 4.7.2.
+	OS.delay_msec(250)
+	game.hide()
+	if DisplayServer.get_name()!="headless":
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
 	game.queue_free()
-	await process_frame
+	await _frames(5)
+	OS.delay_msec(200)
+	game=null
 	print("GEN_CAPTURE_PASS 8 ordinary seeded starts, 16 actual scene witnesses, ",total_ticks," virtual units travelled")
-	quit()
+	call_deferred("quit")

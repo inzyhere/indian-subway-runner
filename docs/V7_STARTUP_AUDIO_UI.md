@@ -9,7 +9,11 @@ Heavy GLB and catalogue assets are loaded via ResourceLoader's threaded API;
 the main script graph is parsed on the main thread after those assets arrive.
 An experiment loading the script graph on a worker produced 27–28 zero-ref
 ObjectDB shutdown warnings on Godot 4.8; asset-only threaded loading with
-batched main-thread construction produced no such warning.
+batched main-thread construction produced no such warning. Godot 4.7.2
+also reproduced a renderer RID race when multiple GLB jobs were requested
+concurrently. The loader now handles one background asset request at a time,
+yielding to the same presentation while each loads. The pinned 4.7.2 actual
+startup regression passes after this change, with no renderer error.
 Resource status and completed preparation groups drive monotonic progress.
 Input is gated until ready. Existing pool warm-up remains before gameplay;
 world and pool construction yield between bounded batches on the launch path.

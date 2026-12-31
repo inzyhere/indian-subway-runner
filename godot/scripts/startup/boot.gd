@@ -45,32 +45,28 @@ func _begin() -> void:
 		"res://assets/models/SM_Obstacle_LuggageStack_High.glb"]
 	for id in ["classic","metro","monsoon","sunset","aarav","meera","anaya","kabir","kavya","rohan"]:
 		_job_paths.append("res://assets/skins/%s.tres"%id)
-	var pending: Array[String]=[]
-	for path in _job_paths:
+	# Keep one request outstanding at a time. Godot 4.7.2's headless renderer
+	# can race RID creation when multiple GLB scenes load on different workers.
+	# The UI still yields while each actual resource loads.
+	for i in range(_job_paths.size()):
+		var path:=_job_paths[i]
 		if ResourceLoader.load_threaded_request(path,"",false)!=OK:
 			_overlay.fail("Unable to load railway assets. Restart the game.")
 			push_error("Startup request failed: "+path)
 			return
-		pending.append(path)
-	while not pending.is_empty():
-		var partial := 0.0
-		for i in range(pending.size()-1,-1,-1):
-			var path:=pending[i]
+		while true:
 			var progress:Array=[]
 			var status:=ResourceLoader.load_threaded_get_status(path,progress)
 			if status==ResourceLoader.THREAD_LOAD_LOADED:
-				var resource:=ResourceLoader.load_threaded_get(path)
-				_retained.append(resource)
-				pending.remove_at(i)
-			elif status in [ResourceLoader.THREAD_LOAD_FAILED,ResourceLoader.THREAD_LOAD_INVALID_RESOURCE]:
+				_retained.append(ResourceLoader.load_threaded_get(path))
+				_overlay.report(.42*float(i+1)/float(_job_paths.size()),"Loading railway assets…")
+				break
+			if status in [ResourceLoader.THREAD_LOAD_FAILED,ResourceLoader.THREAD_LOAD_INVALID_RESOURCE]:
 				_overlay.fail("Unable to load railway assets. Restart the game.")
 				push_error("Startup resource failed: "+path)
 				return
-			elif not progress.is_empty():
-				partial += clampf(float(progress[0]),0.0,1.0)
-		var completed:=float(_job_paths.size()-pending.size())+partial
-		_overlay.report(.42*completed/float(_job_paths.size()),"Loading railway assets…")
-		if not pending.is_empty():
+			var partial:=clampf(float(progress[0]),0.0,1.0) if not progress.is_empty() else 0.0
+			_overlay.report(.42*(float(i)+partial)/float(_job_paths.size()),"Loading railway assets…")
 			await get_tree().process_frame
 	var scene:=load(MAIN) as PackedScene
 	if scene==null:
