@@ -1996,6 +1996,7 @@ func _finish_opening(target: Vector3) -> void:
 	if _capture_requested:
 		print("CAPTURE_INTRO completed")
 		print("CAPTURE_HANDOFF speed=",_speed," relative_pursuer=",_pursuer.position.z," player_z=",_player.position.z)
+		print("CAPTURE_STORY phone_with_runner=",_phone.holder==PhoneStory.Holder.RUNNER," owner=",_selected_owner," valid_pair=",SkinCatalog.valid_pair(String(_progress_data["selected_outfit"]),_selected_owner))
 
 func _show_story(chapter: int) -> void:
 	var entry := _chapter_entry(chapter)
