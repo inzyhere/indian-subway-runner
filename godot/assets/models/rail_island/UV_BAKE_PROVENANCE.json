@@ -1,0 +1,38 @@
+{
+  "dmrc-rs1-mobile.glb": {
+    "source_sha256": "953d36f08d201712b5bb131a3c8109378bf0e1064c01885cbf58adf58fe9c3f5",
+    "derived_sha256": "2c2a6747e9c071f9e810e7076e145f783db31aa6ed99d8eb9d236e60b4f2db99",
+    "surfaces": 8,
+    "bytes": 2014988
+  },
+  "icf-arcade.glb": {
+    "source_sha256": "057c4b91433b19091f754de13887c79c2327e29ee7e6461f9e166f69bb4d6739",
+    "derived_sha256": "c926bae7b7944463e97ac584c4e5bdd5ec3e4421bc44e02a8110b07ac95e2314",
+    "surfaces": 4,
+    "bytes": 2610748
+  },
+  "lhb-arcade.glb": {
+    "source_sha256": "3c9cfe736ddda610dd5ff6ec185bba30c1ce0537cb0b2620d148b47299272125",
+    "derived_sha256": "4994457f7ef7432d21fa434d6e1a39affa289b2af21f9f57ae4a35c5d0c38f68",
+    "surfaces": 4,
+    "bytes": 2134576
+  },
+  "vande-bharat-whiteblue-mobile.glb": {
+    "source_sha256": "cd0855894c8dc875a3458b36068cdae00e8fd3ad5d333fef708d151e3e95e263",
+    "derived_sha256": "530875fae4feb2ec1f96d46b64eda5dd94c52aeefaa3c18c678ecd766543a1a6",
+    "surfaces": 12,
+    "bytes": 2286284
+  },
+  "wap7-arcade.glb": {
+    "source_sha256": "1afe35e68c3c0b6d924bd7631c900ae46589959f0f42bc02bc1ed3962dd39b31",
+    "derived_sha256": "c842163798ac24f5b688830e3ee68187e42958ae5fe582bc1bd09371321c08f6",
+    "surfaces": 4,
+    "bytes": 2968224
+  },
+  "wdm2-arcade.glb": {
+    "source_sha256": "fcb5aeb8015545461bd97faf5ddaa12207136a1f1edeb8e304b5873ecf6b1ebc",
+    "derived_sha256": "05642f9e24c23ee031ca2404cb74716b92f5ac9f5b6854275cd767eef439958d",
+    "surfaces": 4,
+    "bytes": 2954472
+  }
+}

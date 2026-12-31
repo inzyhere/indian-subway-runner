@@ -4,6 +4,8 @@ const IntroCourse = preload("res://scripts/world/intro_course.gd")
 const RoofCourse = preload("res://scripts/world/roof_course.gd")
 const Profiles = preload("res://scripts/world/hazard_profiles.gd")
 const LOOKAHEAD := 72.0
+const VISIBLE_HORIZON := 92.0
+const WARM_MARGIN := 20.0
 const FIRST_CENTER := IntroCourse.FIRST_PROCEDURAL_CENTER
 # Worst case: two measured 15.64 m cars, player depth margins,
 # and 34 m/s boosted travel. 58 m leaves over 1.2 s clear space.
@@ -32,8 +34,18 @@ func reset(seed_value: int) -> void:
 func peek() -> Dictionary:
 	return _pending.duplicate(true)
 
+static func ready_lookahead(wave:Dictionary)->float:
+	var ratio:=maxf(1.0,float(wave.get("approach_ratio",1.0)))
+	var reach:=maxf(LOOKAHEAD,(VISIBLE_HORIZON+WARM_MARGIN+Profiles.half_depth(String(wave["kind"])))/ratio)
+	if int(wave.get("companion_lane",-1))>=0:
+		reach=maxf(reach,(VISIBLE_HORIZON+WARM_MARGIN+Profiles.TRAIN_HALF_DEPTH)/maxf(1.0,float(wave.get("companion_ratio",1.4))))
+	if bool(wave.get("roof",false)):
+		reach=maxf(reach,VISIBLE_HORIZON+WARM_MARGIN+RoofCourse.COURSE_HALF)
+	# Coin trails have their own leading edge, no late spawn just ahead of eyes.
+	return maxf(reach,VISIBLE_HORIZON+WARM_MARGIN+14.0)
+
 func pop_ready(distance: float) -> Dictionary:
-	if _pending.is_empty() or distance + LOOKAHEAD < float(_pending["center"]):
+	if _pending.is_empty() or distance + ready_lookahead(_pending) < float(_pending["center"]):
 		return {}
 	var out := _pending
 	_pending = _make_next()

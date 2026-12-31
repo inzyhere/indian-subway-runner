@@ -4,9 +4,9 @@ extends Control
 const Style = preload("res://scripts/ui/arcade_theme.gd")
 const Store = preload("res://scripts/save/progress_store.gd")
 const Finish = preload("res://scripts/world/character_finish.gd")
-const MODEL = preload("res://assets/models/quaternius/runner.glb")
+const MODEL = preload("res://assets/models/makehuman/runner.glb")
 const OUTFITS := [
-	{"id":"classic","name":"Inzy · Classic","desc":"The original red sweater","color":Color("#c45232")},
+	{"id":"classic","name":"Inzy · Classic","desc":"The classic commuter jacket","color":Color("#c45232")},
 	{"id":"metro","name":"Metro blue","desc":"Cool blue railway style","color":Color("#407fbd")},
 	{"id":"monsoon","name":"Monsoon green","desc":"Fresh green casuals","color":Color("#499572")},
 	{"id":"sunset","name":"Golden hour","desc":"Mustard evening look","color":Color("#cf983b")}

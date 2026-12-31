@@ -1,6 +1,9 @@
 extends RefCounted
 
 const Surfaces = preload("res://scripts/world/railway_surfaces.gd")
+const Trim=preload("res://scripts/world/trim_atlas.gd")
+const SLEEPERS=preload("res://assets/models/modular20/WeatheredSleepers.glb")
+static var _variants:Array[Mesh]=[]
 
 const LANES := [-2.5, 0.0, 2.5]
 # Measured wheel tread outer radius extends to +/-0.8m in source,
@@ -8,13 +11,13 @@ const LANES := [-2.5, 0.0, 2.5]
 # follow the scaled wheel treads, not the previous shared four rails.
 const RAIL_OFFSET := 0.52
 const RAIL_TOP := 0.34
-const SEGMENT_LENGTH := 36.0
+const SEGMENT_LENGTH := 20.0
 const SLEEPER_WIDTH := 1.78
-const SLEEPER_COUNT := 48
+const SLEEPER_COUNT := 27
 const WIRE_Y := 4.35
 const WIRE_THICKNESS_SCALE := 0.24
 
-static func rebuild(kit: Node3D) -> bool:
+static func rebuild(kit: Node3D,seed_value:int=0) -> bool:
 	var head: MeshInstance3D
 	var foot: MeshInstance3D
 	var sleeper: MeshInstance3D
@@ -44,7 +47,7 @@ static func rebuild(kit: Node3D) -> bool:
 		return false
 	var rail_positions := rail_transforms(head.get_aabb())
 	var foot_positions := rail_transforms(foot.get_aabb())
-	var sleeper_positions := sleeper_transforms(sleeper.get_aabb())
+
 	var heads := _batch("AlignedRailHeads",head.mesh,rail_positions)
 	heads.material_override = Surfaces.surface("rail_head")
 	heads.layers=2
@@ -54,9 +57,35 @@ static func rebuild(kit: Node3D) -> bool:
 	feet.layers=2
 	feet.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	kit.add_child(feet)
-	var sleeper_batch := _batch("AlignedSleepers",sleeper.mesh,sleeper_positions)
-	sleeper_batch.material_override = Surfaces.surface("concrete")
-	kit.add_child(sleeper_batch)
+	if _variants.is_empty():
+		var authored:=SLEEPERS.instantiate() as Node3D
+		for i in range(3):
+			var v:=authored.find_child("WeatheredSleeper%d"%i,true,false) as MeshInstance3D
+			assert(v!=null)
+			_variants.append(v.mesh)
+		authored.free()
+	var sleepers:=Node3D.new()
+	sleepers.name="AlignedSleepers"
+	kit.add_child(sleepers)
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=seed_value+6193
+	var choices:=PackedInt32Array()
+	var tints:=PackedColorArray()
+	for i in range(LANES.size()*SLEEPER_COUNT):
+		choices.append(rng.randi_range(0,2))
+		var wear:=rng.randf_range(.63,.98)
+		tints.append(Color(wear,wear*.96,wear*.90))
+	for variant in range(3):
+		var transforms:=sleeper_transforms(_variants[variant].get_aabb())
+		var selected:Array[Transform3D]=[]
+		var colors:=PackedColorArray()
+		for i in range(transforms.size()):
+			if choices[i]==variant:
+				selected.append(transforms[i])
+				colors.append(tints[i])
+		var batch:=_batch("WeatheredSleeperBatch%d"%variant,_variants[variant],selected,colors)
+		batch.material_override=Trim.material("trim_arch")
+		sleepers.add_child(batch)
 	var wire_batch := _batch("AlignedContactWires", wire.mesh, wire_transforms(wire.get_aabb()))
 	wire_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	kit.add_child(wire_batch)
@@ -72,7 +101,8 @@ static func rail_transforms(bounds: AABB) -> Array[Transform3D]:
 	for lane in LANES:
 		for side in [-1.0, 1.0]:
 			var x := float(lane) + float(side) * RAIL_OFFSET
-			transforms.append(Transform3D(Basis.IDENTITY, Vector3(x - center.x, 0, 0)))
+			var basis:=Basis.from_scale(Vector3(1,1,SEGMENT_LENGTH/maxf(bounds.size.z,.001)))
+			transforms.append(Transform3D(basis, Vector3(x - center.x, 0, -center.z*basis.z.z)))
 	return transforms
 
 static func sleeper_transforms(bounds: AABB) -> Array[Transform3D]:
@@ -93,14 +123,17 @@ static func wire_transforms(bounds: AABB) -> Array[Transform3D]:
 		transforms.append(Transform3D(basis, Vector3(float(lane), WIRE_Y, 0.0) - basis * bounds.get_center()))
 	return transforms
 
-static func _batch(name: String, mesh: Mesh, transforms: Array[Transform3D]) -> MultiMeshInstance3D:
+static func _batch(name: String, mesh: Mesh, transforms: Array[Transform3D],colors:PackedColorArray=PackedColorArray()) -> MultiMeshInstance3D:
 	var node := MultiMeshInstance3D.new()
 	node.name = name
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
+	mm.use_colors = not colors.is_empty()
 	mm.instance_count = transforms.size()
 	for i in range(transforms.size()):
 		mm.set_instance_transform(i, transforms[i])
+		if mm.use_colors:
+			mm.set_instance_color(i,colors[i])
 	node.multimesh = mm
 	return node

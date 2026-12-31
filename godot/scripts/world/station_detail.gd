@@ -1,6 +1,6 @@
 extends RefCounted
 ## Original Indian railway details, mostly batched and recycled with each
-## 36 m segment. None of these meshes are gameplay colliders.
+## 20-unit segment. None of these meshes are gameplay colliders.
 const BRIDGE_CLEARANCE := 8.1
 const DETAIL_RANGE := 70.0
 static var _box_mesh: BoxMesh
@@ -68,26 +68,26 @@ static func build(segment: Node3D, variant: int) -> void:
 	var dark := Color(0.15,0.18,0.19)
 	for side in [-1.0,1.0]:
 		# Platform riser stripes and tactile warning studs at safe locations.
-		for i in range(24):
-			var z := -17.25+1.5*i
+		for i in range(13):
+			var z := -9.0+1.5*i
 			platform.append(_row(Vector3(side*4.724,0.22,z),Vector3(0.048,0.33,1.44), red if (i+variant)%4!=0 else sandstone))
-		for i in range(132):
-			var z := -17.82+0.27*i
+		for i in range(73):
+			var z := -9.72+0.27*i
 			for row in [0,1]:
 				platform.append(_row(Vector3(side*(4.98+0.17*row),0.545,z),Vector3(0.11,0.035,0.10),yellow.darkened(float((i+variant)%4)*0.028)))
 		# Roof gutters, trim, and support collars.
-		props.append(_row(Vector3(side*4.78,3.72,0),Vector3(0.12,0.20,35.55),teal))
-		for z in [-14.0,-5.0,4.0,13.0]:
+		props.append(_row(Vector3(side*4.78,3.72,0),Vector3(0.12,0.20,19.75),teal))
+		for z in [-7.9,-2.9,2.3,7.8]:
 			props.append(_row(Vector3(side*6.9,1.04,z),Vector3(0.29,0.76,0.29),red))
 			props.append(_row(Vector3(side*6.9,1.46,z),Vector3(0.30,0.12,0.30),yellow))
 		# Distinct equipment and water stands are outside the active tracks.
-		for z in [-10.0,7.0]:
+		for z in [-6.0,4.5]:
 			props.append(_row(Vector3(side*7.58,0.92,z),Vector3(0.58,0.78,0.50),teal))
 			props.append(_row(Vector3(side*7.58,1.35,z),Vector3(0.66,0.12,0.58),sandstone))
 			props.append(_row(Vector3(side*7.26,1.01,z),Vector3(0.035,0.45,0.37),Color(0.24,0.54,0.58)))
 		# A second, softer silhouette layer at the boundary breaks the
 		# repeated rectangular skyline: layered, rounded shade trees.
-		for z in [-12.0,3.0,13.0]:
+		for z in [-6.8,1.6,7.3]:
 			var x: float = float(side)*(9.6+rng.randf_range(0.3,1.9))
 			var h := rng.randf_range(3.2,4.4)
 			props.append(_row(Vector3(x,h*0.45,z),Vector3(0.32,h*0.9,0.32),Color(0.33,0.22,0.15)))
@@ -97,8 +97,8 @@ static func build(segment: Node3D, variant: int) -> void:
 	# Real-world visual detail: rail clips and baseplates; they remain within
 	# the existing sleeper/rail envelope and are purely decorative.
 	for lane in [-2.5,0.0,2.5]:
-		for i in range(48):
-			var z := -18.0+(float(i)+0.5)*0.75
+		for i in range(27):
+			var z := -10.0+(float(i)+0.5)*20.0/27.0
 			for side in [-1.0,1.0]:
 				metal.append(_row(Vector3(lane+side*0.52,0.139,z),Vector3(0.30,0.044,0.30),Color(0.29,0.21,0.15)))
 				metal.append(_row(Vector3(lane+side*0.67,0.17,z),Vector3(0.085,0.08,0.16),dark))

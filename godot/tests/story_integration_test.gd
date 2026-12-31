@@ -18,8 +18,8 @@ func _run() -> void:
 	game.set_process(false)
 	game.set_physics_process(false)
 	require(game._story_panel.visible, "home shows story")
-	require(game.MODEL_PLAYER.resource_path.ends_with("/quaternius/runner.glb"), "runner is the fleeing youth")
-	require(game.MODEL_PURSUER.resource_path.ends_with("/quaternius/detective.glb"), "ticket collector chases from behind")
+	require(game.MODEL_PLAYER.resource_path.ends_with("/makehuman/runner.glb"), "runner is the fleeing youth")
+	require(game.MODEL_PURSUER.resource_path.ends_with("/makehuman/detective.glb"), "ticket collector chases from behind")
 	var before_camera: Vector3 = game._camera.position
 	var before_runner: Vector3 = game._player.position
 	var before_pursuer: Vector3 = game._pursuer.position

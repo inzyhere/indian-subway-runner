@@ -47,10 +47,10 @@ func _run()->void:
 				await _save(root,"mobile-bridge-phase-%d"%phase)
 	assert(game._running and game._bridge_phase==4 and game._bridge_ticks>0)
 	assert(game._bridge_coins>0 and game._roof_coins>0)
-	assert(game._gameplay_pool.exhausted==0)
+	assert(game._gameplay_pool.exhausted==0 and game._gameplay_pool.rejected_waves==0)
 	assert(game._art_chunks.capacity()==21 and game._art_chunks.recycled>0)
 	assert(game._juice.dust_events>0)
-	print("MOBILE_VISUAL_WITNESS distance=",game._distance," bridge_phase=",game._bridge_phase," coins=",game._bridge_coins," pool=",game._gameplay_pool.capacity()," dust=",game._juice.dust_events," art_recycles=",game._art_chunks.recycled," captures=",captures)
+	print("MOBILE_VISUAL_WITNESS distance=",game._distance," bridge_phase=",game._bridge_phase," coins=",game._bridge_coins," pool=",game._gameplay_pool.capacity()," dust=",game._juice.dust_events," art_recycles=",game._art_chunks.recycled," captures=",captures," rejected=",game._gameplay_pool.rejected_waves)
 	game._prepare_capture_shutdown()
 	game._juice.reset()
 	if DisplayServer.get_name()!="headless":

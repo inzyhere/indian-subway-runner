@@ -16,7 +16,7 @@ static func build(segment: Node3D, variant: int) -> void:
 		var ground := MeshInstance3D.new()
 		ground.name = "NeighbourhoodGround_" + ("East" if side > 0.0 else "West")
 		var plane := PlaneMesh.new()
-		plane.size = Vector2(24.0, 36.0)
+		plane.size = Vector2(24.0, 20.0)
 		ground.mesh = plane
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(0.34,0.31,0.26)
@@ -27,14 +27,14 @@ static func build(segment: Node3D, variant: int) -> void:
 		var flipping := (variant + (1 if side > 0.0 else 0)) % 3
 		match flipping:
 			0:
-				place(district, SHOP, "Market", side, -9.0, 4.8, -0.7316122)
-				place(district, APARTMENT, "Apartment", side, 9.0, 6.0, -0.9553915)
+				place(district, SHOP, "Market", side, -5.2, 4.8, -0.7316122)
+				place(district, APARTMENT, "Apartment", side, 5.2, 6.0, -0.9553915)
 			1:
-				place(district, HOUSE, "House", side, -10.0, 4.2, -0.950997)
-				place(district, SHOP, "Market", side, 8.0, 5.1, -0.7316122)
+				place(district, HOUSE, "House", side, -5.6, 4.2, -0.950997)
+				place(district, SHOP, "Market", side, 5.0, 5.1, -0.7316122)
 			2:
-				place(district, APARTMENT, "Apartment", side, -8.0, 6.4, -0.9553915)
-				place(district, HOUSE, "House", side, 10.0, 4.0, -0.950997)
+				place(district, APARTMENT, "Apartment", side, -5.0, 6.4, -0.9553915)
+				place(district, HOUSE, "House", side, 5.6, 4.0, -0.950997)
 
 static func place(parent: Node3D, packed: PackedScene, label: String, side: float, z: float, size: float, foot_y: float) -> void:
 	var prop := packed.instantiate() as Node3D

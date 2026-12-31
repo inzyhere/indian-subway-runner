@@ -47,6 +47,9 @@ jobs:
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" station-render-test.log; then exit 1; fi
           timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method gl_compatibility --script tests/character_rig_test.gd 2>&1 | tee character-render-test.log
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" character-render-test.log; then exit 1; fi
+          timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --windowed --resolution 480x1070 --audio-driver Dummy --rendering-method gl_compatibility --script tests/surgical_integrity_test.gd 2>&1 | tee surgical-render-test.log
+          grep -F "SURGICAL_INTEGRITY_PASS" surgical-render-test.log  # also asserts compact TC meter width
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" surgical-render-test.log; then exit 1; fi
           timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method gl_compatibility --script tests/platform_crowd_test.gd 2>&1 | tee platform-crowd-render-test.log
           if grep -q "SCRIPT ERROR\|Parse Error\|FAIL:" platform-crowd-render-test.log; then exit 1; fi
           timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method gl_compatibility --script tests/pause_progress_integration_test.gd 2>&1 | tee pause-render-test.log
@@ -84,7 +87,7 @@ jobs:
           test -s "$RUNNER_TEMP/gameplay-captures/gameplay_102.png"
           test -s "$RUNNER_TEMP/gameplay-captures/gameplay_103.png"
           grep -E "CAPTURE_TRAVERSAL bridge_phase=4 bridge_ticks=[1-9][0-9]* roof_coins=[1-9][0-9]* bridge_coins=[1-9][0-9]*" godot-capture.log
-          grep -E "CAPTURE_POOLS gameplay=110 peak=[1-9][0-9]* exhausted=0 art=21 recycled=[1-9][0-9]*" godot-capture.log
+          grep -E "CAPTURE_POOLS gameplay=110 peak=[1-9][0-9]* exhausted=0 art=21 recycled=[1-9][0-9]* dust=[0-9]+ rejected=0" godot-capture.log
           grep -F "CAPTURE_WITNESS running=true" godot-capture.log | grep -F "jump=true slide=true metro=true moving=true roof=true" | grep -F "low_clear=true high_clear=true pursuer_action=true roll=true"
           grep -F "CAPTURE_INTRO completed" godot-capture.log
           grep -F "CAPTURE_HANDOFF speed=3.8" godot-capture.log
@@ -115,6 +118,7 @@ jobs:
             visual-detail-test.log
             station-render-test.log
             character-render-test.log
+            surgical-render-test.log
             pause-render-test.log
             platform-crowd-render-test.log
             ${{ runner.temp }}/gameplay-captures/audio-levels.log

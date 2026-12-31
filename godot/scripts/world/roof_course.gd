@@ -24,7 +24,16 @@ static func height_at(offset: float) -> float:
 static func is_deck(offset: float) -> bool:
 	return absf(offset) <= DECK_HALF
 
+static func _marker(parent:Node3D,label:String,at:Vector3)->void:
+	var marker:=Marker3D.new()
+	marker.name=label
+	marker.position=at
+	parent.add_child(marker)
+
 static func build_deck(parent: Node3D) -> void:
+	_marker(parent,"RoofSupportTop",Vector3(0,HEIGHT,0))
+	_marker(parent,"RampEntrySupport",Vector3(0,0,COURSE_HALF))
+	_marker(parent,"RampExitSupport",Vector3(0,0,-COURSE_HALF))
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.62,0.67,0.69)
 	mat.metallic = 0.12
@@ -67,6 +76,7 @@ static func build_bridge(parent: Node3D, x: float) -> void:
 	bridge.name = "ArcadeBridge"
 	bridge.position.x = x
 	parent.add_child(bridge)
+	_marker(bridge,"BridgeSupportTop",Vector3(0,BRIDGE_HEIGHT,0))
 	var deck := StandardMaterial3D.new()
 	deck.albedo_color=Color(0.48,0.46,0.41)
 	deck.roughness=0.88

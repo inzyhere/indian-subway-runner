@@ -53,7 +53,7 @@ static func replace(kit: Node3D, variant: int) -> void:
 		var prop := Node3D.new()
 		prop.name = "ColourLight%d" % i
 		var side := -1.0 if (variant+i)%2==0 else 1.0
-		prop.position = Vector3(side*4.38,0.09,-9.5+float(i)*19.0)
+		prop.position = Vector3(side*4.38,0.09,-6.0+float(i)*12.0)
 		root.add_child(prop)
 		_build(prop,(variant+i)%3)
 		_batch_signal(prop)

@@ -34,31 +34,47 @@ func _run() -> void:
 		require(absf(current-previous_height)<0.24,"no teleport on continuous support")
 		if Roof.is_deck(game._distance-center):
 			saw_deck = saw_deck or current > 3.0
-			require(absf(game._player.position.y-game.PLAYER_Y-Roof.HEIGHT)<0.02,"actual feet elevated by deck")
+			require(absf(game._player.position.y-0.018-Roof.HEIGHT)<0.02,"actual feet elevated by deck")
 			require(game._camera.position.y > game._camera_base.y+1.0,"camera follows actual elevation")
 		previous_height = current
 	require(saw_deck and game._roof_floor==0.0,"run traverses roof and returns to ground")
-	# Side entry is not a teleport; an invalid low approach remains below deck.
+	# Side entry is not a teleport; use the actual fixed-tick solver instead
+	# of manually assigning the legacy projected roof state.
 	game._distance = center
 	game._motor.reset()
-	game._roof_floor = 0.0
-	game._roof_center = -10000.0
-	game._update_roof_support()
-	require(game._roof_floor==0.0,"side entry does not snap through deck")
-	# Actual jump from deck uses same motor; stepping off keeps world height.
-	game._roof_center = center
-	game._roof_floor = Roof.HEIGHT
-	game._update_roof_support()
+	game._support_solver.reset()
+	game._update_player(Motor.STEP)
+	require(game._roof_floor==0.0 and game._support_solver.support_id==0,"side entry does not snap through deck")
+	# Descending from above roof but before crossing it must not acquire support.
+	var id:int=game._roof_courses.back()["support_id"]
+	game._support_solver.reset(Roof.HEIGHT+1.0,id)
+	game._support_solver.grounded=false
+	game._support_solver.support_id=-1
+	game._support_solver.vy=-0.5
+	game._motor.y=1.0
+	game._motor.vy=-0.5
+	game._distance=center-12.0
+	game._update_player(Motor.STEP)
+	require(not game._support_solver.grounded and game._support_solver.support_id==-1,"descending above roof is still airborne")
+	# Actual jump from supported roof uses absolute solver.
+	game._support_solver.reset(Roof.HEIGHT,id)
+	game._motor.y=0.0
+	game._motor.vy=0.0
+	game._roof_floor=Roof.HEIGHT
 	require(game._motor.jump(),"jump supported on actual deck")
-	game._motor.step()
-	require(game._motor.y > 0.0,"deck jump adds real vertical height")
-	game._motor.y = 0.0
-	game._motor.vy = 0.0
-	game._motor.x = 2.5
-	game._update_roof_support()
-	require(game._roof_floor==0.0 and absf(game._motor.y-Roof.HEIGHT)<0.01,"step off preserves height and falls")
-	game._motor.step()
-	require(game._motor.y<Roof.HEIGHT,"gravity after leaving support")
+	game._update_player(Motor.STEP)
+	require(game._support_solver.y>Roof.HEIGHT and not game._support_solver.grounded,"deck jump adds real vertical height")
+	# Side step off an existing roof keeps absolute height and falls naturally.
+	game._support_solver.reset(Roof.HEIGHT,id)
+	game._motor.y=0.0
+	game._motor.vy=0.0
+	game._motor.x=2.5
+	game._motor.lane=2
+	game._update_roof_support(Motor.STEP,0.0,false,false)
+	require(game._roof_floor==0.0 and absf(game._support_solver.y-Roof.HEIGHT)<0.02,"step off preserves height and falls")
+	var before_fall:float=game._support_solver.y
+	game._update_player(Motor.STEP)
+	require(game._support_solver.y<before_fall,"gravity after leaving support")
 	game.queue_free()
 	await process_frame
 	print("roof_course_test failures=",failures," traversed=",saw_deck)

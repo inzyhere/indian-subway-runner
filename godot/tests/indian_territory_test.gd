@@ -15,7 +15,7 @@ func run()->void:
 	game.set_process(false)
 	game.set_physics_process(false)
 	var t=game._territory
-	require(t.segments.size()==8,"eight bounded pooled route chunks")
+	require(t.segments.size()==13,"thirteen bounded 20-unit pooled route chunks")
 	var ids: Array[int]=[]
 	for i in range(t.segments.size()):
 		var s: Node3D=t.segments[i]
@@ -31,7 +31,7 @@ func run()->void:
 			require(s.find_children("*","CollisionObject3D",true,false).is_empty(),"decorative territory no collision")
 	for biome in ["jungle","farmland","ghat_bridge","road_overpass"]:
 		for side in [-1.0,1.0]:
-			require(absf(Territory.height_at(biome,10.0,-18.0,side))<0.01 and absf(Territory.height_at(biome,10.0,18.0,side))<0.01,"height boundary continuity")
+			require(absf(Territory.height_at(biome,10.0,-Territory.HALF,side))<0.01 and absf(Territory.height_at(biome,10.0,Territory.HALF,side))<0.01,"height boundary continuity")
 	require(t.animals.size()==6 and t.traffic.size()==8,"six pooled genuine animal rigs and eight road vehicles")
 	for item in t.animals:
 		var actor: Node3D=item["actor"]

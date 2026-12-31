@@ -49,7 +49,13 @@ func _run() -> void:
 	require(not game._night_ambience.playing,"ambience fades out off chapter")
 	game._story_voice.reset()
 	game._crowd.reset()
-	var vendor := game._crowd.actors[0]["actor"] as Node3D
+	var vendor:Node3D
+	for item in game._crowd.actors:
+		var actor:=item["actor"] as Node3D
+		if actor.name=="ChaiVendor":
+			vendor=actor
+			break
+	require(vendor!=null,"actual licensed tea vendor present")
 	var segment := vendor.get_parent() as Node3D
 	segment.position.z = -5.0
 	game._crowd.update(1.0/60.0)

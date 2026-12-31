@@ -38,7 +38,7 @@ jobs:
           set -e
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" mobile-render.log; then exit 1; fi
           grep -F "MOBILE_RENDERER method=mobile driver=vulkan" mobile-render.log
-          grep -F "MOBILE_VISUAL_WITNESS" mobile-render.log | grep -F "bridge_phase=4" | grep -F "captures=10"
+          grep -F "MOBILE_VISUAL_WITNESS" mobile-render.log | grep -F "bridge_phase=4" | grep -F "captures=10" | grep -F "rejected=0"
           test "$(find "$RUNNER_TEMP/mobile-witness" -name '*.png' -type f -size +0c | wc -l)" -eq 10
           test -s "$RUNNER_TEMP/mobile-witness/mobile-bridge-phase-2.png"
           test -s "$RUNNER_TEMP/mobile-witness/mobile-bridge-phase-4.png"

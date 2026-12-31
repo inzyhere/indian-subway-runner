@@ -1,0 +1,40 @@
+{
+  "source_archive_sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+  "mpfb_version": "2.0.18",
+  "revision": "d0a32e57a7f915cb2f2b95410e2117648c7bbb7e",
+  "license": "CC0 graphical assets",
+  "derived": {
+    "godot/assets/models/makehuman/detective.glb": {
+      "sha256": "737d5e35df468815fbd746d26da258995a416dadbfc298d7cf47a0c419e829f5",
+      "bytes": 1483648
+    },
+    "godot/assets/models/makehuman/runner.glb": {
+      "sha256": "45d5842822c16a51ef466221d1a2c88f954ec6bd95948e0da59b1e79f34c0ed0",
+      "bytes": 1350140
+    },
+    "godot/assets/textures/characters/tc_orm.webp": {
+      "sha256": "e9a1b5b3878607beb9eb40d8dd0ab65bd9f986c3e874d9d677cb355b758aa1e4",
+      "bytes": 362668
+    },
+    "godot/assets/textures/characters/tc_normal.webp": {
+      "sha256": "5ac37bbad5ab324c3647f34eab37f970e80410f1c41b1b255d839f0192ab81b7",
+      "bytes": 1470548
+    },
+    "godot/assets/textures/characters/tc_base.webp": {
+      "sha256": "b84ab7dc42b0940038782f73e04925c2808cb990cbe275634d9a1a3897b6b829",
+      "bytes": 535504
+    },
+    "godot/assets/textures/characters/hero_orm.webp": {
+      "sha256": "25ba2181917fa545ceb39f896fbafe6415379ce5a611af8c75090c0bb7c93594",
+      "bytes": 559046
+    },
+    "godot/assets/textures/characters/hero_normal.webp": {
+      "sha256": "9809e996b2d7d8604b92810b28bb978bc0188a40baa936ed3e4597328ea385b2",
+      "bytes": 1383438
+    },
+    "godot/assets/textures/characters/hero_base.webp": {
+      "sha256": "55bb5b174e30f310cd397b1dd8c2714945d0fa16856ceeb0399d2ef389c70f4b",
+      "bytes": 428466
+    }
+  }
+}
