@@ -25,6 +25,9 @@ func run()->void:
 			require(s.has_node("Neighbourhood") and s.has_node("RailwayDetail"),"station scenery preserved")
 		else:
 			require(s.has_node("IndianTerritory") and not s.has_node("Neighbourhood"),"actual nonstation territory")
+			var terrain := s.get_node("IndianTerritory/NaturalTerrainEast") as MeshInstance3D
+			var ground_material := terrain.material_override as StandardMaterial3D
+			require(ground_material.albedo_texture!=null and ground_material.normal_enabled and ground_material.normal_texture!=null,"downloaded photographic terrain maps applied")
 			require(s.find_children("*","CollisionObject3D",true,false).is_empty(),"decorative territory no collision")
 	for biome in ["jungle","farmland","ghat_bridge","road_overpass"]:
 		for side in [-1.0,1.0]:

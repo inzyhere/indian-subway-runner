@@ -33,7 +33,7 @@ var _deferrals: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 var _box: BoxMesh
 var _mat: StandardMaterial3D
-var _terrain_mat: StandardMaterial3D
+var _terrain_materials: Dictionary = {}
 
 static func kind(slot: int) -> String:
 	return KINDS[posmod(slot,KINDS.size())]
@@ -48,10 +48,18 @@ func _prepare() -> void:
 	_mat = StandardMaterial3D.new()
 	_mat.vertex_color_use_as_albedo = true
 	_mat.roughness = 0.9
-	_terrain_mat = StandardMaterial3D.new()
-	_terrain_mat.vertex_color_use_as_albedo = true
-	_terrain_mat.roughness = 0.98
-	_terrain_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for key in ["leafy_grass","forrest_ground_01","rock_ground_02"]:
+		var material:=StandardMaterial3D.new()
+		material.vertex_color_use_as_albedo=true
+		material.roughness=0.98
+		material.cull_mode=BaseMaterial3D.CULL_DISABLED
+		material.albedo_texture=load("res://assets/textures/territory/"+key+"_albedo.jpg")
+		material.normal_enabled=true
+		material.normal_texture=load("res://assets/textures/territory/"+key+"_normal.jpg")
+		material.normal_scale=0.52
+		material.texture_repeat=true
+		material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_terrain_materials[key]=material
 
 func _row(p: Vector3, size: Vector3, color: Color, yaw: float = 0.0) -> Dictionary:
 	return {"t":Transform3D(Basis(Vector3.UP,yaw).scaled_local(size),p),"c":color}
@@ -104,11 +112,11 @@ func _land(parent: Node3D, biome: String, side: float) -> void:
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	const NX := 15
 	const NZ := 18
-	var base := Color(0.34,0.46,0.23) if biome=="farmland" else Color(0.23,0.40,0.20)
+	var base := Color(0.78,0.91,0.63) if biome=="farmland" else Color(0.80,0.92,0.67)
 	if biome=="ghat_bridge":
-		base=Color(0.28,0.35,0.23)
+		base=Color(0.75,0.85,0.68)
 	if biome=="road_overpass":
-		base=Color(0.48,0.39,0.29)
+		base=Color(0.90,0.83,0.70)
 	for ix in range(NX):
 		for iz in range(NZ):
 			var coords := [Vector2(ix,iz),Vector2(ix+1,iz),Vector2(ix,iz+1),Vector2(ix+1,iz),Vector2(ix+1,iz+1),Vector2(ix,iz+1)]
@@ -118,18 +126,21 @@ func _land(parent: Node3D, biome: String, side: float) -> void:
 				var h := height_at(biome,x,z,side)
 				var col := base.lightened(0.10*sin(x*0.6+z*0.4+side))
 				if biome=="ghat_bridge" and h>7.0:
-					col=Color(0.35,0.31,0.27).lerp(base,0.36+0.12*sin(z))
+					col=Color(0.68,0.66,0.54).lerp(base,0.36+0.12*sin(z))
 				# Shared earth tone at the chunk ends blends adjoining districts.
-				col=Color(0.34,0.32,0.25).lerp(col,smoothstep(0.0,4.5,HALF-absf(z)))
+				col=Color(0.82,0.76,0.62).lerp(col,smoothstep(0.0,4.5,HALF-absf(z)))
 				var dx := (height_at(biome,x+0.10,z,side)-height_at(biome,x-0.10,z,side))/0.20
 				var dz := (height_at(biome,x,z+0.10,side)-height_at(biome,x,z-0.10,side))/0.20
 				surface.set_normal(Vector3(-side*dx,1.0,-dz).normalized())
 				surface.set_color(col)
+				surface.set_uv(Vector2(x,z)*0.30)
 				surface.add_vertex(Vector3(side*x,h-0.06,z))
+	surface.generate_tangents()
 	var terrain := MeshInstance3D.new()
 	terrain.name = "NaturalTerrainEast" if side>0 else "NaturalTerrainWest"
 	terrain.mesh = surface.commit()
-	terrain.material_override = _terrain_mat
+	var texture_key:="rock_ground_02" if biome=="ghat_bridge" else ("forrest_ground_01" if biome=="jungle" else "leafy_grass")
+	terrain.material_override = _terrain_materials[texture_key]
 	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(terrain)
 
@@ -181,14 +192,14 @@ func build(segment: Node3D, slot: int) -> void:
 	for side in [-1.0,1.0]:
 		_land(root,biome,side)
 		if biome in ["jungle","ghat_bridge","farmland"]:
-			var total := 8 if biome=="jungle" else (5 if biome=="ghat_bridge" else 3)
+			var total := 10 if biome=="jungle" else (5 if biome=="ghat_bridge" else 3)
 			for i in range(total):
-				var x := rng.randf_range(8.5,25.0) if biome!="ghat_bridge" else rng.randf_range(15.0,30.0)
+				var x := rng.randf_range(8.7,12.0) if biome=="jungle" and i<5 else (rng.randf_range(12.0,25.0) if biome!="ghat_bridge" else rng.randf_range(15.0,30.0))
 				var z := rng.randf_range(-15.5,15.5)
 				var h := height_at(biome,x,z,side)
 				var palm := _place(root,TREE,"Broadleaf_%s_%d"%[side,i],Vector3(side*x,h-0.10,z),rng.randf_range(4.3,8.4),rng.randf_range(0.0,TAU))
 				for mesh in palm.find_children("*","MeshInstance3D",true,false):
-					mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if biome=="jungle" and i<2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					mesh.visibility_range_end=96.0
 					mesh.visibility_range_end_margin=8.0
 		if biome=="farmland":
