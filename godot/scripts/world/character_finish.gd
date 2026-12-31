@@ -11,10 +11,12 @@ static func _material(role:String,slot:String,outfit:String,garment:String="")->
 	if _cache.has(key):
 		return _cache[key]
 	var texture_role:=("skin_"+garment) if not garment.is_empty() else role
-	var m:=PBR.create(load(ROOT+texture_role+"_base.webp") as Texture2D,load(ROOT+texture_role+"_orm.webp") as Texture2D,load(ROOT+texture_role+"_normal.webp") as Texture2D,Vector3.ONE,0.58 if slot=="cloth" else 0.32)
+	var m:=PBR.create(load(ROOT+texture_role+"_base.webp") as Texture2D,load(ROOT+texture_role+"_orm.webp") as Texture2D,load(ROOT+texture_role+"_normal.webp") as Texture2D,Vector3.ONE,0.72 if slot=="cloth" else 0.46)
 	m.resource_name="ActorPBR_"+role+"_"+slot
 	m.vertex_color_use_as_albedo=true
 	m.texture_repeat=false
+	# Avoid a polished wax appearance without costly subsurface scattering.
+	m.metallic_specular=0.28 if slot=="skin" else 0.18
 	if slot=="hair":
 		m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		m.alpha_scissor_threshold=0.44

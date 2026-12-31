@@ -115,19 +115,19 @@ def sheet(pos, faces, original_center):
         out=out[:,::-1].copy()
     return v,out,True
 
-def prune_buried(result, glass_keys):
+def prune_buried(result):
     # A triangle's outward hemisphere must be occluded at all samples by
     # neighbouring geometry within 8 cm. Very conservative on the exterior:
     # retain any triangle facing free space or partly exposed at an edge.
-    tris=np.concatenate([q for rows in result.values() for q,c in rows])
+    tris=np.concatenate([q for rows in result.values() for q,c,protected in rows])
     tree=BVHTree.FromPolygons([Vector(row) for row in tris.reshape(-1,3)],
                             [(3*i,3*i+1,3*i+2) for i in range(len(tris))],all_triangles=True)
     removed=0
     for key,rows in result.items():
-        # Cab glazing must stay intact even on the low tier. Its original
-        # semantic material is later made opaque by RailFinish.
-        if key in glass_keys: continue
-        for idx,(q,color) in enumerate(rows):
+        for idx,(q,color,protected) in enumerate(rows):
+            # Protect measured wheel/tread components in their entirety,
+            # rather than exempting an entire livery material from pruning.
+            if protected: continue
             keep=[]
             for tri in q:
                 a,b,c=[Vector(row) for row in tri];e=b-a;normal=e.cross(c-a)
@@ -146,7 +146,7 @@ def prune_buried(result, glass_keys):
                 if hidden:removed+=1
                 else:keep.append(tri)
             # Preserve a legitimate color component even when hidden.
-            if keep: rows[idx]=(np.array(keep,dtype=np.float32),color)
+            if keep: rows[idx]=(np.array(keep,dtype=np.float32),color,protected)
             else: removed-=len(q)
     return removed
 
@@ -187,7 +187,7 @@ def asset(path):
     def proposed(e, ratio):
         n=len(e['tri'])
         if n<=12 or e.get('shell',False) or e.get('glass',False):return n
-        if e.get('wheel',False):return min(n,max(20,math.ceil(n*.55)))
+        if e.get('wheel',False):return n # tread/axle silhouette is collision-independent but visually authoritative
         floor=48 if e['diam']>1.5 and n>48 else 12 if e['diam']>.24 else 8
         return min(n,max(floor,math.ceil(n*ratio)))
     # Main hull/roof panels on a connected open shell must never be collapsed:
@@ -196,7 +196,11 @@ def asset(path):
         y_low=float(e['pos'][:,1].min()); ext=e['extent']
         e['glass']=path.name.startswith('vande-bharat') and e['material'].lower().endswith('_glass') and abs(float(e['pos'][:,2].mean()))>4.5 and e['diam']>.2
         e['shell']=e['diam']>5.0 and e['area']>3.5
-        e['wheel']=y_low<.10 and .26<float(ext[1])<.85 and .26<float(ext[2])<.85 and ext[0]<.55
+        # Protect the complete wheel component, not just a few minima
+        # elsewhere in the car. Contact vertices must survive decimation.
+        center=(omin[0]+omax[0])*.5
+        tread=(np.abs(np.abs(e['pos'][:,0]-center)-.52)<.075)&(e['pos'][:,1]<=omin[1]+.002)
+        e['wheel']=bool(np.any(tread)) or (y_low<.10 and .26<float(ext[1])<.85 and .26<float(ext[2])<.85 and ext[0]<.55)
     for e in entries:
         # Painted ICF grille slats run across the side opening; do not cull
         # them independently, or windows become randomly solid dark holes.
@@ -226,10 +230,9 @@ def asset(path):
         keep=np.linalg.norm(n,axis=1)>1e-10
         pts=pts[keep]
         if not len(pts):continue
-        result.setdefault((e['mi'],e['pi']),[]).append((pts,e['color']))
-    glass_keys={(e['mi'],e['pi']) for e in entries if e['glass']}
-    buried_faces=prune_buried(result,glass_keys)
-    allp=np.concatenate([q.reshape(-1,3) for rows in result.values() for q,c in rows])
+        result.setdefault((e['mi'],e['pi']),[]).append((pts,e['color'],e['wheel'] or e['glass']))
+    buried_faces=prune_buried(result)
+    allp=np.concatenate([q.reshape(-1,3) for rows in result.values() for q,c,protected in rows])
     bounds_min,bounds_max=allp.min(0),allp.max(0)
     max_drift=float(max(abs(bounds_min-omin).max(),abs(bounds_max-omax).max()))
     assert max_drift<=.10, f'LOD geometry bounds drift {max_drift} too large'
@@ -248,7 +251,7 @@ def asset(path):
     for mi,m in enumerate(doc['meshes']):
         for pi,pr in enumerate(m['primitives']):
             rows=result[(mi,pi)]
-            pts=np.concatenate([q for q,c in rows])
+            pts=np.concatenate([q for q,c,protected in rows])
             pts=(pts-bounds_min)*factor+omin
             n=np.cross(pts[:,1]-pts[:,0],pts[:,2]-pts[:,0]);n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9)
             normals=np.repeat(n,3,axis=0)
@@ -266,7 +269,7 @@ def asset(path):
             # Dedup exactly identical complete vertex tuples; normals and UV seams remain split.
             blocks=[pos,normals,uv,tangent];cols=None
             if rows[0][1] is not None:
-                cols=np.concatenate([np.tile(np.array(c),(len(q)*3,1)) for q,c in rows])
+                cols=np.concatenate([np.tile(np.array(c),(len(q)*3,1)) for q,c,protected in rows])
                 blocks.append(cols)
             vertices=np.concatenate(blocks,axis=1).astype('<f4');vertices[vertices==0]=0
             _,first,index=np.unique(vertices,axis=0,return_index=True,return_inverse=True)

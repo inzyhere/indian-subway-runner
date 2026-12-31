@@ -73,6 +73,9 @@ func _run()->void:
 		var home:Control=shell.get_node("SafeArea/Home")
 		var run:Control=home.get_node("TapToRun")
 		require(run.get_global_rect().end.y<=nav.get_global_rect().position.y,"run and nav do not overlap "+str(height))
+		var inventory:=home.get_node("InventoryActions") as HBoxContainer
+		var gifts:=inventory.get_node("Gifts") as Button
+		require(gifts.size.x<home.size.x*.48 and inventory.get_global_rect().end.y<=run.get_global_rect().position.y,"compact gifts stay above primary CTA "+str(height))
 		_check_buttons(shell,0,shell.size.x,"home "+str(height))
 		shell.hide()
 		hud.show()

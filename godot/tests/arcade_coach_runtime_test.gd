@@ -29,9 +29,11 @@ func _run()->void:
 	game.set_process(false)
 	game.set_physics_process(false)
 	for speed:float in [18.0,27.0,36.0]:
+		# Explicitly select the authored optional rooftop showcase before seed reset.
+		# Ordinary production generation uses a different, certified ground witness.
+		game._capture_witness_enabled=true
 		game._reset_run(true,7)
 		game._speed=speed
-		game._capture_witness_enabled=true
 		var p:=Route.plan_pattern(0,12.0,speed,1,7)
 		game._spawn_wave(p)
 		var count:int=game._dynamic.get_child_count()

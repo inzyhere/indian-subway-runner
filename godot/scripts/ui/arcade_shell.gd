@@ -159,20 +159,23 @@ func _build_home() -> void:
 	_inventory.name = "InventoryActions"
 	_inventory.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_inventory.add_theme_constant_override("separation",Style.u(8))
+	_inventory.alignment=BoxContainer.ALIGNMENT_END
 	_home.add_child(_inventory)
 	_headstart_button = Style.button("HEADSTART",false,"next",Style.SKY)
 	_headstart_button.name = "Headstart"
-	_headstart_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_headstart_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_headstart_button.pressed.connect(func(): headstart_requested.emit())
 	_inventory.add_child(_headstart_button)
 	_headstart_button.hide()
 	_gifts_button = Style.button("GIFTS",false,"star",Style.TERRACOTTA)
 	_gifts_button.name = "Gifts"
-	_gifts_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_gifts_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_gifts_button.pressed.connect(func(): gifts_requested.emit())
 	_inventory.add_child(_gifts_button)
 	_gifts_button.hide()
 	_inventory.hide()
+	# Compact counted utility actions leave the live character stage and CTA clear.
+	_home.move_child(_inventory,run_button.get_index())
 	var nav := GridContainer.new()
 	nav.name = "BottomNavigation"
 	nav.columns = 4

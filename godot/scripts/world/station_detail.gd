@@ -77,7 +77,8 @@ static func build(segment: Node3D, variant: int) -> void:
 			for row in [0,1]:
 				platform.append(_row(Vector3(side*(4.98+0.17*row),0.545,z),Vector3(0.11,0.035,0.10),yellow.darkened(float((i+variant)%4)*0.028)))
 		# Roof gutters, trim, and support collars.
-		props.append(_row(Vector3(side*4.78,3.72,0),Vector3(0.12,0.20,19.75),teal))
+		var gutter:Array[Dictionary]=[_row(Vector3(side*4.78,3.72,0),Vector3(0.12,0.20,19.75),teal)]
+		_batch(root,"CanopyGutter%d"%(1 if side<0.0 else 2),gutter,_box_mesh,true)
 		for z in [-7.9,-2.9,2.3,7.8]:
 			props.append(_row(Vector3(side*6.9,1.04,z),Vector3(0.29,0.76,0.29),red))
 			props.append(_row(Vector3(side*6.9,1.46,z),Vector3(0.30,0.12,0.30),yellow))

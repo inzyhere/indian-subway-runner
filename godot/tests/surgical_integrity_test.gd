@@ -11,6 +11,7 @@ func _run()->void:
 	for actor in [game._player_body,game._pursuer]:
 		var slots:Dictionary={}
 		var tri:=0
+		var first_lod_tri:=0
 		for n in actor.find_children("*","MeshInstance3D",true,false):
 			var node:=n as MeshInstance3D
 			for i in range(node.mesh.get_surface_count()):
@@ -26,13 +27,17 @@ func _run()->void:
 				for j in range(0,weights.size(),4):
 					assert(absf(weights[j]+weights[j+1]+weights[j+2]+weights[j+3]-1.0)<.025)
 				var idx=arrays[Mesh.ARRAY_INDEX]
-				tri+=floori(float(idx.size())/3.0) if idx!=null else floori(float(verts.size())/3.0)
+				var triangles:=floori(float(idx.size())/3.0) if idx!=null else floori(float(verts.size())/3.0)
+				tri+=triangles
+				# Inspect the actual imported ArrayMesh index LOD, not a config flag.
+				var surface:Dictionary=node.mesh.get("_surfaces")[i]
+				var lods:Array=surface.get("lods",[])
+				var stride:=float((surface["index_data"] as PackedByteArray).size())/maxf(1,float(surface["index_count"]))
+				first_lod_tri+=floori(float((lods[1] as PackedByteArray).size())/stride/3.0) if lods.size()>=2 and stride>0.0 else triangles
 		assert(slots.size()==3)
-		if actor==game._player_body:
-			assert(tri>=7000 and tri<8000,"actual mobile hero budget, not a primitive stand-in")
-		else:
-			assert(tri>=7000 and tri<=12000,"budgeted actual owner rig")
-		print("ACTOR_SURFACES vertices_derived_triangles=",tri," materials=",slots.keys())
+		assert(tri>=12000 and tri<=16000,"v7 approved near-view character detail budget")
+		assert(first_lod_tri>=3000 and first_lod_tri<=9000,"actual imported first mesh LOD remains inside mobile gameplay budget; device selection still requires profiling")
+		print("ACTOR_SURFACES vertices_derived_triangles=",tri," actual_first_lod_triangles=",first_lod_tri," materials=",slots.keys())
 	game._reset_run(true,42)
 	await process_frame
 	await process_frame

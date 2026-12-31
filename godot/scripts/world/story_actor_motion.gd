@@ -2,11 +2,12 @@ extends RefCounted
 ## Original menu-warmed, short in-place acting beats; not a motion-controller.
 ## Root movement, contact event and prop ownership remain story-state authority.
 ## Existing imported animation streams are never modified.
-const CLIPS:Array[StringName]=[&"phone_handoff",&"owner_react",&"owner_recover",&"idle_character",&"landing",&"look_back",&"caught",&"victory"]
-const DURATIONS:Dictionary={"phone_handoff":.35,"owner_react":.35,"owner_recover":.70,"idle_character":2.2,"landing":.24,"look_back":.48,"caught":.65,"victory":1.15}
+const CLIPS:Array[StringName]=[&"phone_handoff",&"owner_react",&"owner_recover",&"idle_character",&"owner_waiting",&"landing",&"look_back",&"caught",&"victory"]
+const DURATIONS:Dictionary={"phone_handoff":.35,"owner_react":.35,"owner_recover":.70,"idle_character":2.2,"owner_waiting":3.3,"landing":.24,"look_back":.48,"caught":.65,"victory":1.15}
 # Small non-graphic gesture offsets relative to each character's own idle
 # and bone rest axes. No root translations, no collision behaviour.
 const GESTURES:Dictionary={
+	"owner_waiting":{"Body":Vector3(1,0,2),"Chest":Vector3(-3,0,-3),"Head":Vector3(12,1,0),"UpperArm.R":Vector3(-24,0,-8),"LowerArm.R":Vector3(-48,0,0),"Wrist.R":Vector3(7,0,0)},
 	"phone_handoff":{"Body":Vector3(-5,0,-3),"Chest":Vector3(-7,0,7),"Head":Vector3(4,0,-5),"UpperArm.R":Vector3(-32,0,-13),"LowerArm.R":Vector3(-24,0,0),"Wrist.R":Vector3(8,0,0)},
 	"owner_react":{"Body":Vector3(7,0,0),"Chest":Vector3(12,0,-3),"Head":Vector3(-8,0,7),"UpperArm.L":Vector3(-26,0,15),"UpperArm.R":Vector3(-30,0,-15),"LowerArm.L":Vector3(-24,0,0),"LowerArm.R":Vector3(-24,0,0)},
 	"owner_recover":{"Body":Vector3(-12,0,0),"Abdomen":Vector3(-13,0,0),"Chest":Vector3(-10,0,3),"Head":Vector3(8,0,-5),"UpperArm.R":Vector3(-33,0,-11),"LowerArm.R":Vector3(-18,0,0),"Wrist.R":Vector3(8,0,0)},
@@ -33,7 +34,7 @@ static func _copy_idle_pose(idle:Animation, skeleton:Skeleton3D, clip:StringName
 	var a:=Animation.new()
 	var length:float=DURATIONS[String(clip)]
 	a.length=length
-	a.loop_mode=Animation.LOOP_LINEAR if clip==&"idle_character" else Animation.LOOP_NONE
+	a.loop_mode=Animation.LOOP_LINEAR if clip in [&"idle_character",&"owner_waiting"] else Animation.LOOP_NONE
 	var times:Array[float]=[0.0,length*.38,length*.72,length]
 	var amounts:Array[float]=[0.0,1.0,.52,0.0]
 	var gestures:Dictionary=IDLE_GESTURES.get(identity,IDLE_GESTURES["inzy"]) if clip==&"idle_character" else GESTURES[String(clip)]

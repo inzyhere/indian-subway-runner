@@ -26,7 +26,11 @@ func build(segment: Node3D, slot: int) -> void:
 		_add(segment, WORKER, "PlatformWorker", Vector3(-5.65, PLATFORM_Y + 0.015, 5.5), 0.0, "walk", slot)
 
 	_add(segment, COMMUTER, "CommuterWaiting", Vector3(-5.23, PLATFORM_Y + 0.015, -7.5), PI/2.0, "idle", slot)
-	_add(segment, COMMUTER, "CommuterWalking", Vector3(5.62, PLATFORM_Y + 0.015, 8.0), 0.0, "walk", slot)
+	# On the odd station slot the commuter lives on the same platform as
+	# the live title, behind both main actors; never steps through their
+	# blocking or into the running lanes.
+	var walk_pos:=Vector3(5.62,PLATFORM_Y+0.015,8.0) if slot%2==0 else Vector3(-5.20,PLATFORM_Y+0.015,-4.4)
+	_add(segment, COMMUTER, "CommuterWalking",walk_pos,0.0,"walk",slot)
 
 func _add(segment: Node3D, model: PackedScene, role: String, base: Vector3, yaw: float, clip: String, slot: int) -> void:
 	var actor := model.instantiate() as Node3D
@@ -65,7 +69,7 @@ func reset() -> void:
 		animation.seek(float(item["phase"]) * 0.1, true)
 	update(0.0)
 
-func update(delta: float) -> void:
+func update(delta: float, focus_z: float = -16.0) -> void:
 	elapsed += maxf(delta, 0.0)
 	var candidates: Array[Dictionary] = []
 	for item in actors:
@@ -77,7 +81,7 @@ func update(delta: float) -> void:
 			item["vendor_triggered"] = true
 			vendor_cue_pending = true
 		if z >= NEAR_Z and z <= REAR_Z:
-			candidates.append({"item":item,"distance":absf(z+16.0)})
+			candidates.append({"item":item,"distance":absf(z-focus_z)})
 	# Prioritise the forward platform area actually inside the portrait view.
 	# Only six may update skinning or render. Selection is deterministic
 	# at a fixed player/chunk state, independent of frame rate.

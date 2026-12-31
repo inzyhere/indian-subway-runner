@@ -6,7 +6,7 @@ Prior gameplay camera/view is retained; uploaded reference is graphics-only.
 - [x] Graphics source implementation: corrected physical gravel UV density, improved licensed coach weathering, 24 actual train/rail alignment cases, pooled contact shadows, grounded station clutter and varied streets.
 - [x] Six unique playable identities (nine outfit IDs), two distinct rigged actors Kabir/Kavya with earned unlocks, original licensed sources/portraits and presentation poses.
 - [x] Responsive arcade screens, real carousel and confirmed transactions. Voice/BGM/SFX toggles and levels, low/medium/high graphics, optional Hindi/English captions, haptics, real warm-up status, pause Restart and replay controls.
-- [x] Full 27-second skippable first-run/Replay Story and prior 2.4-second returning launch, deterministic one-time fictional phone handoff, exact receipt ownership and resume/skip.
+- [x] Full skippable first-run/Replay Story shortened to 8.4 seconds after v6 device feedback, 2.4-second returning launch, live platform staging, one abstract fictional phone ownership change, exact receipt ownership and resume/skip.
 - [x] Seven distinct real recorded CC0 feedback clips, existing authorized score adapted to game states. Original bilingual caption lines; matching exact human recordings and chai words still pending willing licensed performers.
 - [x] Route certification and broadphase improvements; separate baseline endurance proved 72,000 fixed ticks and 50 real Play Again receipts. Integrated endurance rerun pending.
 - [x] Backward-compatible additive preferences, zero reset of old inventory, existing checked generations and exact-once rewards.

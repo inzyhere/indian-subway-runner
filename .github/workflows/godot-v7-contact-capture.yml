@@ -1,0 +1,60 @@
+name: Godot v7 Contact and Grounding Capture
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "tools/test/v7_contact_capture.gd"
+      - ".github/workflows/godot-v7-contact-capture.yml"
+permissions:
+  contents: read
+jobs:
+  contact-capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GODOT_VERSION: 4.7.2-stable
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare software renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ffmpeg
+      - name: Download pinned Godot
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          ln -sf "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot/godot"
+          chmod +x "$RUNNER_TEMP/godot/godot"
+      - name: Prepare game and independent QA fixture
+        run: |
+          cp tools/test/v7_contact_capture.gd godot/tests/v7_contact_capture.gd
+          "$RUNNER_TEMP/godot/godot" --headless --editor --path godot --quit
+      - name: Verify actual game state
+        run: |
+          set -o pipefail
+          timeout 180 "$RUNNER_TEMP/godot/godot" --headless --fixed-fps 30 --path godot --script tests/v7_contact_capture.gd 2>&1 | tee contact-headless.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" contact-headless.log; then exit 1; fi
+          grep -F "V7_CONTACT_CAPTURE_PASS 11 actual stages" contact-headless.log
+      - name: Record real 30 FPS software-rendered gameplay and audio
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/contact"
+          timeout 900 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --windowed --resolution 480x854 --audio-driver Dummy --rendering-method gl_compatibility --rendering-driver opengl3 --fixed-fps 30 --write-movie "$RUNNER_TEMP/contact/contact.avi" --script tests/v7_contact_capture.gd -- --contact-dir="$RUNNER_TEMP/contact" 2>&1 | tee contact-render.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" contact-render.log; then exit 1; fi
+          grep -F "V7_CONTACT_CAPTURE_PASS 11 actual stages" contact-render.log
+          test "$(find "$RUNNER_TEMP/contact" -name '*.png' -type f -size +0c | wc -l)" -eq 11
+          ffmpeg -v error -y -i "$RUNNER_TEMP/contact/contact.avi" -map 0:v:0 -map 0:a:0 -c:v libx264 -preset fast -crf 23 -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart "$RUNNER_TEMP/contact/v7-contact-gameplay.mp4"
+          ffmpeg -hide_banner -i "$RUNNER_TEMP/contact/v7-contact-gameplay.mp4" -vn -af volumedetect -f null - 2> "$RUNNER_TEMP/contact/audio-levels.log"
+          awk '/mean_volume:/ {if ($(NF-1)>-65) ok=1} END {exit !ok}' "$RUNNER_TEMP/contact/audio-levels.log"
+          rm "$RUNNER_TEMP/contact/contact.avi"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v7-contact-gameplay
+          path: |
+            contact-headless.log
+            contact-render.log
+            ${{ runner.temp }}/contact/*.png
+            ${{ runner.temp }}/contact/v7-contact-gameplay.mp4
+            ${{ runner.temp }}/contact/audio-levels.log

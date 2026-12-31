@@ -32,6 +32,7 @@ var shuffle_count := 0
 var recycle_shuffles := 0
 var _deferrals: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
+var _route_rng := RandomNumberGenerator.new()
 var _box: BoxMesh
 var _mat: StandardMaterial3D
 var _terrain_materials: Dictionary = {}
@@ -321,16 +322,27 @@ func _build_valley_bridge(root: Node3D) -> void:
 				rows.append(_beam(Vector3(side*4.62,0.45,z),Vector3(side*4.62,2.3,z+6.0),0.15,steel))
 	_batch(root,"GhatRailBridge",rows,true)
 
-# Stations can meet a road or cultivated transition; dense forest or
-# a gorge never cuts directly into a crowd/platform scene.
+# Connected fictional geography, not arbitrary object shuffling. A neutral
+# connector blends grade and silhouettes between adjacent districts.
+const TRANSITIONS:={
+	"station":["station","road_overpass","farmland","connector"],
+	"road_overpass":["station","farmland","connector"],
+	"farmland":["station","road_overpass","jungle","connector"],
+	"jungle":["farmland","ghat_bridge","connector"],
+	"ghat_bridge":["jungle","connector"],
+	"connector":["station","road_overpass","farmland","jungle","ghat_bridge"]
+}
+
 static func can_follow(a: String,b: String) -> bool:
-	if a==b:
-		return a=="station"
-	if a=="station":
-		return b in ["road_overpass","farmland","connector"]
-	if b=="station":
-		return a in ["road_overpass","farmland","connector"]
-	return true
+	return (TRANSITIONS.get(a,[]) as Array).has(b)
+
+static func transition_weight(a:String,b:String)->int:
+	if not can_follow(a,b): return 0
+	if b=="connector": return 2
+	if a=="station" and b=="road_overpass": return 5
+	if a=="farmland" and b=="jungle": return 5
+	if a=="jungle" and b=="ghat_bridge": return 5
+	return 3
 
 func ordered_segments() -> Array[Node3D]:
 	var order: Array[Node3D]=segments.duplicate()
@@ -353,6 +365,7 @@ func route_signature() -> String:
 
 func reseed(seed_value: int) -> void:
 	_rng.seed=seed_value^0x49A71C
+	_route_rng.seed=seed_value^0x7B19D3
 
 func cap_visibility(segment: Node3D) -> void:
 	# Far reordering never changes geometry seen by the runner.
@@ -362,48 +375,68 @@ func cap_visibility(segment: Node3D) -> void:
 			mesh.visibility_range_end=SCENERY_RANGE
 			mesh.visibility_range_end_margin=6.0
 
-func _shuffle_indices(initial: bool) -> bool:
+# Select a compatible successor from the prewarmed inventory by bounded
+# weighted backtracking. Commit transforms only after the complete cyclic
+# connector sequence passes validation. No visible terrain is re-ordered.
+func _shuffle_indices(initial: bool,preferred_exit:String="") -> bool:
 	var order:=ordered_segments()
-	var eligible: Array[int]=[]
-	var slots: Array[float]=[]
+	var first:=order.size()
+	var slots:Array[float]=[]
+	var lookup:Dictionary={}
 	for i in range(order.size()):
 		var z:=order[i].position.z
 		slots.append(z)
+		lookup[order[i].get_instance_id()]=i
 		if (initial and z<-18.0) or (not initial and z<FAR_SHUFFLE_Z):
-			eligible.append(i)
-	if eligible.size()<2:
+			first=mini(first,i)
+	if order.size()-first<2:
 		return false
-	# Evaluate candidate permutations before committing transforms;
-	# bounded attempts and original order remains a valid fallback.
-	for attempt in range(40):
-		var trial: Array[Node3D]=order.duplicate()
-		for k in range(eligible.size()-1,0,-1):
-			var j:=_rng.randi_range(0,k)
-			var tmp: Node3D=trial[eligible[k]]
-			trial[eligible[k]]=trial[eligible[j]]
-			trial[eligible[j]]=tmp
-		var changed:=false
-		for k in eligible:
-			if trial[k].get_meta("territory")!=order[k].get_meta("territory"):
-				changed=true
-				break
-		if not changed or not valid_order(trial):
-			continue
-		var fair := true
-		if not initial:
-			for k in eligible:
-				var old_index := order.find(trial[k])
-				if k>old_index and int(_deferrals.get(trial[k].get_instance_id(),0))>=2:
-					fair=false
-		if not fair:
-			continue
-		for k in eligible:
-			if not initial and k>order.find(trial[k]):
-				var id := trial[k].get_instance_id()
-				_deferrals[id]=int(_deferrals.get(id,0))+1
-			trial[k].position.z=slots[k]
-		shuffle_count+=1
-		return true
+	var trial:Array[Node3D]=order.duplicate()
+	var available:Array[Node3D]=[]
+	for i in range(first,order.size()): available.append(order[i])
+	var budget:Array[int]=[320 if initial else 64]
+	if not _fill_compatible(trial,order,available,lookup,first,first,initial,preferred_exit,budget):
+		return false
+	assert(valid_order(trial))
+	for i in range(first,order.size()):
+		var id:=trial[i].get_instance_id()
+		if not initial and i>int(lookup[id]):
+			_deferrals[id]=int(_deferrals.get(id,0))+1
+		trial[i].position.z=slots[i]
+	shuffle_count+=1
+	return true
+
+func _fill_compatible(trial:Array[Node3D],order:Array[Node3D],available:Array[Node3D],lookup:Dictionary,index:int,first:int,initial:bool,preferred:String,budget:Array[int])->bool:
+	budget[0]-=1
+	if budget[0]<0: return false
+	if index==trial.size():
+		if not can_follow(String(trial[-1].get_meta("territory")),String(trial[0].get_meta("territory"))):
+			return false
+		for i in range(first,trial.size()):
+			if String(trial[i].get_meta("territory"))!=String(order[i].get_meta("territory")):
+				return true
+		return false
+	var from:=String(trial[index-1].get_meta("territory"))
+	var candidates:Array[Dictionary]=[]
+	for node in available:
+		var kind:=String(node.get_meta("territory"))
+		var weight:=transition_weight(from,kind)
+		if weight==0: continue
+		if index==first and initial and not preferred.is_empty() and kind!=preferred: continue
+		var id:=node.get_instance_id()
+		if not initial and index>int(lookup[id]) and int(_deferrals.get(id,0))>=2: continue
+		var score:=_route_rng.randf()*weight
+		candidates.append({"node":node,"score":score})
+	candidates.sort_custom(func(a,b):return float(a["score"])>float(b["score"]))
+	for row in candidates:
+		var node:=row["node"] as Node3D
+		var slot:=available.find(node)
+		available.remove_at(slot)
+		trial[index]=node
+		if _fill_compatible(trial,order,available,lookup,index+1,first,initial,preferred,budget):
+			return true
+		available.insert(slot,node)
+		if budget[0]<0: return false
 	return false
 
 func reroll_far(recycled: Array[Node3D]) -> void:
@@ -462,7 +495,7 @@ func _reroll_population(segment: Node3D) -> void:
 		item["phase"]=lane_phase+journey+_rng.randf_range(-2.0,2.0)
 		item["speed"]=4.3+float(int(item["index"])%2)*0.35
 
-func reset(seed_value: int = 0) -> void:
+func reset(seed_value: int = 0,preferred_exit:String="") -> void:
 	elapsed=0.0
 	traffic_updates=0
 	shuffle_count=0
@@ -470,7 +503,8 @@ func reset(seed_value: int = 0) -> void:
 	_deferrals.clear()
 	seen.clear()
 	reseed(seed_value)
-	_shuffle_indices(true)
+	if not _shuffle_indices(true,preferred_exit):
+		_shuffle_indices(true)
 	for segment in segments:
 		_reroll_population(segment)
 	update(0.0)

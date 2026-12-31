@@ -5,12 +5,13 @@ const Trim=preload("res://scripts/world/trim_atlas.gd")
 const SLEEPERS=preload("res://assets/models/modular20/WeatheredSleepers.glb")
 static var _variants:Array[Mesh]=[]
 
+const Datum = preload("res://scripts/world/rail_datum.gd")
 const LANES := [-2.6, 0.0, 2.6]
 # Measured wheel tread outer radius extends to +/-0.8m in source,
 # and the car is uniformly scaled by .68. Rail-head centres therefore
 # follow the scaled wheel treads, not the previous shared four rails.
-const RAIL_OFFSET := 0.52
-const RAIL_TOP := 0.34
+const RAIL_OFFSET := Datum.OFFSET
+const RAIL_TOP := Datum.TOP
 const SEGMENT_LENGTH := 20.0
 const SLEEPER_WIDTH := 1.78
 const SLEEPER_COUNT := 27

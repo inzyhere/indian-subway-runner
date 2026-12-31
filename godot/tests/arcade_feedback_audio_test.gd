@@ -33,9 +33,15 @@ func _run() -> void:
 	check(not field.feedback("lane_change"),"lane alias doesn't stack cloth")
 	field.set_active(false)
 	check(field.feedback("skin_unlock") and field._feedback_voice.stream==field._clips["arcade_unlock"],"actual unlock feedback after durable purchase")
-	check(not field.feedback("new_record"),"record applause cannot interrupt higher priority unlock")
+	check(not field.feedback("new_record"),"caught result never requests applause")
 	field._feedback_voice.stop()
-	check(field.feedback("new_record") and field._feedback_voice.stream==field._clips["arcade_record_clap"],"record has distinct human solo clap")
+	check(not field.feedback("new_record") and not field._clips.has("arcade_record_clap"),"personal best is silent and no clapping clip is loaded")
+	field.action("caught",true)
+	check(field._action.stream==field._clips["metal_impact"] and field._action.bus==&"Foley","metallic contact chooses real recorded metal impact")
+	field.action("caught",false)
+	check(field._action.stream==field._clips["gravel_impact"],"nonmetal contact preserves gravel impact")
+	field._feedback_voice.stream=field._clips["arcade_box_open"]
+	field._feedback_voice.play()
 	await create_timer(0.04).timeout
 	field.set_paused(true)
 	check(field._feedback_voice.stream_paused and not field.feedback("skin_unlock"),"feedback pauses without queued stale event")
@@ -50,7 +56,7 @@ func _run() -> void:
 		var stream:=field._clips.get(spec["clip"]) as AudioStreamOggVorbis
 		check(stream!=null and stream.get_length()>0.1 and stream.get_length()<3.0 and not stream.loop,"real finite one-shot "+key)
 		names[String(spec["clip"])]=true
-	check(names.size()==7 and field.feedback_events.size()>=6,"seven independent listed resources")
+	check(names.size()==6 and field.feedback_events.size()>=6,"six independent listed resources")
 	var music:=AudioStreamPlayer.new()
 	root.add_child(music)
 	var story:=Story.new()

@@ -88,6 +88,7 @@ static func _board_label(parent: Node3D, caption: String, position: Vector3, yaw
 	var label := Label3D.new()
 	label.name = "StationHindiLabel" if hindi else "StationEnglishLabel"
 	label.text = caption
+	label.set_meta("station_hindi",hindi)
 	if hindi:
 		label.font = HINDI_FONT
 	label.font_size = size

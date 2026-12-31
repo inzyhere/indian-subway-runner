@@ -4,21 +4,30 @@ extends RefCounted
 const Profiles = preload("res://scripts/world/hazard_profiles.gd")
 const Aligned = preload("res://scripts/world/aligned_track.gd")
 const Coach = preload("res://scripts/world/arcade_coach.gd")
-const TREAD_BAND := 0.025
+const Datum = preload("res://scripts/world/rail_datum.gd")
 const SHADOW_Y := .175
-const RAIL_HEAD_HALF_WIDTH := .07 # measured authored game track mesh
+const RAIL_HEAD_HALF_WIDTH := Datum.HEAD_HALF_WIDTH
 static var _mesh: PlaneMesh
 static var _material: ShaderMaterial
 static var _vertices: Dictionary = {}
+static var _startup_reports: Dictionary = {}
 
-# Legacy Metro offset was based on pre-normalization source data. Current
-# glTF has zero-based tread vertices. Maintain the existing collision top.
+# One placement rule: tread plane = rail datum, visual top bounded by
+# the existing independent hazard profile. Metro preserves its historical top.
+# All six authored source/LOD meshes are zero-based and contact-verified.
+static func align_vehicle(visual: Node3D, kind: String) -> void:
+	if kind == "metro":
+		var local := Coach.bounds(visual)
+		assert(local.size.y > .01)
+		visual.scale.y *= (Profiles.METRO_TOP-Datum.TOP)/local.size.y
+	visual.position.y=Datum.TOP
+	# Compensate for any non-zero imported offset, not for individual wheel
+	# drift (which must fail the offline/runtime asset validation).
+	var grounded := Coach.bounds(visual)
+	visual.position.y += Datum.TOP - grounded.position.y
+
 static func align_metro(visual: Node3D) -> void:
-	var local := Coach.bounds(visual)
-	assert(local.size.y > 0.01)
-	var previous_scale := visual.scale.y
-	visual.scale.y *= (Profiles.METRO_TOP-Aligned.RAIL_TOP)/local.size.y
-	visual.position.y = Aligned.RAIL_TOP + (visual.position.y-local.position.y) * visual.scale.y/previous_scale
+	align_vehicle(visual, "metro")
 
 static func _collect(node: Node3D, parent_transform: Transform3D, output: Array[Dictionary]) -> void:
 	var xf := parent_transform * node.transform
@@ -38,12 +47,23 @@ static func _mesh_points(mesh: Mesh) -> PackedVector3Array:
 	for i in range(mesh.get_surface_count()):
 		var arrays := mesh.surface_get_arrays(i)
 		if not arrays.is_empty() and arrays[Mesh.ARRAY_VERTEX]!=null:
-			points.append_array(arrays[Mesh.ARRAY_VERTEX])
+			var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+			var indices=arrays[Mesh.ARRAY_INDEX]
+			if indices==null or indices.is_empty():
+				points.append_array(vertices)
+			else:
+				var seen:=PackedByteArray()
+				seen.resize(vertices.size())
+				for j in indices:
+					if seen[j]==0:
+						points.append(vertices[j])
+						seen[j]=1
 	_vertices[id]=points
 	return points
 
-# Actual lowest band vertices, post-transform, tested against the authored
-# rail-head envelope. Wheels are separated along the local longitudinal axis.
+# Test actual wheel-tread vertices in an independent window around EVERY
+# baked axle/side. An AABB minimum elsewhere in the car cannot satisfy this.
+# The visual model can be nested under a normalized coach or rotated consist.
 static func inspect_car(car: Node3D, parent_transform: Transform3D=Transform3D.IDENTITY) -> Dictionary:
 	var items: Array[Dictionary] = []
 	_collect(car,parent_transform,items)
@@ -51,37 +71,57 @@ static func inspect_car(car: Node3D, parent_transform: Transform3D=Transform3D.I
 	var bounds: AABB = items[0]["bounds"]
 	for item in items:
 		bounds=bounds.merge(item["bounds"])
-	var sides: Array[Array] = [[],[]]
-	var hit_by_side := [false,false]
+	var model := Datum.find_model(car, parent_transform)
+	assert(not model.is_empty(), "Rolling stock is missing measured source axle metadata")
+	if model.is_empty():
+		return {"bounds":bounds,"rail_hits":[false,false],"contacts":PackedVector3Array(),"axles":[],"all_grounded":false}
+	var xf: Transform3D = model["transform"]
+	var source_axles: Array = Datum.AXLES[model["name"]]
+	var window := Datum.SAMPLE_RADIUS * xf.basis.z.length()
+	var samples := PackedVector3Array()
 	for item in items:
-		if (item["bounds"] as AABB).position.y > bounds.position.y + TREAD_BAND:
+		if (item["bounds"] as AABB).position.y > Datum.TOP+.20:
 			continue
 		var transform: Transform3D = item["transform"]
 		for v in _mesh_points(item["mesh"]):
 			var p := transform * v
-			if p.y>bounds.position.y+TREAD_BAND:
-				continue
-			var lateral:=p.x-bounds.get_center().x
-			if absf(absf(lateral)-Aligned.RAIL_OFFSET)>RAIL_HEAD_HALF_WIDTH + .005:
-				continue
-			var index := 0 if lateral < 0 else 1
-			sides[index].append(p.z)
-			hit_by_side[index]=true
-	var contact_centers:=PackedVector3Array()
-	for i in range(2):
-		var zs:Array=sides[i]
-		zs.sort()
-		if zs.is_empty():
-			continue
-		var lo:=float(zs[0])
-		var hi:=lo
-		for sample in zs:
-			if float(sample)-hi>.36:
-				contact_centers.append(Vector3(bounds.get_center().x+(-1.0 if i==0 else 1.0)*Aligned.RAIL_OFFSET,bounds.position.y,(lo+hi)*.5))
-				lo=float(sample)
-			hi=float(sample)
-		contact_centers.append(Vector3(bounds.get_center().x+(-1.0 if i==0 else 1.0)*Aligned.RAIL_OFFSET,bounds.position.y,(lo+hi)*.5))
-	return {"bounds":bounds,"rail_hits":hit_by_side,"contacts":contact_centers}
+			if p.y <= Datum.TOP+.20:
+				samples.append(p)
+	var axle_reports: Array[Dictionary] = []
+	var rail_hits := [true,true]
+	var contacts := PackedVector3Array()
+	var all_grounded := true
+	for side in [-1.0,1.0]:
+		for z in source_axles:
+			var nominal := xf * Vector3(side*Datum.OFFSET,0,float(z))
+			var side_index := 0 if nominal.x < bounds.get_center().x else 1
+			var x := bounds.get_center().x + (-1.0 if side_index==0 else 1.0)*Datum.OFFSET
+			var best := Vector3(x,INF,nominal.z)
+			for p in samples:
+				if absf(p.x-x)<=Datum.HEAD_HALF_WIDTH+.005 and absf(p.z-nominal.z)<window and p.y<best.y:
+					best=p
+			var found := best.is_finite()
+			var grounded := found and absf(best.y-Datum.TOP)<=Datum.CONTACT_TOLERANCE
+			rail_hits[side_index] = rail_hits[side_index] and grounded
+			all_grounded = all_grounded and grounded
+			axle_reports.append({"nominal": Vector3(x,Datum.TOP,nominal.z),"actual":best,"grounded":grounded})
+			if found:
+				contacts.append(best)
+	return {"bounds":bounds,"rail_hits":rail_hits,"contacts":contacts,"axles":axle_reports,"all_grounded":all_grounded}
+
+static func _inspect_startup_clone(car: Node3D, parent_transform: Transform3D=Transform3D.IDENTITY) -> Dictionary:
+	var model := Datum.find_model(car,parent_transform)
+	assert(not model.is_empty())
+	var key := str(model.get("transform"))+":"+str(model.get("name"))
+	# Full-detail and mobile asset paths share a basename, but not mesh data.
+	# Include mesh instance IDs (shared by pooled duplicates) to distinguish them.
+	var meshes: Array[Dictionary] = []
+	_collect(car,parent_transform,meshes)
+	for mesh in meshes:
+		key += ":"+str(mesh["mesh"].get_instance_id())
+	if not _startup_reports.has(key):
+		_startup_reports[key] = inspect_car(car,parent_transform)
+	return _startup_reports[key]
 
 static func _prepare() -> void:
 	if _mesh!=null:
@@ -113,9 +153,9 @@ static func attach(parent: Node3D, art: Node3D, kind: String) -> MultiMeshInstan
 	if kind=="consist":
 		for child in art.get_children():
 			if child is Node3D:
-				reports.append(inspect_car(child,art.transform))
+				reports.append(_inspect_startup_clone(child,art.transform))
 	else:
-		reports.append(inspect_car(art))
+		reports.append(_inspect_startup_clone(art))
 	var transforms: Array[Transform3D] = []
 	var opacity: PackedFloat32Array = []
 	for report in reports:
@@ -153,5 +193,6 @@ static func attach(parent: Node3D, art: Node3D, kind: String) -> MultiMeshInstan
 # Release script-owned references when the scene exits; scene meshes keep their own references.
 static func clear_cache()->void:
 	_vertices.clear()
+	_startup_reports.clear()
 	_mesh=null
 	_material=null

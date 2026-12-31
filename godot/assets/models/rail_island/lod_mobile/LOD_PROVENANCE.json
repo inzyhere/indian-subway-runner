@@ -1,9 +1,9 @@
 {
   "dmrc-rs1-mobile.glb": {
     "source_sha256": "2c2a6747e9c071f9e810e7076e145f783db31aa6ed99d8eb9d236e60b4f2db99",
-    "lod_sha256": "bc1179b24212ce1283e0f10186e124167cc8a10bb46a15f8c109d1acaf7f5256",
+    "lod_sha256": "db89643c7c408d508f08e1e5ce127b48109c1937aaf84d297b75594613dd1c03",
     "source_triangles": 13368,
-    "lod_triangles": 4391,
+    "lod_triangles": 5015,
     "source_min": [
       -1.0954513549804688,
       0.0,
@@ -24,21 +24,21 @@
       2.7607998847961426,
       7.352499961853027
     ],
-    "before_bound_fit_max_drift": 0.006623835302889347,
+    "before_bound_fit_max_drift": 0.0017786026000976562,
     "material_count": 8,
-    "buried_faces_removed": 495,
+    "buried_faces_removed": 367,
     "flattened_exact_panels": 13,
     "protected_shells": 2,
     "protected_wheels": 16,
     "dropped_micro_components": 79,
     "retained_components": 219,
-    "bytes": 593324
+    "bytes": 645980
   },
   "icf-arcade.glb": {
     "source_sha256": "c926bae7b7944463e97ac584c4e5bdd5ec3e4421bc44e02a8110b07ac95e2314",
-    "lod_sha256": "79fba8f2d6605d95c315794d0e03c7f4f4a622ed8619093f1f4aaaf29cf0858a",
+    "lod_sha256": "0f467d39df58ba65995fedeb226db67eec55fa6bc41f553d4e59851912462d77",
     "source_triangles": 14008,
-    "lod_triangles": 4966,
+    "lod_triangles": 5590,
     "source_min": [
       -1.0700000524520874,
       0.0,
@@ -61,19 +61,19 @@
     ],
     "before_bound_fit_max_drift": 4.76837158203125e-07,
     "material_count": 4,
-    "buried_faces_removed": 1061,
+    "buried_faces_removed": 933,
     "flattened_exact_panels": 25,
     "protected_shells": 7,
     "protected_wheels": 16,
     "dropped_micro_components": 196,
     "retained_components": 827,
-    "bytes": 747772
+    "bytes": 773656
   },
   "lhb-arcade.glb": {
     "source_sha256": "4994457f7ef7432d21fa434d6e1a39affa289b2af21f9f57ae4a35c5d0c38f68",
-    "lod_sha256": "e9a8dd7dc97f6a31938783420e2139a07f455de7e14c7ae2bb29f9ba8275a2b7",
+    "lod_sha256": "69019767242d4107108109ec96fd4bfe1e71677b975572475a3818af56f2f91f",
     "source_triangles": 11448,
-    "lod_triangles": 3646,
+    "lod_triangles": 4266,
     "source_min": [
       -1.0700000524520874,
       0.0,
@@ -96,19 +96,19 @@
     ],
     "before_bound_fit_max_drift": 0.0003515481948852539,
     "material_count": 4,
-    "buried_faces_removed": 726,
+    "buried_faces_removed": 602,
     "flattened_exact_panels": 29,
     "protected_shells": 8,
     "protected_wheels": 16,
     "dropped_micro_components": 217,
     "retained_components": 344,
-    "bytes": 566384
+    "bytes": 590084
   },
   "vande-bharat-whiteblue-mobile.glb": {
     "source_sha256": "530875fae4feb2ec1f96d46b64eda5dd94c52aeefaa3c18c678ecd766543a1a6",
-    "lod_sha256": "0c8fbb3d6f1b8d90b513046f21c95d9f6deca25a2ebdb55b895f144c89fbd57c",
+    "lod_sha256": "a725d3afb2805b360d694e623e35115a069af227b8429730644fe35bc63d7ab0",
     "source_triangles": 15145,
-    "lod_triangles": 5660,
+    "lod_triangles": 6143,
     "source_min": [
       -1.116540789604187,
       0.0,
@@ -131,19 +131,19 @@
     ],
     "before_bound_fit_max_drift": 0.04783821105957031,
     "material_count": 12,
-    "buried_faces_removed": 444,
+    "buried_faces_removed": 361,
     "flattened_exact_panels": 59,
     "protected_shells": 6,
     "protected_wheels": 16,
     "dropped_micro_components": 553,
     "retained_components": 359,
-    "bytes": 792532
+    "bytes": 830520
   },
   "wap7-arcade.glb": {
     "source_sha256": "c842163798ac24f5b688830e3ee68187e42958ae5fe582bc1bd09371321c08f6",
-    "lod_sha256": "81d5cb0d0a3a3d37da376c1cd822833acfa2217cfe07208be53c45615d214703",
+    "lod_sha256": "a9c421761a52c3516c8ec24714bdff73f95f112b8ebfc3f2872e6587749ebd73",
     "source_triangles": 15930,
-    "lod_triangles": 4927,
+    "lod_triangles": 5287,
     "source_min": [
       -1.0700000524520874,
       0.0,
@@ -166,19 +166,19 @@
     ],
     "before_bound_fit_max_drift": 0.0018672943115234375,
     "material_count": 4,
-    "buried_faces_removed": 214,
+    "buried_faces_removed": 190,
     "flattened_exact_panels": 50,
     "protected_shells": 6,
     "protected_wheels": 24,
     "dropped_micro_components": 1075,
     "retained_components": 557,
-    "bytes": 768100
+    "bytes": 776380
   },
   "wdm2-arcade.glb": {
     "source_sha256": "05642f9e24c23ee031ca2404cb74716b92f5ac9f5b6854275cd767eef439958d",
-    "lod_sha256": "3f843b60428c9caef26454103a519b7203e18be2d0f2f4b752b0007ad10cdcb2",
+    "lod_sha256": "40c66b10473b76b9bebbbda8aacb368f556bb27a257857013e82bab71526460d",
     "source_triangles": 15856,
-    "lod_triangles": 5344,
+    "lod_triangles": 6278,
     "source_min": [
       -1.0700000524520874,
       0.0,
@@ -201,12 +201,12 @@
     ],
     "before_bound_fit_max_drift": 0.0,
     "material_count": 4,
-    "buried_faces_removed": 759,
+    "buried_faces_removed": 521,
     "flattened_exact_panels": 50,
     "protected_shells": 5,
     "protected_wheels": 24,
     "dropped_micro_components": 666,
     "retained_components": 533,
-    "bytes": 819456
+    "bytes": 868200
   }
 }

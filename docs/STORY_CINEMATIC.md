@@ -1,31 +1,36 @@
-# The Platform Chase — expanded opening cinematic
+# Platform Chase — compact v7 opening and live home
 
-The live game uses the already prewarmed actors, station art, passing crowd, sound beds, gameplay pool and one StoryPhone. No new mesh, scene or prop is created during a run. A fixed 60 Hz story clock drives the 27-second cutscene, independent of rendering speed. The last 2.4 seconds reuse OpeningMotion.sample from the approved short story, including its exact velocity and world-rebase handoff.
+The v6 device feedback identified an awkward face-off on tracks, poor portrait framing, and an overlong setup. The first v7 Vulkan rendering then exposed a real foreground stall/canopy occlusion; the stage now occupies the clear inner platform walkway (x −5.70/−5.05, z +3.65/+5.10) with the camera at x −5.40, z +8.60. No gameplay scenery is hidden. The new live title is an everyday fictional station platform composition: two separated, non-opposing poses, staggered idle cycles, a waiting owner gesture, an active commuter in the same platform background, existing ambience, and a stationary gameplay course. All gameplay trains and route coordinates stay intact until the run; no decorative train is made to overlap the running corridor.
 
-| Time (s) | Staging and camera | Audio / narrative |
-|---|---|---|
-| 0–7 | Dolly from live title into a wide, station-facing pan; look toward the fictional bilingual station board and platform. | Existing authorized station ambience and calm background mix. |
-| 7–12 | Medium character shot of selected runner and distinct eligible owner; small eased steps with actual walk/idle rigs. | Ambient field audio, no invented voice recording. |
-| 12–16 | Environmental cutaway; exactly one abstract phone holder change at 14.0; camera returns to the owner's expressive reaction. | Optional original reaction caption and existing nonverbal foley; brief audio duck. The incident mechanism is deliberately not depicted. |
-| 16–21 | Runner glance, expressive staging, existing stationary crowd actors turn subtly toward the scene. | Pursuit music mix begins; optional original chase caption. |
-| 21–24.6 | Anticipation and controlled camera alignment back to the exact original scene start. | Existing music and ambience; no gameplay input or rewards yet. |
-| 24.6–27 | Unchanged original movement trajectory and relative camera/separation. Fixed-step gait clock and handoff at the authored velocity. | No second phone transfer; HUD fades in over 0.25 s of actual running time. |
+The user's supplied 35-second video was inspected as a composition reference (reference only, not committed or copied): busy railway background, low eye-line establishing shots, a readable reaction and directional continuity. The revised sequence uses these cinematic principles without depicting or teaching the incident.
 
-### State contract
+The first-time / explicit Replay Story is now **8.4 seconds** at fixed 60 Hz. Returning Run/Play Again keeps the previous 2.4-second length.
 
-- A new installation (or existing save without story_seen) plays the full 27 seconds on the first normal Run. Completing or explicitly skipping it saves story_seen=true using the same protected progress store. An older valid save lacking the optional preference is not invalidated.
-- Returning normal Run, Play Again and earned Headstart use the existing 2.4-second story, unless the full first-run story is still unseen. Home **Replay Story** explicitly requests the full cinematic. It is not tied to returning-run retry.
-- Touch **Skip**, or **Enter/Space/S** on a keyboard, fast-forwards the same active receipt to its deterministically sampled final pose and rebases the world once. It does not mint coins, gifts, a second run or a second Headstart. The already purchased Headstart becomes active once at the handoff. Skipped optional story cues are discarded.
-- Pause is a visible control in both story lengths; Escape or Android Back retain the existing pause semantics. Android background/focus loss freezes the same simulation and audio until explicit Resume. Skip is disabled while paused or backgrounded. Going Home during an unfinished opening abandons that unbanked run under the existing receipt contract: no reward and no story-completion preference. Process interruption similarly leaves an unbanked prior receipt for the next new run; an already committed Headstart is not duplicated or refunded.
-- Story captions are original optional text through the existing StoryVoice/context subtitle settings. Only existing documented recordings are used. No impersonated voice, copyrighted dialogue or new generated music is included by this module.
+| Time (s) | Presentation |
+|---|---|
+| 0–1.4 | Exact live home platform composition, two independent idle cycles, active existing NPCs. |
+| 1.4–2.5 | Subtle camera emphasis on waiting owner; portrait-safe two-shot. |
+| 2.5–3.1 | Environmental cutaway; one abstract prop-ownership event at 2.8 under full obscuration. No action depicting the incident. |
+| 3.1–4.2 | Readable owner reaction; optional existing nonverbal cue. |
+| 4.2–5.2 | Generic character turn and brief expressive platform movement, background reaction. |
+| 5.2–6.0 | Wide platform framing, intentional dark editorial transition. |
+| 6.0–8.4 | Original bounded acceleration, camera settles behind runner; exact real gameplay-world rebase, gait and velocity handoff. |
 
-### Source and verification
+On short return, the title pose is preserved at t=0, followed by a single obscured editorial cut at t=0.48 into the existing 2.4-second launch. In both lengths the cinematic does not show an interaction or a traversal from platform to running corridor. This is fictional narrative presentation, not a mechanic. The first valid gameplay impact and recovery still use the same receipt and prop state.
 
-- godot/scripts/player/story_timeline.gd: phase boundaries, continuous camera paths, deterministic prewarmed motion clocks. The prelaunch seam matches the short launch's exact initial actor positions and zero velocity.
-- godot/scripts/ui/story_cinematic_overlay.gd: safe-area transparent Pause/Skip controls; no full-screen dark panel, no gesture leakage. Existing shell/bridge route Replay independently of Play Again.
-- godot/scripts/main.gd: expanded/short story admission, one holder event and cue, synchronized pose, exact-once rebase, protected preference commit, skip and HUD fade.
-- godot/scripts/player/phone_story.gd: transfer guard and count for one prewarmed prop.
-- godot/tests/story_cinematic_test.gd: real main-scene natural opening, per-phase skips including both sides of the transfer, keyboard/touch signal, pause/background, exact same final actor pose and camera, receipt/headstart identity, abandonment and return behavior. Returning-player regression tests explicitly use the seen preference.
-- Actual Mobile Vulkan witness captures the six cinematic phases plus abstract holder change and then the existing deterministic gameplay route. Its 40-second continuous gameplay capture intentionally requests the short intro to keep the original route recording meaningful; it is not labelled a full 27-second cinematic video.
+## Contracts
 
-Successful local Godot headless and runtime checks validate scene state and timing, not actual Android frame pacing. Real renderer visuals and sustained handset 60 FPS still require verification.
+- All actors, crowd, overlay elements and the single phone are prewarmed. No runtime spawn/rebuild during active chase.
+- Title idles independently; score/distance/gameplay train formation remain stationary, and ambient stage vendor events are consumed rather than deferred into gameplay.
+- Full story transfer exactly once, even Skip (touch/keyboard) across every phase; no score, coins, or second receipt.
+- First story seen persists only at completion or skip. Abandonment does not commit that preference.
+- Pause and background freeze the same fixed story clock; loading, pause and menus do not move the home actors behind unrelated screens.
+- Phone recovery at game over is unchanged. The first gameplay frame preserves original world relative transform, actor separation, entry speed, and sampled gait.
+- Existing original scene audio only; no protected dialogue or AI-generated audio.
+
+## Verification
+
+- `home_stage.gd`, `story_timeline.gd`, `story_cinematic_overlay.gd`: explicit two-shot, fades and bounded movement, with deterministic pose time.
+- `story_cinematic_test.gd`: all nine old lifecycle/receipt guarantees retained; new checks assert both actor heads projected inside central 80% on required two-shots at 9:16 and 720×1604, separated screen positions, fully obscured incident and editorial boundary, platform support and live crowd updates. The test checks both projection and actual mesh-resource AABB ray intersections (including per-instance MultiMesh bounds), five torso/hip/head/shoulder targets per actor over six required stage times for eight fixed seeds, and all eight integrated station themes. This catches the prior foreground stall blockage without hiding world objects. Re-run actual rendered Mobile/Vulkan review on the repaired tree.
+- `mobile_visual_witness.gd` and the complete UI journey capture use the new shorter timing and preserve all existing gameplay, menus, gift, caught and skip witnesses.
+- Local Godot 4.8 headless tests pass; actual rendered Mobile/Vulkan CI and physical handset profiling remain required. The local execution environment has no working X display or software Vulkan ICD; this is not a visual quality or 60 FPS result.

@@ -66,8 +66,11 @@ func _process_modification_with_delta(delta:float)->void:
 		_targets[i].global_position=ankle+Vector3(0,clampf(correction,-.10,.10),0)
 		_poles[i].global_position=knee+Vector3(0,0,-.45)
 		# The authored run is phase-offset a half-cycle between feet.
-		var stance:=clampf((-1.0 if i==0 else 1.0)*cos(_phase*TAU)*3.0,0.0,1.0)
-		var desired:=stance*.60 if _run and _grounded and absf(correction)<.13 else 0.0
+		# v7 contact phase is left .25, right .75. Only apply IK through
+		# the weight-acceptance and support span, not during flight/toe-off.
+		var planted_phase:=fposmod(_phase+(.75 if i==0 else .25),1.0)
+		var stance:=smoothstep(0.0,.07,planted_phase)*(1.0-smoothstep(.25,.38,planted_phase))
+		var desired:=stance*.55 if _run and _grounded and absf(correction)<.10 else 0.0
 		ik.influence=lerpf(ik.influence,desired,1.0-exp(-20.0*maxf(delta,0.0)))
 func _add_roll(sk:Skeleton3D,bone:String,angle:float)->void:
 	var i:=sk.find_bone(bone)

@@ -65,7 +65,7 @@ func _run()->void:
 						break
 				var indices:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
 				tris+=indices.size()/3 if not indices.is_empty() else verts.size()/3
-		require(slots.size()==3 and tris>=7000 and tris<8000,"actual mobile mesh budget "+id)
+		require(slots.size()==3 and tris>=12000 and tris<=14500,"actual mobile mesh budget "+id)
 		require(cloth_mesh!=null and not mesh_ids.has(cloth_mesh),"authored separate garment mesh "+id)
 		mesh_ids[cloth_mesh]=true
 		# Named stumble has motion, not an empty alias.
