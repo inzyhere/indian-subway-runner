@@ -24,6 +24,7 @@ func _run() -> void:
 	var heads := kit.get_node("AlignedRailHeads") as MultiMeshInstance3D
 	var feet := kit.get_node("AlignedRailFeet") as MultiMeshInstance3D
 	var sleepers := kit.get_node("AlignedSleepers") as MultiMeshInstance3D
+	var wires := kit.get_node("AlignedContactWires") as MultiMeshInstance3D
 	require(heads.multimesh.instance_count == 6 and feet.multimesh.instance_count == 6,"three independent track pairs")
 	require(sleepers.multimesh.instance_count == 144,"48 sleepers per lane")
 	# Dummy rendering server reports identity for every MultiMesh transform.
@@ -38,6 +39,13 @@ func _run() -> void:
 		require(absf(box.get_center().x - (lane + side*Aligned.RAIL_OFFSET)) < 0.001,"measured wheel alignment")
 		require(absf(box.end.y - Aligned.RAIL_TOP) < 0.001,"rail-head height")
 		require(absf(box.position.z + 18.0) < 0.001 and absf(box.end.z - 18.0) < 0.001,"seam endpoints")
+	require(wires.multimesh.instance_count == 3, "three finer contact wires")
+	var wire_plan := Aligned.wire_transforms(wires.multimesh.mesh.get_aabb())
+	for i in range(3):
+		var t: Transform3D = wire_plan[i] if OS.has_feature("headless") or DisplayServer.get_name() == "headless" else wires.multimesh.get_instance_transform(i)
+		var box: AABB = t * wires.multimesh.mesh.get_aabb()
+		require(absf(box.get_center().x - float(Aligned.LANES[i])) < 0.01 and absf(box.get_center().y - Aligned.WIRE_Y) < 0.01, "wire centered above each lane")
+		require(box.size.x < 0.02 and absf(box.size.z - Aligned.SEGMENT_LENGTH) < 0.01, "fine seamless wire")
 	require(kit.find_children("Sleeper*", "MeshInstance3D", true, false).is_empty(),"old shared sleepers removed")
 	kit.free()
 	var props := (load("res://assets/models/SM_Props_RailwayKit.glb") as PackedScene).instantiate() as Node3D

@@ -63,6 +63,28 @@ func _run() -> void:
 	require(game._player_anim.assigned_animation == "jump", "actual jump clip")
 	require(absf(game._player_anim.current_animation_position - 12.0 / 60.0) < 0.02, "jump samples fixed physics time")
 	require(game._player.position.y > game.PLAYER_Y, "motor independently elevates skinned runner")
+	game._reset_run(true,42)
+	for lane in range(3):
+		game._motor.lane = lane
+		game._motor.x = float(game.LANES[lane])
+		game._update_player(1.0/60.0)
+		if DisplayServer.get_name() != "headless":
+			await RenderingServer.frame_post_draw
+			var viewport := root.get_visible_rect().size
+			var feet: Vector2 = game._camera.unproject_position(game._player.global_position)
+			var head: Vector2 = game._camera.unproject_position(game._player.global_position + Vector3(0,1.70,0))
+			require(feet.x > viewport.x*0.06 and feet.x < viewport.x*0.94, "outer lane stays framed")
+			require((feet.y-head.y)/viewport.y > 0.13 and (feet.y-head.y)/viewport.y < 0.40, "character readable at play camera distance")
+	game._spawn_coin(1,-4)
+	var coin: Node3D = game._coins[-1]["node"]
+	var gold_count := 0
+	for node in coin.find_children("*","MeshInstance3D",true,false):
+		var mesh := node as MeshInstance3D
+		for surface in range(mesh.mesh.get_surface_count()):
+			var gold := mesh.get_surface_override_material(surface) as StandardMaterial3D
+			if gold != null and gold.metallic < 0.3 and gold.emission_enabled:
+				gold_count += 1
+	require(gold_count > 0,"coins use warm compatible actual materials")
 	# Let the actual renderer initialize and drain deferred texture uploads before teardown.
 	if DisplayServer.get_name() != "headless":
 		for frame in range(3):

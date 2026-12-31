@@ -62,7 +62,7 @@ var _player_anim: AnimationPlayer
 var _pursuer: Node3D
 var _pursuer_anim: AnimationPlayer
 var _camera: Camera3D
-var _camera_base := Vector3(0.0, 3.15, 5.85)
+var _camera_base := Vector3(0.0, 2.85, 5.15)
 var _dynamic: Node3D
 var _environment: Environment
 var _sky_material: ProceduralSkyMaterial
@@ -144,6 +144,7 @@ var _capture_waves: Array[Dictionary] = []
 var _capture_demo_jump := false
 var _capture_demo_slide := false
 var _capture_seen_metro := false
+var _coin_materials := {}
 
 func _ready() -> void:
 	# Capture/test sessions must never affect real progress.
@@ -327,19 +328,19 @@ func _build_world() -> void:
 	_environment.sky = sky
 	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_environment.fog_enabled = true
-	_environment.fog_density = 0.014
+	_environment.fog_density = 0.0095
 	environment.environment = _environment
 	world.add_child(environment)
 
 	_sun = DirectionalLight3D.new()
-	_sun.rotation_degrees = Vector3(-38.0, -32.0, 0.0)
+	_sun.rotation_degrees = Vector3(-35.0, -38.0, 0.0)
 	_sun.shadow_enabled = true
 	world.add_child(_sun)
 	StationArt.apply_light(_environment, _sky_material, _sun, 0)
 
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-24.0, 152.0, 0.0)
-	fill.light_energy = 0.16
+	fill.light_energy = 0.10
 	fill.light_color = Color(0.72, 0.84, 1.0)
 	world.add_child(fill)
 
@@ -414,10 +415,10 @@ func _build_world() -> void:
 	_camera = Camera3D.new()
 	_camera.name = "Camera"
 	_camera.position = _camera_base
-	_camera.fov = 65.0
+	_camera.fov = 61.0
 	_camera.near = 0.25
 	add_child(_camera)
-	_camera.look_at(Vector3(0.0, 1.05, -6.8), Vector3.UP)
+	_camera.look_at(Vector3(0.0, 1.12, -6.8), Vector3.UP)
 
 	_dynamic = Node3D.new()
 	_dynamic.name = "Dynamic"
@@ -1036,7 +1037,7 @@ func _update_player(delta: float) -> void:
 			_view_rng.randf_range(-0.10, 0.10),
 			0.0
 		)
-	_camera.look_at(Vector3(_player.position.x * 0.85, 1.05, -6.8), Vector3.UP)
+	_camera.look_at(Vector3(_player.position.x * 0.85, 1.12, -6.8), Vector3.UP)
 
 func _update_world(delta: float) -> void:
 	for segment in _track_segments:
@@ -1054,7 +1055,7 @@ func _update_world(delta: float) -> void:
 	for i in range(_coins.size() - 1, -1, -1):
 		var node := _coins[i]["node"] as Node3D
 		node.position.z += _speed * delta
-		node.rotation_degrees.z += delta * 180.0
+		node.rotation_degrees.y += delta * 180.0
 		if node.position.z > 18.0:
 			node.queue_free()
 			_coins.remove_at(i)
@@ -1147,6 +1148,26 @@ func _spawn_obstacle(lane: int, kind: String, z: float) -> void:
 		_capture_seen_metro = true
 	_obstacles.append({"id": _next_entity_id(), "node": node, "lane": lane, "kind": kind, "hit": false, "passed": false, "half_length": half_length})
 
+func _coat_coin(model: Node3D) -> void:
+	for child in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := child as MeshInstance3D
+		for surface in range(mesh.mesh.get_surface_count()):
+			var original := mesh.mesh.surface_get_material(surface) as StandardMaterial3D
+			if original == null:
+				continue
+			var key := original.resource_name
+			if key.is_empty():
+				key = str(original.get_instance_id())
+			if not _coin_materials.has(key):
+				var gold := original.duplicate() as StandardMaterial3D
+				gold.metallic = 0.20
+				gold.roughness = 0.32
+				gold.emission_enabled = true
+				gold.emission = Color(1.0, 0.63, 0.08)
+				gold.emission_energy_multiplier = 0.13
+				_coin_materials[key] = gold
+			mesh.set_surface_override_material(surface, _coin_materials[key])
+
 func _spawn_coin(lane: int, z: float) -> void:
 	var node := Node3D.new()
 	node.position = Vector3(LANES[lane], 0.95, z)
@@ -1154,6 +1175,9 @@ func _spawn_coin(lane: int, z: float) -> void:
 	var model := _instance_model(MODEL_COIN)
 	if model != null:
 		model.scale = Vector3(0.85, 0.85, 0.85)
+		# Compatibility rendering has no reliable reflected environment for
+		# highly metallic coins; use a shared warm shaded material set.
+		_coat_coin(model)
 		node.add_child(model)
 	else:
 		var loaded = load(String(FALLBACK_MODELS["coin"]))
