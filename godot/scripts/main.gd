@@ -49,6 +49,7 @@ const MODEL_TRAIN := HazardProfiles.TRAIN_MODEL
 const MODEL_LOW_BARRIER := "res://assets/models/SM_Obstacle_PlatformBarrier_Low.glb"
 const MODEL_HIGH_BARRIER := "res://assets/models/SM_Obstacle_LuggageStack_High.glb"
 const MODEL_COIN := "res://assets/models/SM_Collectible_Coin_Polished.glb"
+const RupeeCoin = preload("res://scripts/world/rupee_coin.gd")
 const MODEL_TRACK_KIT := "res://assets/models/SM_Track_Kit.glb"
 const MODEL_PLATFORM_KIT := "res://assets/models/SM_Platform_Kit.glb"
 const MODEL_STATION_KIT := "res://assets/models/SM_Station_Kit.glb"
@@ -203,7 +204,6 @@ var _smoke_frames := 0
 var _smoke_shutdown := false
 var _app_backgrounded := false
 var _capture_voice_events: Array[String] = []
-var _coin_materials := {}
 
 func _ready() -> void:
 	_smoke_shutdown = "--smoke-shutdown" in OS.get_cmdline_user_args()
@@ -1842,25 +1842,6 @@ func _decorate_warning_barrier(model: Node3D, kind: String) -> void:
 			panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			model.add_child(panel)
 
-func _coat_coin(model: Node3D) -> void:
-	for child in model.find_children("*", "MeshInstance3D", true, false):
-		var mesh := child as MeshInstance3D
-		for surface in range(mesh.mesh.get_surface_count()):
-			var original := mesh.mesh.surface_get_material(surface) as StandardMaterial3D
-			if original == null:
-				continue
-			var key := original.resource_name
-			if key.is_empty():
-				key = str(original.get_instance_id())
-			if not _coin_materials.has(key):
-				var gold := original.duplicate() as StandardMaterial3D
-				gold.metallic = 0.20
-				gold.roughness = 0.32
-				gold.emission_enabled = true
-				gold.emission = Color(1.0, 0.63, 0.08)
-				gold.emission_energy_multiplier = 0.13
-				_coin_materials[key] = gold
-			mesh.set_surface_override_material(surface, _coin_materials[key])
 
 func _spawn_coin(lane: int, z: float, elevation: float = 0.0) -> void:
 	var node := Node3D.new()
@@ -1872,7 +1853,7 @@ func _spawn_coin(lane: int, z: float, elevation: float = 0.0) -> void:
 		model.scale = Vector3(0.85, 0.85, 0.85)
 		# Compatibility rendering has no reliable reflected environment for
 		# highly metallic coins; use a shared warm shaded material set.
-		_coat_coin(model)
+		RupeeCoin.apply(model)
 		node.add_child(model)
 	else:
 		var loaded = load(String(FALLBACK_MODELS["coin"]))
