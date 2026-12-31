@@ -38,6 +38,8 @@ jobs:
       - name: Verify renderer scenery, fine wires, camera framing, rigs and pause flow
         run: |
           set -o pipefail
+          timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method gl_compatibility --script tests/visual_detail_test.gd 2>&1 | tee visual-detail-test.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" visual-detail-test.log; then exit 1; fi
           timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method gl_compatibility --script tests/station_geometry_test.gd 2>&1 | tee station-render-test.log
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" station-render-test.log; then exit 1; fi
           timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method gl_compatibility --script tests/character_rig_test.gd 2>&1 | tee character-render-test.log
@@ -80,7 +82,7 @@ jobs:
           grep -F "CAPTURE_INTRO completed" godot-capture.log
           grep -F "CAPTURE_HANDOFF speed=3.8" godot-capture.log
           grep -F "CAPTURE_SHUTDOWN drained" godot-capture.log
-          grep -E "CAPTURE_FIELD gravel=[1-9][0-9]* metal=[1-9][0-9]* landings=[1-9][0-9]* moving_train_audio=[1-9][0-9]*" godot-capture.log
+          grep -E "CAPTURE_FIELD gravel=[1-9][0-9]* metal=[1-9][0-9]* landings=[1-9][0-9]* moving_train_audio=[1-9][0-9]* coin_audio=[1-9][0-9]*" godot-capture.log
           grep -F "CAPTURE_VOICE id=platform_seven audio=true" godot-capture.log
           grep -F "CAPTURE_VOICE id=case_intro audio=false" godot-capture.log
           grep -F "CAPTURE_VOICE id=incoming_train audio=false" godot-capture.log
@@ -101,6 +103,7 @@ jobs:
           name: godot-gameplay-captures
           path: |
             godot-capture.log
+            visual-detail-test.log
             station-render-test.log
             character-render-test.log
             pause-render-test.log

@@ -51,9 +51,13 @@ func _run() -> void:
 	require(game._speed>before_speed and game._speed-before_speed<0.2,"first interactive frame accelerates continuously")
 	game._distance = 59.0
 	game._story_voice.advance(10.0)
+	require(game._story_voice.play_event("incoming_train"),"urgent warning before PA")
 	for i in range(30):
 		game._physics_process(1.0/60.0)
-	require(game._voice_caption.text.begins_with("घोषणा:"), "platform PA triggered on route")
+	require(game._pa_pending and game._story_voice.active_id=="incoming_train","higher-priority warning defers PA instead of dropping it")
+	game._story_voice.advance(10.0)
+	game._physics_process(1.0/60.0)
+	require(not game._pa_pending and game._voice_caption.text.begins_with("घोषणा:"), "deferred genuine PA triggers after warning")
 	game._gap = 0.0
 	game._end_run()
 	require(not game._running and game._start_button.visible, "caught state exposes retry")

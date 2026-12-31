@@ -81,8 +81,8 @@ func _replay(waves: Array[Dictionary], speed: float, seed_value: int) -> void:
 				"standing witness collided seed=%d wave=%d speed=%.1f" % [seed_value,hazard_index,speed])
 		if int(hazard["companion_lane"])>=0:
 			var companion_x: float = Motor.LANES[int(hazard["companion_lane"])]
-			var a2 := Vector3(previous_x-companion_x,0,(previous_distance-center)*1.18)
-			var b2 := Vector3(motor.x-companion_x,0,(distance-center)*1.18)
+			var a2 := Vector3(previous_x-companion_x,0,(previous_distance-center)*float(hazard["companion_ratio"]))
+			var b2 := Vector3(motor.x-companion_x,0,(distance-center)*float(hazard["companion_ratio"]))
 			require(Contacts.solid(a2,b2,Profiles.TRAIN_HALF_WIDTH,Profiles.TRAIN_HALF_DEPTH,0,Profiles.TRAIN_TOP,1.85)==INF,"companion car avoids safe witness")
 	for course in waves:
 		if bool(course["roof"]):
@@ -100,10 +100,11 @@ func _run() -> void:
 			var row := waves[i]
 			require(row["blocked_lane"] != row["safe_lane"], "reward lane never occupied")
 			var ratio := float(row["approach_ratio"])
-			require(ratio >= 1.0 and ratio <= 1.35, "bounded deterministic arcade train movement")
+			require(ratio >= 1.0 and ratio <= Route.MAX_APPROACH_RATIO, "bounded deterministic arcade train movement")
 			require((ratio>1.0)==Profiles.is_train(String(row["kind"])), "only actual train models approach")
 			if i > 0:
-				require(float(row["center"]) - float(waves[i-1]["center"]) >= Route.SPACING, "envelope spacing")
+				require(row["safe_lane"] != waves[i-1]["safe_lane"] and row["blocked_lane"] == waves[i-1]["safe_lane"], "previous route blocked; player must move or act")
+				require(float(row["center"]) - float(waves[i-1]["center"]) >= Route.spacing_after(i-1)-0.001, "envelope spacing")
 		for speed in [15.0, 28.0, 34.0, -1.0]:
 			_replay(waves, speed, seed_value)
 	print("route_witness_test failures=",failures," replays=",replays," waves=",replays*18)

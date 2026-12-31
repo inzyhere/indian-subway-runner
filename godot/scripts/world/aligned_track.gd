@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Surfaces = preload("res://scripts/world/railway_surfaces.gd")
+
 const LANES := [-2.5, 0.0, 2.5]
 # Measured wheel tread outer radius extends to +/-0.8m in source,
 # and the car is uniformly scaled by .68. Rail-head centres therefore
@@ -43,13 +45,14 @@ static func rebuild(kit: Node3D) -> bool:
 	var rail_positions := rail_transforms(head.get_aabb())
 	var foot_positions := rail_transforms(foot.get_aabb())
 	var sleeper_positions := sleeper_transforms(sleeper.get_aabb())
-	kit.add_child(_batch("AlignedRailHeads",head.mesh,rail_positions))
-	kit.add_child(_batch("AlignedRailFeet",foot.mesh,foot_positions))
+	var heads := _batch("AlignedRailHeads",head.mesh,rail_positions)
+	heads.material_override = Surfaces.surface("rail_head")
+	kit.add_child(heads)
+	var feet := _batch("AlignedRailFeet",foot.mesh,foot_positions)
+	feet.material_override = Surfaces.surface("rail_base")
+	kit.add_child(feet)
 	var sleeper_batch := _batch("AlignedSleepers",sleeper.mesh,sleeper_positions)
-	var concrete := StandardMaterial3D.new()
-	concrete.albedo_color = Color(0.48,0.49,0.47)
-	concrete.roughness = 0.96
-	sleeper_batch.material_override = concrete
+	sleeper_batch.material_override = Surfaces.surface("concrete")
 	kit.add_child(sleeper_batch)
 	var wire_batch := _batch("AlignedContactWires", wire.mesh, wire_transforms(wire.get_aabb()))
 	wire_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -57,6 +60,7 @@ static func rebuild(kit: Node3D) -> bool:
 	for n in to_remove:
 		n.get_parent().remove_child(n)
 		n.free()
+	Surfaces.decorate_track(kit)
 	return true
 
 static func rail_transforms(bounds: AABB) -> Array[Transform3D]:

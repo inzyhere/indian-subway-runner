@@ -7,7 +7,11 @@ config/version="1.0.0"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
-boot_splash/bg_color=Color(0.02, 0.03, 0.06, 1)
+boot_splash/bg_color=Color(0.06, 0.12, 0.14, 1)
+boot_splash/image="res://assets/ui/runner_splash.png"
+boot_splash/fullsize=true
+boot_splash/use_filter=true
+boot_splash/minimum_display_time=400
 
 [display]
 

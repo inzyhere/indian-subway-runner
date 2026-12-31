@@ -15,6 +15,7 @@ matching recording; no substitute synthetic or falsely captioned voice is used.
 | reaction | [Human exclamation by bolkmar](https://freesound.org/people/bolkmar/sounds/469310/) — CC0 | 0s/1.25s |
 | station_crowd | [Jadavpur Station, Kolkata by Sukanta Majumdar](https://archive.org/details/aporee_55126_63013) — Public Domain Mark 1.0 | 12s/12s |
 | train_wheels | [SFX platform & train PA + wheels.wav by chhavi](https://freesound.org/people/chhavi/sounds/566506/) — CC0 | 104s/11s, highpass, slight gain and fades; actual train motion ambience |
+| coin_collect | [Coin_Drop_With_Coins by Mediasaur](https://freesound.org/people/Mediasaur/sounds/788073/) — CC0 | 0s/0.345s; actual coin drop, trimmed and faded. |
 | station_pa | [train local-train_ladies.mp3 by chhavi](https://freesound.org/people/chhavi/sounds/471832/) — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 60s/9s; edited excerpt of recorded Mumbai local train announcement. |
 
 Each clip is retained with its original creator attribution and source license;
@@ -35,4 +36,5 @@ fda8f558b81c6953ff47c5ef42f92182216a496fe62d660f4677adc8c8d01ec9  gravel_c.ogg
 45dcf76c46d9ad7c29e3dc42cbefd6c614999f884a8d660976711bea0dbd49ec  station_crowd.ogg
 1ac925f5b7481b532ac85c9c337701d9f45f6418587a3b9302f682cda89bade8  station_pa.ogg
 4b82d14eeefea0935900b98d60e021c33e4fdcd0556eda156a0403fc4c0425de  train_wheels.ogg
+23896f6532b7cd8be40affc431720b0fa4583650d910d842f19b5a1d13336490  coin_collect.ogg
 ```
