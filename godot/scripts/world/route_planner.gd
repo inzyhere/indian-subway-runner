@@ -1,6 +1,7 @@
 extends RefCounted
 ## Authored virtual arcade beat patterns. +distance corresponds to scrolling
 ## world +Z. One authoritative distance cursor; only trains add own motion.
+const RunGeneration=preload("res://scripts/world/run_generation.gd")
 const IntroCourse=preload("res://scripts/world/intro_course.gd")
 const RoofCourse=preload("res://scripts/world/roof_course.gd")
 const Profiles=preload("res://scripts/world/hazard_profiles.gd")
@@ -30,12 +31,20 @@ var _index:=0
 var _next_start:=FIRST_CENTER
 var _prior_lane:=1
 var _pending:Dictionary={}
+var _showcase:=false
+var _bag:Array[int]=[]
+var _previous_pattern:=-1
+var connector_count:=0
 
-func reset(seed_value:int,first_start:float=FIRST_CENTER)->void:
+func reset(seed_value:int,first_start:float=FIRST_CENTER,showcase:bool=false)->void:
 	_seed=seed_value
 	_index=0
 	_next_start=maxf(FIRST_CENTER,first_start)
 	_prior_lane=1
+	_showcase=showcase
+	_previous_pattern=-1
+	_bag.clear()
+	connector_count=0
 	_pending=_make_next(MIN_SPEED)
 
 func peek()->Dictionary:
@@ -44,19 +53,45 @@ func peek()->Dictionary:
 static func ready_lookahead(_wave:Dictionary)->float:
 	return LOOKAHEAD
 
+func is_ready(distance:float)->bool:
+	return not _pending.is_empty() and distance+ready_lookahead(_pending)>=float(_pending["start"])
+
 func pop_ready(distance:float,speed:float=MIN_SPEED)->Dictionary:
-	if _pending.is_empty() or distance+ready_lookahead(_pending)<float(_pending["start"]):
-		return {}
+	if not is_ready(distance): return {}
 	var out:=_pending
-	_pending=_make_next(speed)
+	commit_ready(speed,true)
 	return out
 
-func _make_next(speed:float)->Dictionary:
-	var p:=plan_pattern(_index,_next_start,speed,_prior_lane,_seed)
-	assert(certify(p),"Infeasible virtual route: "+str(p["name"]))
-	_next_start=float(p["end"])
-	_prior_lane=int(p["exit_lane"])
+func commit_ready(speed:float,accepted:bool)->void:
+	# No cursor or exit-lane advance until the runtime either atomically
+	# reserves/publishes the entire macro, or commits a clear connector.
+	_next_start=float(_pending["end"])
+	if accepted:
+		_prior_lane=int(_pending["exit_lane"])
+		_previous_pattern=int(_pending.get("pattern_id",-1))
+	else:
+		connector_count+=1
 	_index+=1
+	_pending=_make_next(speed)
+
+func _make_next(speed:float)->Dictionary:
+	var pattern_id:=posmod(_index,9)
+	if not _showcase:
+		var offset:=posmod(_index,9)
+		if offset==0:
+			_bag=RunGeneration.wave_order(_seed,int(_index/9))
+			if _bag[0]==_previous_pattern:
+				var temp:=_bag[0]
+				_bag[0]=_bag[1]
+				_bag[1]=temp
+		pattern_id=_bag[offset]
+	var p:=plan_pattern(_index,_next_start,speed,_prior_lane,_seed,-1 if _showcase else pattern_id)
+	if not certify(p):
+		push_warning("Certified route rejected; using clear connector")
+		p=_initial(_next_start,beat_spacing(speed),_prior_lane,"Safe connector",1)
+		p["index"]=_index
+		pattern_id=-1
+	p["pattern_id"]=pattern_id
 	return p
 
 static func beat_spacing(speed:float)->float:
@@ -82,11 +117,11 @@ static func _bridge(start:float,b:float,prior:int,parity:int)->Dictionary:
 	_coins(p["pickups"],prior,center+20.0)
 	return p
 
-static func plan_pattern(index:int,start:float,speed:float,prior_lane:int,seed_value:int=1)->Dictionary:
+static func plan_pattern(index:int,start:float,speed:float,prior_lane:int,seed_value:int=1,pattern_override:int=-1)->Dictionary:
 	var b:=beat_spacing(speed)
-	var parity:=posmod(seed_value+index*5,84)
+	var parity:=posmod(seed_value+index*5,84) if pattern_override<0 else RunGeneration.draw(seed_value,71,index,0,84)
 	var p:Dictionary
-	match posmod(index,9):
+	match (posmod(index,9) if pattern_override<0 else pattern_override):
 		0: p=_pattern_a(start,b,prior_lane,parity,speed)
 		1: p=_bridge(start,b,prior_lane,parity)
 		2: p=_pattern_b(start,b,prior_lane,parity)
@@ -97,7 +132,7 @@ static func plan_pattern(index:int,start:float,speed:float,prior_lane:int,seed_v
 		7: p=_pattern_g(start,b,prior_lane,parity)
 		_: p=_pattern_h(start,b,prior_lane,parity)
 	p["index"]=index
-	if index%18!=0 and String(p["name"]).begins_with("A"):
+	if (index%18!=0 if pattern_override<0 else int(index/9)%2!=0) and String(p["name"]).begins_with("A"):
 		for i in range(p["pickups"].size()-1,-1,-1):
 			if p["pickups"][i]["kind"]=="gift":
 				p["pickups"].remove_at(i)

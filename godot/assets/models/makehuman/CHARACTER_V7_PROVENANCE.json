@@ -1,0 +1,227 @@
+{
+  "source": {
+    "system_archive": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+    "archive_sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+    "source_listing": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "mpfb_source": "https://github.com/makehumancommunity/mpfb2/tree/d0a32e57a7f915cb2f2b95410e2117648c7bbb7e",
+    "mpfb_zip_sha256": "b50c69cea33cce250ca49d838079904da7fb84a21943f3cb7fc5a9bb3e0165f8",
+    "mpfb_graphical_assets_license": "CC0, see LICENSE.ASSETS.md of exact pinned revision",
+    "mpfb_usage": "offline GPL editor only, not bundled"
+  },
+  "modification": "Refitted high-detail visible skin, authored high-poly eye mesh reduced to 768 triangles, enhanced cloth/hair (existing legacy alternate garments byte-identical), three original expression units retargeted from source topology, redesigned cyclic run/walk, exact 56-bone rest and inverse bind matrices preserved, all non-locomotion animation values byte-exact; existing maps and saved IDs preserved. Transparent corneal shell faces removed from original CC0 high-poly source to preserve clear eyes in shared opaque mobile atlas; local finger flex inherited from corrected wrist.",
+  "models": {
+    "runner-classic-mobile.glb": {
+      "sha256": "746474a2f243ca30f0b6fc0f4fb86a493f4d3473f1f992b473de93f641ef40fc",
+      "bytes": 1170312,
+      "triangles": 13259,
+      "parts": {
+        "base": 6799,
+        "eyebrow001": 192,
+        "low-poly": 768,
+        "male_casualsuit05": 3100,
+        "shoes05": 1350,
+        "short04": 1050
+      },
+      "rig_bones": 56,
+      "face_units": [
+        "Blink",
+        "Concern",
+        "Relief"
+      ],
+      "original_sha256": "3ae79ffa3b5193cf2ae4aed645605fd4e130ad7b69d286518d26c52b7367cd21",
+      "donor_sha256": "d606bd86479a3530fa4707b9610e81a48d7741c8dc558b7625267ae67b537b64"
+    },
+    "runner-metro-mobile.glb": {
+      "sha256": "9da1cce555e2ac72b9d8e7539754fb0419ac79917ba6ec7f5b5d2d052a5e3a2f",
+      "bytes": 1134860,
+      "triangles": 12739,
+      "parts": {
+        "base": 6799,
+        "eyebrow001": 192,
+        "low-poly": 768,
+        "male_casualsuit01": 2580,
+        "shoes05": 1350,
+        "short04": 1050
+      },
+      "rig_bones": 56,
+      "face_units": [
+        "Blink",
+        "Concern",
+        "Relief"
+      ],
+      "original_sha256": "961b3ef19a9b9aca6c72d77f41d3c39b02796a4b2ce2471e18bbbc4ea599fcd8",
+      "donor_sha256": "d606bd86479a3530fa4707b9610e81a48d7741c8dc558b7625267ae67b537b64"
+    },
+    "runner-monsoon-mobile.glb": {
+      "sha256": "80a575136cbd7be2e79fea2279b73e249be273a9db49d457338e9fbea7653d88",
+      "bytes": 1130680,
+      "triangles": 12738,
+      "parts": {
+        "base": 6799,
+        "eyebrow001": 192,
+        "low-poly": 768,
+        "male_casualsuit02": 2579,
+        "shoes05": 1350,
+        "short04": 1050
+      },
+      "rig_bones": 56,
+      "face_units": [
+        "Blink",
+        "Concern",
+        "Relief"
+      ],
+      "original_sha256": "7e826ec00c43237ff181126710e0df3c7fb97e5fd881e26b87fe8aca4156f419",
+      "donor_sha256": "d606bd86479a3530fa4707b9610e81a48d7741c8dc558b7625267ae67b537b64"
+    },
+    "runner-sunset-mobile.glb": {
+      "sha256": "675f45d6bc8947828706f6373fd71cd446a4aee753b707a06c3d2022c38a246c",
+      "bytes": 1137976,
+      "triangles": 12739,
+      "parts": {
+        "base": 6799,
+        "eyebrow001": 192,
+        "low-poly": 768,
+        "male_casualsuit03": 2580,
+        "shoes05": 1350,
+        "short04": 1050
+      },
+      "rig_bones": 56,
+      "face_units": [
+        "Blink",
+        "Concern",
+        "Relief"
+      ],
+      "original_sha256": "14eaefe0ea8a7be6fd6b3c033016fcc79364caaadb0b88f6c3dae91259a985a2",
+      "donor_sha256": "d606bd86479a3530fa4707b9610e81a48d7741c8dc558b7625267ae67b537b64"
+    },
+    "runner_aarav.glb": {
+      "sha256": "ace6b363cbffd3ab8d0066631ea772474b5bdee415eebda0dbd729ad47e706a6",
+      "bytes": 1162940,
+      "triangles": 14007,
+      "parts": {
+        "base.001": 6799,
+        "eyebrow001.001": 192,
+        "low-poly.001": 768,
+        "male_casualsuit06": 3099,
+        "shoes05.001": 1349,
+        "short02": 1800
+      },
+      "rig_bones": 56,
+      "face_units": [
+        "Blink",
+        "Concern",
+        "Relief"
+      ],
+      "original_sha256": "12b716be6ae2ec729ffad02909c287d0f8dd704269d3c69315be7d11f785fc74",
+      "donor_sha256": "add88a2996f28d38b5c2e39e8c9a92daa53d8a68502b3f6bb6e3fad8a2a1b16c"
+    },
+    "runner_meera.glb": {
+      "sha256": "e2fc066595105d54495d1510931028f96c9a864aecdf643af0eff26fc63cb71c",
+      "bytes": 1197664,
+      "triangles": 14009,
+      "parts": {
+        "base.001": 6799,
+        "bob01": 1800,
+        "eyebrow002": 192,
+        "female_casualsuit01": 3100,
+        "low-poly.001": 768,
+        "shoes05.001": 1350
+      },
+      "rig_bones": 56,
+      "face_units": [
+        "Blink",
+        "Concern",
+        "Relief"
+      ],
+      "original_sha256": "6f77741b50da6693a82ac7d7c0f29c57ceede39668702df2721d1e322e93815d",
+      "donor_sha256": "c6b70faf20b2c26072cd0ed919e0d5012838f8bb07bf244d070159b950cfd10d"
+    },
+    "runner_anaya.glb": {
+      "sha256": "f5b3aaaf622801721520d482fcbaceb8acec64d3a7f377f5091566f6e79bd6fc",
+      "bytes": 1215720,
+      "triangles": 14009,
+      "parts": {
+        "base.001": 6800,
+        "eyebrow001.001": 192,
+        "female_sportsuit01": 3099,
+        "low-poly.001": 768,
+        "ponytail01": 1800,
+        "shoes05.001": 1350
+      },
+      "rig_bones": 56,
+      "face_units": [
+        "Blink",
+        "Concern",
+        "Relief"
+      ],
+      "original_sha256": "593f3dce8cdc7d8d7e2d8de61deef985911724a3c96d22f4ad2cde2e16cc118f",
+      "donor_sha256": "811c39536ccedbe93645b3bf0876863a8f7845d555dc39e7eccc96cacc7cc82b"
+    },
+    "runner_kabir.glb": {
+      "sha256": "7a620ed6ee6a4827eba1839975fb00399f7da27b169984f5e2d2edcdd8707198",
+      "bytes": 1261152,
+      "triangles": 14008,
+      "parts": {
+        "base.001": 6800,
+        "afro01": 1800,
+        "eyebrow003": 192,
+        "low-poly.001": 768,
+        "male_casualsuit02": 3099,
+        "shoes02": 1349
+      },
+      "rig_bones": 56,
+      "face_units": [
+        "Blink",
+        "Concern",
+        "Relief"
+      ],
+      "original_sha256": "4f9f4c6746c94ea84d38a54b499a061b8f5c8f0f7f5f38d9690b7a230d791992",
+      "donor_sha256": "b05a305c81d195869b225f7b0cc7acfb001cb231fec447b9d0e917ee16cb309e"
+    },
+    "runner_kavya.glb": {
+      "sha256": "25cb4a4f757764cf72754dad5b1be01f739e67ece3f6ab69fa2f84fe93f132bb",
+      "bytes": 1270016,
+      "triangles": 14007,
+      "parts": {
+        "base.001": 6799,
+        "braid01": 1799,
+        "eyebrow003": 192,
+        "female_elegantsuit01": 1899,
+        "female_sportsuit01": 1200,
+        "low-poly.001": 768,
+        "shoes05.001": 1350
+      },
+      "rig_bones": 56,
+      "face_units": [
+        "Blink",
+        "Concern",
+        "Relief"
+      ],
+      "original_sha256": "315888a6a0a6b4f6b168ba163d2eb81b771e4151d190c78a90ab62a9551efdc9",
+      "donor_sha256": "be1ca7fe4dcd94f396aaefe908b5fc9d03e6bac69570e2ecbbb7b5f9c659e6af"
+    },
+    "detective-mobile-lod.glb": {
+      "sha256": "4d6a0f1deab3d9ceb09afee1e6d42c5b7f4011abb4e6a11e3456abe0304addf3",
+      "bytes": 1146348,
+      "triangles": 14009,
+      "parts": {
+        "base": 6800,
+        "eyebrow001": 192,
+        "low-poly": 768,
+        "male_elegantsuit01": 3099,
+        "shoes04": 1350,
+        "short01": 1800
+      },
+      "rig_bones": 56,
+      "face_units": [
+        "Blink",
+        "Concern",
+        "Relief"
+      ],
+      "original_sha256": "24c47f2cce1e60e46e632c059005617feaa0cd8b56eb501eb70f73d71600fa83",
+      "donor_sha256": "0ce51095234bd3ae495b3ffd948806bbf49e9807785a2d5359e65727565272d6"
+    }
+  }
+}

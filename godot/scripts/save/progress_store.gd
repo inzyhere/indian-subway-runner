@@ -1,6 +1,7 @@
 extends RefCounted
 ## Offline-only earned rewards. Two checksummed generations; not cheat protection.
 const VERSION := 3
+const RunGeneration = preload("res://scripts/world/run_generation.gd")
 const MAX_COUNT := 1000000000
 const MAX_BOXES := 128
 const MAX_BYTES := 128 * 1024
@@ -32,7 +33,8 @@ static func defaults() -> Dictionary:
 		"magnet_level": 0, "pending_boxes": [], "last_reveal": {},
 		"seed": rng.randi(), "next_box_id": 1, "next_run_id": 1,
 		"active_run": 0, "last_finished_run": 0, "active_headstart": false, "music": true, "effects": true,
-		"voices":true,"music_volume":100,"effects_volume":100,"voice_volume":100,"graphics_quality":"medium","subtitles":"off","haptics":true,"story_seen":false
+		"voices":true,"music_volume":100,"effects_volume":100,"voice_volume":100,"graphics_quality":"medium","subtitles":"off","haptics":true,"story_seen":false,
+		"recent_generations":[]
 	}
 
 static func _whole(n: Variant, maximum: int = MAX_COUNT) -> bool:
@@ -71,6 +73,14 @@ static func _valid_payload(value: Variant) -> bool:
 		return false
 	for key: String in PREFERENCE_DEFAULTS:
 		if value.has(key) and not valid_preference(key,value[key]):
+			return false
+	var history:Variant=value.get("recent_generations",[])
+	if not history is Array or history.size()>RunGeneration.HISTORY_LENGTH:
+		return false
+	for row in history:
+		if not row is Dictionary or not _whole(row.get("version"),RunGeneration.VERSION) or int(row["version"])!=RunGeneration.VERSION:
+			return false
+		if not _whole(row.get("seed"),4294967295) or not _whole(row.get("station"),RunGeneration.STATION_COUNT-1) or not _whole(row.get("formation"),RunGeneration.FORMATION_COUNT-1):
 			return false
 	for key: String in ["best_score", "best_distance_m", "runs", "coins_total", "coins_wallet", "skin_tokens", "headstarts", "next_box_id", "next_run_id", "active_run", "last_finished_run"]:
 		if not _whole(value.get(key)):
@@ -113,6 +123,9 @@ static func _valid_payload(value: Variant) -> bool:
 ## JSON decodes numbers as float; validate first, then normalize counters.
 static func _normalize_payload(value: Dictionary) -> Dictionary:
 	var result := value.duplicate(true)
+	result["recent_generations"]=result.get("recent_generations",[])
+	for row in result["recent_generations"]:
+		for field in ["version","seed","station","formation"]: row[field]=int(row[field])
 	for key:String in PREFERENCE_DEFAULTS:
 		if not result.has(key):
 			# Preserve the user's old combined voice/SFX choice on migration.
@@ -268,13 +281,15 @@ static func _migrate_legacy(old: Dictionary, version: int) -> Dictionary:
 	return migrated
 
 ## Opening a fresh run abandons any interrupted, unbanked prior run.
-func begin_run(use_headstart: bool = false, settings: Dictionary = {}) -> int:
+func begin_run(use_headstart: bool = false, settings: Dictionary = {}, generation_descriptor:Dictionary={}) -> int:
 	if int(data["next_run_id"]) >= MAX_COUNT or (use_headstart and int(data["headstarts"]) == 0):
 		return 0
 	var next := data.duplicate(true)
 	var id := int(next["next_run_id"])
 	for key:String in settings:
 		if valid_preference(key,settings[key]): next[key]=settings[key]
+	if not generation_descriptor.is_empty():
+		next["recent_generations"]=RunGeneration.remember(next.get("recent_generations",[]),generation_descriptor)
 	next["active_run"] = id
 	next["active_headstart"] = use_headstart
 	if use_headstart:

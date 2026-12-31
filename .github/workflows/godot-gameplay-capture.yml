@@ -61,7 +61,7 @@ jobs:
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/gameplay-captures"
           timeout 1000 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" \
-            --path godot \
+            --path godot res://main.tscn \
             --verbose \
             --audio-driver Dummy \
             --windowed \

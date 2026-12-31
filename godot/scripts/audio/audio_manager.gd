@@ -190,10 +190,10 @@ func _on_cue(_id: String,audible: bool) -> void:
 	if audible and _voice_enabled and not _paused and not _backgrounded:
 		_duck_seconds=maxf(_duck_seconds,0.25)
 
-func play_caught() -> void:
+func play_caught(metal: bool = false) -> void:
 	if not _configured or _stopped or not _sfx_enabled or _paused or _backgrounded:
 		return
-	_field.action("caught")
+	_field.action("caught",metal)
 	caught_events+=1
 	request_duck(1.1)
 

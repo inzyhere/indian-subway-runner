@@ -6,11 +6,19 @@ const Style=preload("res://scripts/ui/arcade_shell_theme.gd")
 var _safe:MarginContainer
 var _skip:Button
 var _pause:Button
+var _transition:ColorRect
 
 func _ready()->void:
 	name="StoryCinematicOverlay"
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_transition=ColorRect.new()
+	_transition.name="EditorialFade"
+	_transition.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_transition.color=Color(0.018,0.025,0.04,0.0)
+	add_child(_transition)
+	_transition.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_transition.hide()
 	_safe=MarginContainer.new()
 	_safe.name="StorySafeArea"
 	_safe.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -52,3 +60,8 @@ func project(active:bool)->void:
 	visible=active
 	if is_instance_valid(_skip):_skip.disabled=not active
 	if is_instance_valid(_pause):_pause.disabled=not active
+
+func set_transition_opacity(amount:float)->void:
+	if not is_instance_valid(_transition):return
+	_transition.color.a=clampf(amount,0.0,1.0)
+	_transition.visible=amount>0.001

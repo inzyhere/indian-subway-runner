@@ -5,13 +5,13 @@ extends RefCounted
 const TRAIN_MODEL := "res://assets/models/rail_island/vande-bharat-whiteblue-mobile.glb"
 const TRAIN_HALF_DEPTH := 7.82
 const TRAIN_HALF_WIDTH := 1.117
-const TRAIN_RAIL_TOP := 0.34
+const TRAIN_RAIL_TOP := preload("res://scripts/world/rail_datum.gd").TOP
 const TRAIN_TOP := 3.238
 const METRO_MODEL := "res://assets/models/rail_island/dmrc-rs1-mobile.glb"
 const METRO_HALF_DEPTH := 7.3525
 const METRO_HALF_WIDTH := 1.096
-# Metro wheel tread minimum = 0.072106 source metres * .68.
-const METRO_BASE_Y := 0.291
+# All curated rolling-stock assets have a zero-based tread plane.
+const METRO_BASE_Y := TRAIN_RAIL_TOP
 const METRO_TOP := 3.052
 const ENGINE_MODEL := "res://assets/models/rail_island/wap7-arcade.glb"
 const DIESEL_MODEL := "res://assets/models/rail_island/wdm2-arcade.glb"
@@ -67,4 +67,4 @@ static func rail_vehicle_model(kind: String) -> String:
 	return TRAIN_MODEL
 
 static func rail_vehicle_base(kind: String) -> float:
-	return METRO_BASE_Y if kind == "metro" else TRAIN_RAIL_TOP
+	return TRAIN_RAIL_TOP

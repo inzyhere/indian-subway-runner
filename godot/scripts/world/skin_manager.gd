@@ -4,6 +4,7 @@ extends RefCounted
 const Catalog=preload("res://scripts/world/skin_catalog.gd")
 const Finish=preload("res://scripts/world/character_finish.gd")
 const StoryMotion=preload("res://scripts/world/story_actor_motion.gd")
+const FacialMotion=preload("res://scripts/world/character_facial_motion.gd")
 const OWNER_CLIPS:Array[StringName]=[&"idle",&"run",&"walk",&"jump",&"slide"]
 const CLIPS:Array[StringName]=[&"idle",&"run",&"walk",&"jump",&"slide",&"roll",&"stumble"]
 var _actors:Dictionary={}
@@ -129,6 +130,11 @@ func _build_actor(parent:Node3D,actor_scale:float,visual_id:String,packed:Packed
 		if _library==null:
 			_library=lib
 	configure_loops(anim)
+	var face:=FacialMotion.new()
+	face.name="FacialMotion"
+	instance.add_child(face)
+	if not face.configure(instance, anim, String(Catalog.skin(visual_id).character_id)):
+		face.queue_free()
 	anim.stop()
 	instance.hide()
 	instance.process_mode=Node.PROCESS_MODE_DISABLED

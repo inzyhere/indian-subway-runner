@@ -82,7 +82,7 @@ func _run()->void:
 				var ind:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
 				tris+=ind.size()/3 if not ind.is_empty() else verts.size()/3
 		require(slots.size()==3,"three material roles "+id)
-		require(tris>7000 and tris<8000 if id!="rohan" else tris>10000 and tris<12000,"measured triangle tier "+id)
+		require(tris>=13000 and tris<=14500,"measured triangle tier "+id)
 		print("STORY_ACTOR ",id," triangles=",tris," bones=",rig.get_bone_count())
 	require(not bind_profiles["meera"].is_equal_approx(bind_profiles["anaya"]) and not bind_profiles["meera"].is_equal_approx(bind_profiles["aarav"]),"distinct actual body rig rest profiles")
 	require(not bind_profiles["kabir"].is_equal_approx(bind_profiles["aarav"]) and not bind_profiles["kavya"].is_equal_approx(bind_profiles["meera"]) and not bind_profiles["kavya"].is_equal_approx(bind_profiles["anaya"]),"new genuine body proportions")

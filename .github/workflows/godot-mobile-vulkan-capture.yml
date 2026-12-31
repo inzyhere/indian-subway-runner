@@ -45,11 +45,11 @@ jobs:
           test -s "$RUNNER_TEMP/mobile-witness/mobile-adjacent-roof.png"
           test -s "$RUNNER_TEMP/mobile-witness/mobile-magnet-ui-witness.png"
           test -s "$RUNNER_TEMP/mobile-witness/mobile-gift-ui-witness.png"
-          test -s "$RUNNER_TEMP/mobile-witness/mobile-phone-handoff.png"
+          test -s "$RUNNER_TEMP/mobile-witness/mobile-story-owner-reaction.png"
           for shot in establishing characters incident chase preparation launch; do
             test -s "$RUNNER_TEMP/mobile-witness/mobile-story-$shot.png"
           done
-          grep -F "FULL_CINEMATIC_WITNESS seconds=27 transfers=1" mobile-render.log
+          grep -F "FULL_CINEMATIC_WITNESS seconds=8.4 transfers=1" mobile-render.log
           test -s "$RUNNER_TEMP/mobile-witness/mobile-caught.png"
           test -s "$RUNNER_TEMP/mobile-witness/mobile-phone-recovered.png"
           grep -F "COACH_ROOF_TRANSFER" mobile-render.log

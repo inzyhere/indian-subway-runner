@@ -1,130 +1,63 @@
 extends RefCounted
-## The Platform Chase: fictional cinematic staging, not an interaction
-## mechanic. The phone holder changes at one abstract beat. Same prewarmed
-## actors, scenery and existing 2.4s movement segue are reused.
+## Short original editorial sequence. The fictional phone incident is
+## implied by an environmental cutaway. No interaction is animated.
+## Route, receipt, pooled actors and existing 2.4s acceleration are retained.
 const Opening=preload("res://scripts/player/chase_opening.gd")
+const HomeStage=preload("res://scripts/player/home_stage.gd")
 const STEP:=1.0/60.0
-const TOTAL_SECONDS:=27.0
-const LAUNCH_START:=24.6
-const TRANSFER_AT:=14.0
-const CHASE_BEGIN:=16.0
+const TOTAL_SECONDS:=8.4
+const LAUNCH_START:=6.0
+const TRANSFER_AT:=2.8
+const CHASE_BEGIN:=LAUNCH_START
+const SHORT_CUT_AT:=0.48
+const SHORT_TRANSFER_AT:=0.48
 enum Phase { ESTABLISHING, INTRODUCTION, INCIDENT, CHASE, PREPARATION, HANDOFF }
 
-# Fixed bounded dolly positions and look targets, no world motion.
-# t=0 and t=24.6 both exactly match the existing home perspective.
-const CAMERA_KEYS: Array[Dictionary] = [
-	{"t":0.0,"p":Opening.HOME_CAMERA,"target":Opening.HOME_TARGET,"fov":60.0},
-	{"t":2.5,"p":Vector3(0.0,3.5,7.8),"target":Vector3(2.0,1.6,-4.0),"fov":64.0},
-	{"t":4.4,"p":Vector3(-0.2,3.4,4.3),"target":Vector3(4.1,1.95,-2.0),"fov":59.0},
-	{"t":7.0,"p":Vector3(2.6,2.0,4.6),"target":Vector3(0.50,1.15,0.30),"fov":55.0},
-	{"t":9.4,"p":Vector3(1.9,1.9,3.8),"target":Vector3(0.45,1.22,0.48),"fov":51.0},
-	{"t":12.0,"p":Vector3(2.15,1.9,3.55),"target":Vector3(0.62,1.22,0.48),"fov":49.0},
-	# An environmental cutaway, not a depiction of how the incident occurs.
-	{"t":13.7,"p":Vector3(0.6,2.6,4.3),"target":Vector3(4.3,2.05,-2.0),"fov":55.0},
-	{"t":14.15,"p":Vector3(0.6,2.6,4.3),"target":Vector3(4.3,2.05,-2.0),"fov":55.0},
-	{"t":14.55,"p":Vector3(2.9,1.93,3.45),"target":Vector3(1.35,1.25,0.57),"fov":50.0},
-	{"t":16.0,"p":Vector3(2.7,1.95,3.7),"target":Vector3(0.88,1.24,0.40),"fov":51.0},
-	{"t":18.5,"p":Vector3(2.45,2.25,4.55),"target":Vector3(0.45,1.12,0.15),"fov":55.0},
-	{"t":21.0,"p":Vector3(1.85,2.85,5.65),"target":Vector3(0.30,1.0,-1.2),"fov":58.0},
-	{"t":23.2,"p":Vector3(2.45,2.35,5.2),"target":Vector3(0.45,1.05,-0.1),"fov":59.0},
-	{"t":24.6,"p":Opening.HOME_CAMERA,"target":Opening.HOME_TARGET,"fov":60.0}
-]
-# Small expressive steps in the staged scene. Last location and velocity
-# match the original launch at the boundary. Actual positions drive gait.
-const RUNNER_KEYS: Array[Vector3]=[
-	Opening.PLAYER_START,
-	Opening.PLAYER_START+Vector3(-0.22,0.0,0.72),
-	Opening.PLAYER_START+Vector3(0.14,0.0,0.22),
-	Opening.PLAYER_START
-]
-const OWNER_KEYS: Array[Vector3]=[
-	Opening.DETECTIVE_START,
-	Opening.DETECTIVE_START+Vector3(0.17,0.0,0.54),
-	Opening.DETECTIVE_START+Vector3(-0.10,0.0,0.18),
-	Opening.DETECTIVE_START
-]
-const MOTION_SPANS: Array[Vector2]=[Vector2(7.9,9.8),Vector2(16.2,18.65),Vector2(21.25,22.6)]
-
-var _pre_runner:=PackedFloat32Array()
-var _pre_owner:=PackedFloat32Array()
+var home_clock := 0.0
 var _launch_runner:=PackedFloat32Array()
 var _launch_owner:=PackedFloat32Array()
 
 func _init()->void:
-	# Prewarm deterministic gait clocks once. The renderer, skipped capture,
-	# pause and normal play all sample identical clip positions.
-	_pre_runner=_build_clock(false,true)
-	_pre_owner=_build_clock(false,false)
-	_launch_runner=_build_clock(true,true)
-	_launch_owner=_build_clock(true,false)
+	_launch_runner=_build_clock(true)
+	_launch_owner=_build_clock(false)
 
 static func phase_at(t:float)->Phase:
-	if t<7.0:return Phase.ESTABLISHING
-	if t<12.0:return Phase.INTRODUCTION
-	if t<16.0:return Phase.INCIDENT
-	if t<21.0:return Phase.CHASE
+	if t<1.4:return Phase.ESTABLISHING
+	if t<2.5:return Phase.INTRODUCTION
+	if t<3.1:return Phase.INCIDENT
+	if t<5.2:return Phase.CHASE
 	if t<LAUNCH_START:return Phase.PREPARATION
 	return Phase.HANDOFF
 
 static func _ease(u:float)->float:
-	return u*u*(3.0-2.0*u)
+	var n:=clampf(u,0.0,1.0)
+	return n*n*(3.0-2.0*n)
 
-static func _staged_actor(t:float,runner:bool)->Dictionary:
-	var keys:=RUNNER_KEYS if runner else OWNER_KEYS
-	var home_yaw:=Opening.PLAYER_START_YAW if runner else Opening.DETECTIVE_START_YAW
-	var point:Vector3=keys[0]
-	var velocity:=Vector3.ZERO
-	for i in range(MOTION_SPANS.size()):
-		var span:=MOTION_SPANS[i]
-		if t<span.x:break
-		if t>=span.y:
-			point=keys[i+1]
-			continue
-		var duration:=span.y-span.x
-		var u:=clampf((t-span.x)/duration,0.0,1.0)
-		point=keys[i].lerp(keys[i+1],_ease(u))
-		velocity=(keys[i+1]-keys[i])*(6.0*u*(1.0-u)/duration)
-		break
-	var speed:=velocity.length()
-	var clip:="idle" if speed<0.08 else "walk"
-	var yaw:=home_yaw
-	if speed>0.01:
-		yaw=lerp_angle(home_yaw,atan2(velocity.x,velocity.z),smoothstep(0.0,0.32,speed))
-	var pitch:=0.0
-	if runner and t>=21.0 and t<LAUNCH_START:
-		# Quiet anticipation, not a method or traversal instruction.
-		pitch=0.055*sin(PI*clampf((t-21.0)/(LAUNCH_START-21.0),0.0,1.0))
-	return {"position":point,"velocity":velocity,"speed":speed,"yaw":yaw,"pitch":pitch,
-		"animation":clip,"rate":1.0 if clip=="idle" else clampf(speed/Opening.WALK_METRES_PER_CYCLE_SECOND,0.12,1.1)}
+static func _fade_near(t:float,center:float,half_duration:float)->float:
+	return 1.0-_ease(absf(t-center)/half_duration)
 
-func _build_clock(launch:bool,runner:bool)->PackedFloat32Array:
+func _build_clock(runner:bool)->PackedFloat32Array:
 	var clocks:=PackedFloat32Array()
-	var duration:=Opening.DURATION if launch else LAUNCH_START
-	var frames:=roundi(duration/STEP)
+	var frames:=roundi(Opening.DURATION/STEP)
 	clocks.resize(frames+1)
 	var previous:=""
 	var clock:=0.0
 	for tick in range(frames+1):
-		var t:=float(tick)*STEP
-		var state:Dictionary
-		if launch:
-			var shot:=Opening.sample(t,Vector3.ZERO)
-			state=shot["player"] if runner else shot["detective"]
-		else:
-			state=_staged_actor(t,runner)
-		var clip:=String(state["animation"])
+		var shot:=Opening.sample(float(tick)*STEP,Vector3.ZERO)
+		var actor:Dictionary=shot["player"] if runner else shot["detective"]
+		var clip:=String(actor["animation"])
 		if clip!=previous:
 			clock=0.0
 			previous=clip
 		elif tick>0:
-			clock+=float(state["rate"])*STEP
+			clock+=float(actor["rate"])*STEP
 		clocks[tick]=clock
 	return clocks
 
 func _phase_time(clock:PackedFloat32Array,t:float)->float:
 	return clock[clampi(roundi(t/STEP),0,clock.size()-1)]
 
-func short_sample(t:float,game_camera:Vector3,base_fov:float=60.0)->Dictionary:
+func _launch_sample(t:float,game_camera:Vector3,base_fov:float)->Dictionary:
 	t=clampf(t,0.0,Opening.DURATION)
 	var result:=Opening.sample(t,game_camera)
 	result["player"]["pose_time"]=_phase_time(_launch_runner,t)
@@ -132,27 +65,81 @@ func short_sample(t:float,game_camera:Vector3,base_fov:float=60.0)->Dictionary:
 	result["fov"]=base_fov
 	result["phase"]=Phase.HANDOFF
 	result["launch_elapsed"]=t
+	result["stage"]=false
+	result["fade"]=0.0
+	return result
+
+func short_sample(t:float,game_camera:Vector3,base_fov:float=60.0)->Dictionary:
+	t=clampf(t,0.0,Opening.DURATION)
+	# Returning players get the same home composition, then an explicit
+	# obscured editorial cut into the existing chase. Never depict the act.
+	var result:Dictionary
+	if t<SHORT_CUT_AT:
+		result=HomeStage.sample(home_clock+t,base_fov)
+		result["phase"]=Phase.INCIDENT
+		result["launch_elapsed"]=0.0
+	else:
+		result=_launch_sample(t,game_camera,base_fov)
+	result["fade"]=_fade_near(t,SHORT_CUT_AT,0.23)
 	return result
 
 func full_sample(t:float,game_camera:Vector3,base_fov:float=60.0)->Dictionary:
 	t=clampf(t,0.0,TOTAL_SECONDS)
 	if t>=LAUNCH_START-0.000001:
-		return short_sample(maxf(0.0,t-LAUNCH_START),game_camera,base_fov)
-	var runner:=_staged_actor(t,true)
-	var owner:=_staged_actor(t,false)
-	runner["pose_time"]=_phase_time(_pre_runner,t)
-	owner["pose_time"]=_phase_time(_pre_owner,t)
-	var shot:=CAMERA_KEYS[0]
-	var following:=CAMERA_KEYS[1]
-	for i in range(CAMERA_KEYS.size()-1):
-		shot=CAMERA_KEYS[i]
-		following=CAMERA_KEYS[i+1]
-		if t<=float(following["t"]):break
-	var u:=_ease(clampf((t-float(shot["t"]))/(float(following["t"])-float(shot["t"])),0.0,1.0))
-	var from:Vector3=shot["p"]
-	var from_target:Vector3=shot["target"]
-	# If gameplay FOV changes, handoff begins/ends at that exact baseline.
-	var fov:=base_fov+lerpf(float(shot["fov"])-60.0,float(following["fov"])-60.0,u)
-	return {"player":runner,"detective":owner,"camera":from.lerp(following["p"],u),
-		"target":from_target.lerp(following["target"],u),"fov":fov,
-		"phase":phase_at(t),"launch_elapsed":0.0}
+		var launch:=_launch_sample(maxf(0.0,t-LAUNCH_START),game_camera,base_fov)
+		launch["fade"]=_fade_near(t,LAUNCH_START,0.28)
+		return launch
+	var result:=HomeStage.sample(home_clock+t,base_fov)
+	result["phase"]=phase_at(t)
+	result["launch_elapsed"]=0.0
+	# Beginning and introduction: preserve both faces in a portrait two-shot.
+	# A subtle dolly emphasizes the waiting owner's ordinary attention.
+	var dolly:=_ease((t-1.4)/1.1)
+	result["camera"]=HomeStage.CAMERA.lerp(Vector3(-6.52,2.43,4.90),dolly)
+	result["target"]=HomeStage.TARGET.lerp(Vector3(-5.94,1.78,-0.15),dolly)
+	if t>=2.5 and t<3.1:
+		# Environmental cutaway: station roof/sign/sky, no hand or phone action.
+		var u:=_ease((t-2.5)/0.18)*(1.0-_ease((t-2.92)/0.18))
+		result["target"]=(result["target"] as Vector3).lerp(Vector3(-5.90,3.85,-4.5),u)
+		result["fade"]=_fade_near(t,TRANSFER_AT,0.14)
+	elif t>=3.1:
+		# The next shot is a readable reaction, then a wider platform view.
+		var owner:Dictionary=result["detective"]
+		var runner:Dictionary=result["player"]
+		owner["animation"]="owner_react" if t<3.45 else "idle_character"
+		owner["pose_time"]=t-3.1 if t<3.45 else (t-3.45)*0.6
+		owner["yaw"]=-0.14-0.28*_ease((t-3.1)/0.8)
+		runner["animation"]="idle_character"
+		runner["pose_time"]=home_clock+t+0.3
+		# Generic dramatic blocking after the implied incident: characters
+		# turn and take a few ordinary steps within the fictional platform.
+		# The subsequent edit omits the transition into the playable area.
+		if t>=4.2:
+			var turn:=_ease((t-4.2)/0.45)
+			var u:=clampf((t-4.55)/1.25,0.0,1.0)
+			var speed:=0.64*6.0*u*(1.0-u)/1.25
+			runner["position"]=(runner["position"] as Vector3)-Vector3(0.0,0.0,0.64*_ease(u))
+			runner["velocity"]=Vector3(0.0,0.0,-speed)
+			runner["speed"]=speed
+			runner["yaw"]=lerp_angle(float(runner["yaw"]),PI,turn)
+			if speed>0.08:
+				runner["animation"]="walk"
+				runner["pose_time"]=(t-4.55)*0.55
+		if t>=4.55:
+			var turn:=_ease((t-4.55)/0.45)
+			var u:=clampf((t-4.9)/0.96,0.0,1.0)
+			var speed:=0.39*6.0*u*(1.0-u)/0.96
+			owner["position"]=(owner["position"] as Vector3)-Vector3(0.0,0.0,0.39*_ease(u))
+			owner["velocity"]=Vector3(0.0,0.0,-speed)
+			owner["speed"]=speed
+			owner["yaw"]=lerp_angle(float(owner["yaw"]),PI,turn)
+			if speed>0.08:
+				owner["animation"]="walk"
+				owner["pose_time"]=(t-4.9)*0.48
+		var widen:=_ease((t-4.2)/1.0)
+		result["camera"]=(result["camera"] as Vector3).lerp(HomeStage.CAMERA,widen)
+		result["target"]=(result["target"] as Vector3).lerp(HomeStage.TARGET,widen)
+		# Fade makes the jump to a chase shot a deliberate film edit,
+		# rather than teleporting across live railway geometry in view.
+		result["fade"]=_fade_near(t,LAUNCH_START,0.28)
+	return result

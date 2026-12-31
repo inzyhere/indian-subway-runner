@@ -14,7 +14,6 @@ const FEEDBACK := {
 	"near_miss":{"clip":"arcade_close_whoosh","gain":-11.0,"priority":40,"cooldown_ms":1100},
 	"box_open":{"clip":"arcade_box_open","gain":-9.0,"priority":60,"cooldown_ms":600,"menu":true},
 	"skin_unlock":{"clip":"arcade_unlock","gain":-8.0,"priority":55,"cooldown_ms":500,"menu":true},
-	"new_record":{"clip":"arcade_record_clap","gain":-12.0,"priority":50,"cooldown_ms":2000,"menu":true},
 }
 var _clips: Dictionary = {}
 var _step: AudioStreamPlayer
@@ -58,7 +57,7 @@ func _player(label: String, gain: float, route: StringName=&"Foley") -> AudioStr
 	return p
 
 func configure() -> void:
-	for clip in GRAVEL + METAL + ["gravel_land", "metal_land", "station_crowd", "sparrow", "reaction", "coin_collect", "roll_gravel", "ui_click", "gravel_impact", "runner_breath", "runner_cloth"] + ["arcade_power_on","arcade_power_off","arcade_magnet_on","arcade_close_whoosh","arcade_box_open","arcade_unlock","arcade_record_clap"]:
+	for clip in GRAVEL + METAL + ["gravel_land", "metal_land", "metal_impact", "station_crowd", "sparrow", "reaction", "coin_collect", "roll_gravel", "ui_click", "gravel_impact", "runner_breath", "runner_cloth"] + ["arcade_power_on","arcade_power_off","arcade_magnet_on","arcade_close_whoosh","arcade_box_open","arcade_unlock"]:
 		_clips[clip] = load(ROOT + clip + ".ogg") as AudioStreamOggVorbis
 	_step = _player("RealFootContacts", -9.0)
 	_station = _player("RealStationCrowd", -22.0, &"Ambient")
@@ -181,10 +180,10 @@ func action(kind: String, on_roof: bool = false) -> void:
 			sound = "metal_b" if on_roof else "roll_gravel"
 			roll_events += 1
 		"impact":
-			sound = "metal_land" if on_roof else "gravel_impact"
+			sound = "metal_impact" if on_roof else "gravel_impact"
 			gain = -13.0
 		"caught":
-			sound = "gravel_impact"
+			sound = "metal_impact" if on_roof else "gravel_impact"
 			gain = -11.0
 		"recovery":
 			sound = "metal_a" if on_roof else "gravel_land"

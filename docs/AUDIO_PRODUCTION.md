@@ -126,8 +126,8 @@ Call once from real gameplay and durable UI outcomes:
 - `near_miss` only when game collision/proximity proof identifies a real
   arcade close encounter. Sound is recorded air movement, not literal train audio.
 - `box_open` after a committed reward reveal; `skin_unlock` after successful
-  committed purchase/redemption; `new_record` once for a newly committed high
-  score. Never trigger on rejected receipt, rerender or an old reveal reopening.
+  committed purchase/redemption. v7 removes record applause entirely; a new
+  best remains visual only. Never trigger on rejected receipt, rerender or an old reveal reopening.
 - `lane_change` delegates existing guarded cloth Foley; existing direct cloth
   call is sufficient. Never call both for one accepted input. Existing foot
   plant, roll, jump, landing and coin streak remain the authoritative cues.

@@ -2,6 +2,7 @@ extends SceneTree
 ## Render selected real-game simulation frames on Mobile/Vulkan software CI.
 ## This is a visual witness, not an FPS benchmark or simulated device.
 const STEP=1.0/60.0
+const Timeline=preload("res://scripts/player/story_timeline.gd")
 var output_dir:=""
 var captures:=0
 func _initialize()->void:
@@ -35,15 +36,15 @@ func _run()->void:
 	game._start_story_intro(421337,"full")
 	var phone_id:int=game._phone.get_instance_id()
 	var story_shots:Dictionary={
-		210:"mobile-story-establishing",540:"mobile-story-characters",
-		822:"mobile-story-incident",882:"mobile-phone-handoff",
-		1080:"mobile-story-chase",1350:"mobile-story-preparation",1542:"mobile-story-launch"}
-	for tick in range(1,1621):
+		42:"mobile-story-establishing",112:"mobile-story-characters",
+		159:"mobile-story-incident",198:"mobile-story-owner-reaction",
+		282:"mobile-story-chase",336:"mobile-story-preparation",432:"mobile-story-launch"}
+	for tick in range(1,roundi(Timeline.TOTAL_SECONDS/STEP)+1):
 		game._physics_process(STEP)
 		if story_shots.has(tick): await _save(root,String(story_shots[tick]))
 	assert(game._running and game._phone.get_instance_id()==phone_id and game._phone.holder==game._phone.Holder.RUNNER and game._phone.transfer_count==1)
 	assert(game._progress_data.get("story_seen",false))
-	print("FULL_CINEMATIC_WITNESS seconds=27 transfers=",game._phone.transfer_count," receipt=",game._progress_run_id)
+	print("FULL_CINEMATIC_WITNESS seconds=",Timeline.TOTAL_SECONDS," transfers=",game._phone.transfer_count," receipt=",game._progress_run_id)
 	# Use existing fixed-step controller and route, not a synthetic scene.
 	var phase:=0
 	var transfer_frame:=false
