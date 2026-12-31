@@ -20,14 +20,38 @@ func _run() -> void:
 	require(game._story_panel.visible, "home shows story")
 	require(game.MODEL_PLAYER.resource_path.ends_with("/quaternius/runner.glb"), "runner is the fleeing youth")
 	require(game.MODEL_PURSUER.resource_path.ends_with("/quaternius/detective.glb"), "detective chases from behind")
+	var before_camera: Vector3 = game._camera.position
+	var before_runner: Vector3 = game._player.position
+	var before_pursuer: Vector3 = game._pursuer.position
+	var parked: Node3D = game._obstacles[0]["node"]
+	var parked_start: Vector3 = parked.position
+	var original_id := parked.get_instance_id()
 	game._on_start_pressed()
+	require(game._camera.position.is_equal_approx(before_camera) and game._player.position.is_equal_approx(before_runner) and game._pursuer.position.is_equal_approx(before_pursuer),"play keeps the exact home scene without a teleport")
 	require(game._opening_active and not game._running and not game._story_panel.visible, "home starts animated opening once")
 	require(game._voice_caption.text.begins_with("जासूस:"), "intro routed through voice captions")
-	game._update_opening(game.OPENING_SECONDS)
+	var start_segment: Vector3 = game._track_segments[0].position
+	for tick in range(143):
+		game._physics_process(1.0/60.0)
+	require(game._opening_active and game._player.position.z < -2.0,"runner travels through a stationary world before gameplay")
+	require(game._track_segments[0].position.is_equal_approx(start_segment),"opening scenery does not move under stationary feet")
+	require(parked.position.is_equal_approx(parked_start),"parked car remains present and stationary during launch")
+	var previous_car_relative: Vector3 = parked.position-game._camera.position
+	var previous_relative: Vector3 = game._track_segments[0].position-game._camera.position
+	var previous_chase: Vector3 = game._pursuer.position-game._player.position
+	var before_speed: float = game._speed
+	game._physics_process(1.0/60.0)
 	require(game._running and not game._opening_active, "opening transitions into chase")
+	require(absf(game._player.position.z)<0.001,"floating origin rebased onto the player")
+	require((game._track_segments[0].position-game._camera.position).distance_to(previous_relative)<0.12,"camera/scenery relation continuous across handoff")
+	require((game._pursuer.position-game._player.position).distance_to(previous_chase)<0.12,"actor separation continuous across handoff")
+	require(parked.get_instance_id()==original_id and (parked.position-game._camera.position).distance_to(previous_car_relative)<0.12,"existing car remains continuous across origin handoff")
+	require(absf(game._speed-before_speed)<0.1 and game._speed<game.START_SPEED,"handoff preserves measured velocity, not full-speed teleport")
+	game._physics_process(1.0/60.0)
+	require(game._speed>before_speed and game._speed-before_speed<0.2,"first interactive frame accelerates continuously")
 	game._distance = 59.0
 	game._story_voice.advance(10.0)
-	for i in range(6):
+	for i in range(30):
 		game._physics_process(1.0/60.0)
 	require(game._voice_caption.text.begins_with("घोषणा:"), "platform PA triggered on route")
 	game._gap = 0.0
