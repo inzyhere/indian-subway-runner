@@ -1139,6 +1139,7 @@ func _prepare_capture_shutdown() -> void:
 	# resources before its exit rather than leaving an in-flight cue/horn.
 	_story_voice.reset()
 	_field_audio.reset()
+	_field_audio.shutdown()
 	_music.stop()
 	_sfx.stop()
 	_night_ambience.stop()

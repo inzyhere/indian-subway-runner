@@ -137,6 +137,7 @@ func action(kind: String, on_roof: bool = false) -> void:
 			sound = "coin_collect"
 			gain = -8.0
 	if not sound.is_empty():
+		_action.stop()
 		_action.volume_db = gain
 		_action.stream = _clips[sound]
 		_action.play()
@@ -199,8 +200,13 @@ func _play_contact(sample_name: String) -> void:
 	_step.stream = _clips[sample_name]
 	_step.play()
 
-func _exit_tree() -> void:
+func shutdown() -> void:
 	for p in [_step,_station,_birds,_reaction,_coin,_action]:
 		if is_instance_valid(p):
 			p.stop()
 			p.stream = null
+
+	_clips.clear()
+
+func _exit_tree() -> void:
+	shutdown()

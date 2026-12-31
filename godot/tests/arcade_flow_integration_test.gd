@@ -76,6 +76,7 @@ func _run() -> void:
 	game._go_home()
 	await frame("end_home")
 	game._field_audio.reset()
+	game._field_audio.shutdown()
 	game._story_voice.reset()
 	game._music.stop()
 	game._music.stream=null
