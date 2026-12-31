@@ -53,6 +53,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/gameplay-captures"
           timeout 720 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" \
             --path godot \
+            --verbose \
             --audio-driver Dummy \
             --windowed \
             --resolution 480x854 \
@@ -75,6 +76,7 @@ jobs:
           test -s "$RUNNER_TEMP/gameplay-captures/gameplay_100.png"
           grep -F "CAPTURE_WITNESS running=true" godot-capture.log | grep -F "jump=true slide=true metro=true moving=true roof=true"
           grep -F "CAPTURE_INTRO completed" godot-capture.log
+          grep -F "CAPTURE_SHUTDOWN drained" godot-capture.log
           grep -F "CAPTURE_VOICE id=platform_seven audio=true" godot-capture.log
           grep -F "CAPTURE_VOICE id=case_intro audio=true" godot-capture.log
           grep -F "CAPTURE_VOICE id=incoming_train audio=true" godot-capture.log

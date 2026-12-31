@@ -144,6 +144,7 @@ var _opening_active := false
 var _opening_elapsed := 0.0
 var _opening_seed := -1
 var _capture_started := false
+var _capture_shutdown := false
 var _home_settings := false
 var _home_title: VBoxContainer
 var _pause_title: Label
@@ -675,7 +676,7 @@ func _build_hud() -> void:
 	_home_title.offset_right = -24
 	_home_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_home_title)
-	for row in [["INDIAN", 46], ["SUBWAY RUNNER", 50]]:
+	for row in [["INDIAN", 55], ["SUBWAY RUNNER", 63]]:
 		var header := _make_label(String(row[0]), int(row[1]), Color(1.0, 0.83, 0.34))
 		header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		header.add_theme_color_override("font_outline_color", Color(0.03,0.09,0.10))
@@ -932,14 +933,34 @@ func _update_capture(delta: float) -> void:
 		_capture_started = true
 		_start_story_intro(421337)
 	if _capture_index >= _capture_times.size():
-		_capture_requested = false
+		if _capture_elapsed >= 39.55 and not _capture_shutdown:
+			_capture_shutdown = true
+			_prepare_capture_shutdown()
 		return
 	if _capture_elapsed >= _capture_times[_capture_index]:
 		_capture_frame(_capture_index)
 		_capture_index += 1
 		if _capture_index >= _capture_times.size():
-			_capture_requested = false
 			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train, " roof=", _capture_seen_roof, " roof_ticks=", _capture_roof_ticks)
+
+func _prepare_capture_shutdown() -> void:
+	# Movie Maker terminates at a fixed frame count. Drain active audio
+	# resources before its exit rather than leaving an in-flight cue/horn.
+	_story_voice.reset()
+	_music.stop()
+	_sfx.stop()
+	_night_ambience.stop()
+	_music.stream = null
+	_sfx.stream = null
+	_night_ambience.stream = null
+	_stop_train_horns()
+	for entry in _obstacles:
+		var horn = entry.get("horn_node")
+		if is_instance_valid(horn):
+			horn.stream = null
+	_story_voice.set_audio_enabled(false)
+	_running = false
+	print("CAPTURE_SHUTDOWN drained")
 
 func _capture_frame(index: int) -> void:
 	await RenderingServer.frame_post_draw
@@ -1214,7 +1235,7 @@ func _update_player(delta: float) -> void:
 	_play_animation(_pursuer_anim, "run", clampf((_speed + 5.0) / START_SPEED, 1.0, 1.8))
 
 	_camera_lift = lerpf(_camera_lift, _roof_floor + minf(_motor.y,1.5)*0.35, minf(1.0,delta*10.0))
-	_camera.position = _camera_base + Vector3(_player.position.x * 0.65, _camera_lift, 0.0)
+	_camera.position = _camera_base + Vector3(_player.position.x * 0.65 + 0.95*clampf(_roof_floor/RoofCourse.HEIGHT,0.0,1.0), _camera_lift, 0.0)
 	if _camera_shake > 0.0:
 		_camera.position += Vector3(
 			_view_rng.randf_range(-0.16, 0.16),
