@@ -12,13 +12,24 @@ func _run()->void:
 	var capacity:int=game._gameplay_pool.capacity()
 	var count:int=game._dynamic.get_child_count()
 	assert(capacity==count and capacity>90)
+	var active_before:int=game._gameplay_pool.active_count
+	var reserved:Node3D=game._gameplay_pool.reserve("coin")
+	assert(reserved!=null and not reserved.visible and game._gameplay_pool.active_count==active_before)
+	var gen:int=reserved.get_meta("pool_generation")
+	reserved.position=Vector3(0,0,-100)
+	game._gameplay_pool.commit(reserved)
+	assert(reserved.visible and game._gameplay_pool.active_count==active_before+1)
+	game._gameplay_pool.release(reserved)
+	var again:Node3D=game._gameplay_pool.reserve("coin")
+	assert(again==reserved and not again.visible and int(again.get_meta("pool_generation"))>gen)
+	game._gameplay_pool.release(again)
 	for seed_value in [421337,32,42]:
 		game._capture_witness_enabled=true
 		game._begin_chase(seed_value)
 		for tick in range(1800):
 			game._physics_process(1.0/60.0)
 			assert(game._dynamic.get_child_count()==count)
-			assert(game._gameplay_pool.exhausted==0)
+			assert(game._gameplay_pool.exhausted==0 and game._gameplay_pool.rejected_waves==0)
 			assert(game._gameplay_pool.active_count==game._obstacles.size()+game._coins.size()+game._powerups.size())
 			if tick%60==0:
 				await process_frame
@@ -34,6 +45,12 @@ func _run()->void:
 	var bridge:=node.get_node("ArcadeBridge/CrossTrackConcreteDeck") as MeshInstance3D
 	assert(bridge!=null and bridge.get_aabb().size.x>bridge.get_aabb().size.z)
 	assert(bridge.get_parent().position.x==2.5 and Roof.BRIDGE_HALF<10.0)
+	var deck:=node.get_node("ArcadeDeck") as MeshInstance3D
+	var roof_top:=node.get_node("RoofSupportTop") as Marker3D
+	var bridge_top:=bridge.get_parent().get_node("BridgeSupportTop") as Marker3D
+	assert(absf(deck.position.y+deck.get_aabb().end.y-roof_top.position.y)<0.02)
+	assert(absf(bridge.position.y+bridge.get_aabb().end.y-bridge_top.position.y)<0.02)
+	assert(absf(roof_top.position.y-Roof.HEIGHT)<0.0001 and absf(bridge_top.position.y-Roof.BRIDGE_HEIGHT)<0.0001)
 	print("gameplay_pool_bridge_test failures=0 capacity=",capacity," peak=",game._gameplay_pool.peak_active)
 	game.queue_free()
 	await process_frame

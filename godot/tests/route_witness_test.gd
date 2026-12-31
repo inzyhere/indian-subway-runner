@@ -22,7 +22,7 @@ func waves_for(seed_value: int) -> Array[Dictionary]:
 	var waves: Array[Dictionary] = []
 	for k in range(18):
 		var row: Dictionary = route.peek()
-		var ready_at := float(row["center"]) - Route.LOOKAHEAD
+		var ready_at := float(row["center"]) - Route.ready_lookahead(row)
 		require(route.pop_ready(ready_at - 0.01).is_empty(), "no early wave")
 		waves.append(route.pop_ready(ready_at))
 	return waves

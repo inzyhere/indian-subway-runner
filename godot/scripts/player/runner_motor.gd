@@ -52,7 +52,7 @@ func slide() -> bool:
 	slide_ticks = SLIDE_TICKS
 	return true
 
-func step(h: float = STEP) -> void:
+func step_lateral(h: float = STEP) -> void:
 	if slide_ticks > 0:
 		slide_ticks -= 1
 	var target := float(LANES[lane])
@@ -64,6 +64,8 @@ func step(h: float = STEP) -> void:
 	if absf(x - target) < 0.01 and absf(vx) < 0.20:
 		x = target
 		vx = 0.0
+func step(h: float = STEP) -> void:
+	step_lateral(h)
 	if y > 0.0 or vy > 0.0:
 		air_ticks += 1
 		y += vy * h - 0.5 * GRAVITY * h * h

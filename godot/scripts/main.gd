@@ -14,6 +14,7 @@ const OpeningMotion = preload("res://scripts/player/chase_opening.gd")
 const Pursuit = preload("res://scripts/player/chase_presentation.gd")
 const IntroCourse = preload("res://scripts/world/intro_course.gd")
 const RunnerMotor = preload("res://scripts/player/runner_motor.gd")
+const SupportSolver = preload("res://scripts/player/support_solver.gd")
 const Contacts = preload("res://scripts/player/swept_contacts.gd")
 const GestureRouter = preload("res://scripts/input/gesture_router.gd")
 const HazardProfiles = preload("res://scripts/world/hazard_profiles.gd")
@@ -220,6 +221,8 @@ var _bridge_phase := 0
 var _bridge_ticks := 0
 var _bridge_coins := 0
 var _roof_coins := 0
+var _support_solver = SupportSolver.new()
+var _support_distance := 0.0
 var _roof_floor := 0.0
 var _roof_center := -10000.0
 var _roof_courses: Array[Dictionary] = []
@@ -482,6 +485,7 @@ func _warm_mobile_visuals() -> void:
 		var old:=sample.position
 		sample.position=Vector3(0,0,-6)
 		sample.show()
+		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		sample.hide()
 		sample.position=old
@@ -1350,6 +1354,8 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_stop_train_horns()
 	_sfx.stop()
 	_motor.reset()
+	_support_solver.reset()
+	_support_distance=0.0
 	_pursuit.reset()
 	_tutorial_spawned = false
 	_capture_low_cleared = false
@@ -1687,25 +1693,25 @@ func _game_run_rate(speed: float) -> float:
 	return lerpf(grounded,arcade,smoothstep(5.0,START_SPEED,speed))
 
 func _update_player(delta: float) -> void:
-	var airborne_before: bool = _motor.y>0.0 or _motor.vy!=0.0
-	var previous_vy: float = _motor.vy
 	var landing_from_fast_fall: bool = _motor.fast_fall_slide
-	_motor.step(delta)
+	var jump_requested: bool = _support_solver.grounded and _motor.vy>0.0
+	var previous_x:float=_motor.x
+	_motor.step_lateral(delta)
+	_update_roof_support(delta,previous_x,jump_requested,landing_from_fast_fall)
 	if landing_from_fast_fall and _motor.slide_ticks == RunnerMotor.SLIDE_TICKS:
 		_field_audio.action("roll",_roof_floor>0.05)
 	_field_audio.exertion(delta,_speed)
-	_update_roof_support()
 	_lane = _motor.lane
 	_jump_y = _motor.y
 	_jump_velocity = _motor.vy
 	_slide_timer = float(_motor.slide_ticks) / 60.0
 	var sliding: bool = _motor.slide_ticks > 0
-	_player.position = Vector3(_motor.x, PLAYER_Y + _motor.y + _roof_floor, 0.0)
+	_player.position = Vector3(_motor.x, PLAYER_Y + _support_solver.y, 0.0)
 	_player_body.scale = Vector3.ONE * CHARACTER_SCALE
 	var cue: Dictionary = _pursuit.update(_motor.x,_motor.y,_roof_floor,_motor.slide_ticks,_motor.air_ticks,_motor.vx,_gap,_speed,delta)
 	_pursuer.position = Vector3(float(cue["x"]),PLAYER_Y+float(cue["y"])+float(cue["floor"]),float(cue["z"]))
 	# Velocity drives visual bank and yaw only; collision still uses the motor.
-	var impact: float = absf(previous_vy) if airborne_before and _motor.y<=0.0 and _motor.vy==0.0 and previous_vy<0.0 else 0.0
+	var impact: float = _support_solver.landing_speed
 	_juice.tick(delta,_motor.vx,_speed,_motor.y<=0.0,sliding,impact)
 	var grounded_run: bool = not sliding and _motor.y <= 0.0 and _motor.vy <= 0.0
 	var sprint_pitch := lerpf(0.045,0.105,smoothstep(3.8,MAX_SPEED,_speed)) if grounded_run else 0.0
@@ -1778,53 +1784,83 @@ func _capture_bridge_drive() -> void:
 			if _capture_requested:
 				_capture_frame(102)
 
-func _update_roof_support() -> void:
-	var next_floor := 0.0
-	var next_center := -10000.0
-	var next_kind := ""
-	var feet: float = _motor.y + _roof_floor
+# Clip a swept virtual coordinate to a closed interval. x/z share t in [0,1].
+static func _support_interval(a:float,b:float,low:float,high:float)->Vector2:
+	var d:=b-a
+	if absf(d)<0.00001:
+		return Vector2(0,1) if a>=low and a<=high else Vector2(1,-1)
+	var t0:float=(low-a)/d
+	var t1:float=(high-a)/d
+	return Vector2(maxf(0,minf(t0,t1)),minf(1,maxf(t0,t1)))
+
+func _update_roof_support(dt:float=RunnerMotor.STEP,previous_x:float=0.0,jump_requested:bool=false,fast_fall:bool=false) -> void:
+	var old_distance:float=_support_distance
+	# Reset or editor/test seek isn't game travel; don't sweep through skipped space.
+	if absf(_distance-old_distance)>2.0:
+		old_distance=_distance
+	_support_distance=_distance
+	var samples:Array=[{"id":0,"h0":0.0,"h1":0.0,"enter":0.0,"exit":1.0,"kind":"","center":-10000.0}]
 	for row in _roof_courses:
-		var center := float(row["center"])
-		var offset := _distance-center
-		var height := RoofCourse.height_at(offset)
-		var kind := "roof"
-		var bridge_in_range: bool = absf(offset)<=RoofCourse.BRIDGE_HALF and absf(_motor.x)<=RoofCourse.BRIDGE_SPAN_HALF
-		var bridge_landing: bool = _motor.vy<=0.0 and (feet>=RoofCourse.BRIDGE_HEIGHT or (_previous_feet.y>=RoofCourse.BRIDGE_HEIGHT and feet<RoofCourse.BRIDGE_HEIGHT))
-		if bridge_in_range and ((_roof_kind=="bridge" and is_equal_approx(center,_roof_center)) or bridge_landing):
-			height=RoofCourse.BRIDGE_HEIGHT
-			kind="bridge"
-		elif absf(_motor.x-float(LANES[int(row["lane"])])) > RoofCourse.SUPPORT_HALF_WIDTH or height<=0.0:
+		var center:=float(row["center"])
+		var old_offset:=old_distance-center
+		var offset:=_distance-center
+		var lane_x:=float(LANES[int(row["lane"])])
+		var id:=int(row["support_id"])
+		var z_interval:=_support_interval(old_offset,offset,-RoofCourse.COURSE_HALF,RoofCourse.COURSE_HALF)
+		var x_interval:=_support_interval(previous_x,_motor.x,lane_x-RoofCourse.SUPPORT_HALF_WIDTH,lane_x+RoofCourse.SUPPORT_HALF_WIDTH)
+		var enter:=maxf(z_interval.x,x_interval.x)
+		var leave:=minf(z_interval.y,x_interval.y)
+		if enter<=leave and leave>=0.0 and enter<=1.0:
+			var h0:=RoofCourse.height_at(lerpf(old_offset,offset,enter))
+			var h1:=RoofCourse.height_at(lerpf(old_offset,offset,leave))
+			var roof_sample:Dictionary={"id":id,"h0":h0,"h1":h1,"enter":enter,"exit":leave,"kind":"roof","center":center}
+			# Only the authored entry seam at zero elevation may link ground
+			# to this course. A side-entry into an elevated footprint cannot.
+			if old_offset<=-RoofCourse.COURSE_HALF and offset>=-RoofCourse.COURSE_HALF and h0<=0.04:
+				roof_sample["continuous_from"]=0
+			samples.append(roof_sample)
+			if _support_solver.support_id==id and old_offset<RoofCourse.COURSE_HALF and offset>=RoofCourse.COURSE_HALF and x_interval.y>=1.0:
+				# Continuous exit seam. Preserve the true previous height.
+				samples[0]["continuous_from"]=id
+				samples[0]["h0"]=_support_solver.y
+		var bz:=_support_interval(old_offset,offset,-RoofCourse.BRIDGE_HALF,RoofCourse.BRIDGE_HALF)
+		var bx:=_support_interval(previous_x,_motor.x,-RoofCourse.BRIDGE_SPAN_HALF,RoofCourse.BRIDGE_SPAN_HALF)
+		enter=maxf(bz.x,bx.x)
+		leave=minf(bz.y,bx.y)
+		if enter<=leave and leave>=0.0 and enter<=1.0:
+			samples.append({"id":id+1,"h0":RoofCourse.BRIDGE_HEIGHT,"h1":RoofCourse.BRIDGE_HEIGHT,"enter":enter,"exit":leave,"kind":"bridge","center":center})
+	_support_solver.step(dt,samples,jump_requested,fast_fall)
+	# Compatibility projection for existing animation/audio/collision presentation.
+	# Never let an unlanded platform above the feet become the receiver.
+	_roof_floor=0.0
+	_roof_center=-10000.0
+	_roof_kind=""
+	for s in samples:
+		if float(s["exit"])<0.9999:
 			continue
-		var same := is_equal_approx(center,_roof_center) and (_roof_kind==kind or (_roof_kind=="" and kind=="roof"))
-		var ramp_entry := kind=="roof" and offset < -RoofCourse.DECK_HALF and height <= 0.32 and _roof_floor<=0.0
-		var landing: bool = _motor.vy<=0.0 and (feet>=height or (_previous_feet.y>=height and feet<height))
-		if same or ramp_entry or landing:
-			next_floor=height
-			next_center=center
-			next_kind=kind
-			if not same and not ramp_entry:
-				_motor.y=maxf(0.0,feet-height)
-				if _motor.y<=0.01:
-					_motor.y=0.0
-					_motor.vy=0.0
-					_motor.air_ticks=0
-			elif same and _motor.y>0.0:
-				_motor.y=maxf(0.0,feet-height)
-			if _capture_witness_enabled and _motor.y<0.05:
-				if kind=="bridge":
-					_bridge_ticks+=1
-				elif RoofCourse.is_deck(offset):
-					if not _capture_seen_roof and _capture_requested:
-						_capture_frame(99)
-					_capture_seen_roof=true
-					_capture_roof_ticks+=1
-			break
-	if next_floor==0.0 and _roof_floor>0.0:
-		_motor.y+=_roof_floor
-		_motor.slide_ticks=0
-	_roof_floor=next_floor
-	_roof_center=next_center
-	_roof_kind=next_kind
+		var h:=float(s["h1"])
+		if h>_roof_floor and h<=_support_solver.y+0.0001:
+			_roof_floor=h
+			_roof_center=float(s["center"])
+			_roof_kind=String(s["kind"])
+	_motor.y=maxf(0.0,_support_solver.y-_roof_floor)
+	_motor.vy=_support_solver.vy
+	if _support_solver.grounded:
+		_motor.y=0.0
+		_motor.air_ticks=0
+		if fast_fall:
+			_motor.slide_ticks=RunnerMotor.SLIDE_TICKS
+			_motor.fast_fall_slide=false
+		if _capture_witness_enabled:
+			if _roof_kind=="bridge":
+				_bridge_ticks+=1
+			elif _roof_kind=="roof" and RoofCourse.is_deck(_distance-_roof_center):
+				if not _capture_seen_roof and _capture_requested:
+					_capture_frame(99)
+				_capture_seen_roof=true
+				_capture_roof_ticks+=1
+	else:
+		_motor.air_ticks+=1
 
 func _pursuer_roof_height() -> float:
 	if _roof_floor <= 0.0:
@@ -1910,7 +1946,35 @@ func _spawn_opening_course(origin_z: float) -> void:
 		if HazardProfiles.is_train(kind) and ratio <= 1.0:
 			_obstacles[-1]["parked"] = true
 
+func _count_request(counts:Dictionary,key:String)->void:
+	counts[key]=int(counts.get(key,0))+1
+func _obstacle_pool_key(kind:String,roof:bool,seq:int)->String:
+	var key: String = "roof_consist" if roof else "obstacle_"+kind
+	if kind=="consist":
+		key+="_a" if seq%2==0 else "_b"
+	return key
 func _spawn_wave(wave: Dictionary) -> void:
+	# Verify the entire wave can be prepared before publishing any node. The
+	# synchronous tick has no other pool consumers until all members commit.
+	var counts:Dictionary={}
+	var seq:=_entity_id
+	_count_request(counts,_obstacle_pool_key(String(wave["kind"]),false,seq))
+	seq+=1
+	if int(wave.get("companion_lane",-1))>=0:
+		_count_request(counts,_obstacle_pool_key("train",false,seq))
+		seq+=1
+	if bool(wave.get("roof",false)):
+		_count_request(counts,_obstacle_pool_key("consist",true,seq))
+		counts["coin"]=10
+	else:
+		counts["coin"]=RoutePlanner.TRAIL_OFFSETS.size()
+	if not String(wave["reward"]).is_empty():
+		_count_request(counts,"power_"+String(wave["reward"]))
+	if not _gameplay_pool.can_reserve(counts):
+		# Clear fallback: never publish a partial hazard course. The planned
+		# safe lane remains clear. Stress tests require zero rejected waves.
+		push_warning("Wave omitted: reserved capacity unavailable.")
+		return
 	if _capture_witness_enabled:
 		_capture_waves.append(wave.duplicate(true))
 	var center := float(wave["center"])
@@ -1924,7 +1988,7 @@ func _spawn_wave(wave: Dictionary) -> void:
 	var roof := bool(wave.get("roof",false))
 	if roof:
 		_spawn_obstacle(safe_lane,"consist",_distance-center,1.0,true)
-		_roof_courses.append({"center": center, "lane": safe_lane})
+		_roof_courses.append({"center": center, "lane": safe_lane,"support_id":2*_entity_id})
 		for offset in [-21,-16,-11,9,14,19,25]:
 			_spawn_coin(safe_lane,_distance-center-float(offset),RoofCourse.height_at(float(offset)),"roof")
 		for offset in [-3,0,3]:
@@ -2045,10 +2109,8 @@ func _prepare_train_audio(train: Node3D) -> void:
 	train.add_child(wheels)
 
 func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 1.0, roof: bool = false) -> void:
-	var key: String = "roof_consist" if roof else "obstacle_"+kind
-	if kind=="consist":
-		key+="_a" if _entity_id%2==0 else "_b"
-	var node:=_gameplay_pool.acquire(key)
+	var key:=_obstacle_pool_key(kind,roof,_entity_id)
+	var node:=_gameplay_pool.reserve(key)
 	if node==null:
 		return
 	node.position=Vector3(LANES[lane],0,z)
@@ -2059,6 +2121,7 @@ func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 
 	if _capture_witness_enabled and HazardProfiles.is_train(kind) and approach_ratio>1.0:
 		_capture_seen_moving_train=true
 	var half_length:=RoofCourse.COURSE_HALF if roof else HazardProfiles.half_depth(kind)
+	_gameplay_pool.commit(node)
 	_obstacles.append({"id":_next_entity_id(),"node":node,"lane":lane,"kind":kind,"hit":false,"passed":false,"half_length":half_length,"warned":false,"approach_ratio":approach_ratio,"roof":roof})
 
 # Generic high-contrast warning paint, not borrowed reference artwork.
@@ -2115,13 +2178,14 @@ func _create_coin() -> Node3D:
 	return node
 
 func _spawn_coin(lane: int,z: float,elevation: float=0.0,surface: String="ground")->void:
-	var node:=_gameplay_pool.acquire("coin")
+	var node:=_gameplay_pool.reserve("coin")
 	if node==null:
 		return
 	node.position=Vector3(LANES[lane],0.95+elevation,z)
 	node.rotation=Vector3.ZERO
 	node.set_meta("pickup_elevation",elevation)
 	node.set_meta("pickup_surface",surface)
+	_gameplay_pool.commit(node)
 	_coins.append({"id":_next_entity_id(),"node":node,"lane":lane})
 
 func _create_powerup(kind:String) -> Node3D:
@@ -2150,12 +2214,13 @@ func _create_powerup(kind:String) -> Node3D:
 	return node
 
 func _spawn_powerup(lane:int,z:float,kind:String,elevation:float=0.0)->void:
-	var node:=_gameplay_pool.acquire("power_"+kind)
+	var node:=_gameplay_pool.reserve("power_"+kind)
 	if node==null:
 		return
 	node.position=Vector3(LANES[lane],1.2+elevation,z)
 	node.rotation=Vector3.ZERO
 	node.set_meta("pickup_elevation",elevation)
+	_gameplay_pool.commit(node)
 	_powerups.append({"id":_next_entity_id(),"node":node,"lane":lane,"kind":kind})
 
 func _powerup_color(kind: String) -> Color:
