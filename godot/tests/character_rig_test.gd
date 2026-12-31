@@ -62,7 +62,14 @@ func _run() -> void:
 	require(game._player_anim.assigned_animation == "jump", "actual jump clip")
 	require(absf(game._player_anim.current_animation_position - 12.0 / 60.0) < 0.02, "jump samples fixed physics time")
 	require(game._player.position.y > game.PLAYER_Y, "motor independently elevates skinned runner")
+	# Let the actual renderer initialize and drain deferred texture uploads before teardown.
+	if DisplayServer.get_name() != "headless":
+		for frame in range(3):
+			await RenderingServer.frame_post_draw
 	game.queue_free()
 	await process_frame
+	if DisplayServer.get_name() != "headless":
+		for frame in range(3):
+			await RenderingServer.frame_post_draw
 	print("character_rig_test failures=", failures)
 	quit(0 if failures == 0 else 1)
