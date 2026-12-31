@@ -63,6 +63,7 @@ jobs:
             --quit-after 900 \
             -- \
             --capture-gameplay \
+            --capture-original-audio \
             --capture-dir="$RUNNER_TEMP/gameplay-captures" 2>&1 | tee godot-capture.log
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:" godot-capture.log; then
             echo "Godot gameplay capture reported errors" >&2
@@ -72,9 +73,14 @@ jobs:
           pngs=("$RUNNER_TEMP/gameplay-captures"/gameplay_*.png)
           test "${#pngs[@]}" -ge 7
           grep -F "CAPTURE_WITNESS running=true" godot-capture.log | grep -F "jump=true slide=true metro=true"
+          grep -F "CAPTURE_VOICE id=case_intro audio=true" godot-capture.log
+          grep -F "CAPTURE_VOICE id=incoming_train audio=true" godot-capture.log
           ffmpeg -v error -y -i "$RUNNER_TEMP/gameplay-captures/route.avi" \
-            -an -c:v libx264 -preset fast -crf 24 -pix_fmt yuv420p \
+            -map 0:v:0 -map 0:a:0 -c:a aac -b:a 96k -c:v libx264 -preset fast -crf 24 -pix_fmt yuv420p \
             "$RUNNER_TEMP/gameplay-captures/route-preview.mp4"
+          ffmpeg -hide_banner -i "$RUNNER_TEMP/gameplay-captures/route-preview.mp4" -vn -af volumedetect -f null - 2> "$RUNNER_TEMP/gameplay-captures/audio-levels.log"
+          grep -E 'mean_volume: -?[0-9.]+ dB' "$RUNNER_TEMP/gameplay-captures/audio-levels.log"
+          awk '/mean_volume:/ { if ($(NF-1) > -65) ok=1 } END {exit !ok}' "$RUNNER_TEMP/gameplay-captures/audio-levels.log"
           duration="$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$RUNNER_TEMP/gameplay-captures/route-preview.mp4")"
           awk -v seconds="$duration" 'BEGIN {exit !(seconds >= 29.5 && seconds <= 30.5)}'
           rm "$RUNNER_TEMP/gameplay-captures/route.avi"
@@ -89,5 +95,7 @@ jobs:
             station-render-test.log
             character-render-test.log
             pause-render-test.log
+            platform-crowd-render-test.log
+            ${{ runner.temp }}/gameplay-captures/audio-levels.log
             ${{ runner.temp }}/gameplay-captures/*.png
             ${{ runner.temp }}/gameplay-captures/route-preview.mp4

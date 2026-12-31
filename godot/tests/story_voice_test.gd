@@ -27,12 +27,12 @@ func _run() -> void:
 	director.advance(5.0)
 	require(not director.play_event("incoming_train"), "per-cue cooldown")
 	require(director.play_event("platform_seven"), "PA eligible")
-	require(cues[-1].begins_with("PA:"), "matching subtitle")
-	if "--private-story-voice-preview" in OS.get_cmdline_user_args():
-		require(director._voice.stream is AudioStreamMP3, "private sample MP3 loads")
-		require(director._voice.stream.get_length() > 1.0, "decoded sample duration")
-	else:
-		require(director._voice.stream == null, "unavailable voice still shows original caption")
+	require(cues[-1].begins_with("घोषणा:"), "matching subtitle")
+	require(director._voice.stream is AudioStreamMP3 and director._voice.playing, "actual shipped original speech plays")
+	require(director._voice.stream.get_length() > 1.0, "decoded original sample duration")
+	for id in StoryVoice.CUES:
+		var clip := director._resolve_stream(id)
+		require(clip is AudioStreamMP3 and clip.get_length() >= 0.7 and clip.get_length() <= 8.0, "actual original MP3 for " + id)
 	director.advance(10.0)
 	require(not director.play_event("next_station"), "global PA spacing avoids chatter pileup")
 	director.advance(40.0)
@@ -45,5 +45,23 @@ func _run() -> void:
 	director.reset()
 	require(director.play_event("case_intro"), "retry resets event cooldowns")
 	require(music.volume_db == 0.0, "retry restored original volume")
+	director.set_audio_enabled(false)
+	require(not director._voice.playing, "effects off stops existing dialogue")
+	director.reset()
+	require(director.play_event("vendor_chai"), "vendor context accepted")
+	require(cues[-1].begins_with("विक्रेता:") and not director._voice.playing, "muted voice still has matching caption")
+	director.set_audio_enabled(true)
+	require(not director._voice.playing, "enabling effects never replays old cues")
+	require(director.play_event("incoming_train") and director._voice.playing, "new warning preempts vendor with actual audio")
+	director.set_audio_paused(true)
+	require(director._voice.stream_paused, "pause freezes original dialogue")
+	director.set_audio_paused(false)
+	director.reset()
+	# A playing MP3 decoder is released by the audio server on a later mix.
+	await create_timer(0.2).timeout
+	director.queue_free()
+	music.queue_free()
+	await process_frame
+	await create_timer(0.1).timeout
 	print("story_voice_test failures=", failures, " captions=", cues.size())
 	quit(0 if failures == 0 else 1)

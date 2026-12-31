@@ -15,6 +15,7 @@ const WALK_SPAN := 1.44
 var actors: Array[Dictionary] = []
 var active_count := 0
 var elapsed := 0.0
+var vendor_cue_pending := false
 
 func build(segment: Node3D, slot: int) -> void:
 	# The chai counter is installed only in even-numbered chunks.
@@ -36,7 +37,7 @@ func _add(segment: Node3D, model: PackedScene, role: String, base: Vector3, yaw:
 	animation.play(clip, 0.0, 0.66 if clip == "walk" else 0.9)
 	animation.advance(0.0)
 	actor.visible = false
-	actors.append({"actor": actor,"animation":animation,"base":base,"yaw":yaw,"clip":clip,"phase":float(slot)*0.74})
+	actors.append({"actor": actor,"animation":animation,"base":base,"yaw":yaw,"clip":clip,"phase":float(slot)*0.74,"vendor_triggered":false})
 
 func _find_animation(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
@@ -49,7 +50,9 @@ func _find_animation(node: Node) -> AnimationPlayer:
 
 func reset() -> void:
 	elapsed = 0.0
+	vendor_cue_pending = false
 	for item in actors:
+		item["vendor_triggered"] = false
 		var actor := item["actor"] as Node3D
 		actor.position = item["base"]
 		actor.rotation.y = item["yaw"]
@@ -63,6 +66,8 @@ func update(delta: float) -> void:
 	for item in actors:
 		var actor := item["actor"] as Node3D
 		var z := actor.global_position.z
+		if item["clip"] == "idle" and z < -30.0:
+			item["vendor_triggered"] = false # segment recycled far ahead
 		if z >= NEAR_Z and z <= REAR_Z:
 			candidates.append({"item":item,"distance":absf(z)})
 	# Only the nearest four may update skinning or render. Selection is deterministic
@@ -78,6 +83,9 @@ func update(delta: float) -> void:
 		if not actor.visible:
 			continue
 		active_count += 1
+		if delta > 0.0 and item["clip"] == "idle" and not item["vendor_triggered"] and actor.global_position.z >= -13.0 and actor.global_position.z < -2.0:
+			item["vendor_triggered"] = true
+			vendor_cue_pending = true
 		if item["clip"] == "walk":
 			# Triangle path, 0.72 m/s in its own chunk. Turn only at endpoints.
 			# The station scroll is separate from NPC locomotion.
@@ -88,3 +96,8 @@ func update(delta: float) -> void:
 			actor.rotation.y = 0.0 if forward else PI
 		var animation := item["animation"] as AnimationPlayer
 		animation.advance(delta)
+
+func consume_vendor_cue() -> bool:
+	var pending := vendor_cue_pending
+	vendor_cue_pending = false
+	return pending

@@ -3,17 +3,19 @@ extends Node
 ## Original captions and stable context IDs. MP3 files are optional; absence is not an error.
 ## Production assets go in the curated, rights-reviewed story directory only.
 signal caption_requested(text: String, duration: float)
+signal cue_started(id: String, audio_playing: bool)
 
 const CUES := {
-	"case_intro": {"text": "Detective: Arre! Woh ticket lekar bhaag raha hai!", "priority": 20, "cooldown": 8.0, "duration": 3.0},
-	"platform_seven": {"text": "PA: Passengers, please pay attention. The next train will arrive on platform seven.", "priority": 30, "cooldown": 40.0, "group": "pa", "duration": 4.0},
-	"express_coach": {"text": "Detective: Ticket mil gaya. Ab nazar rakho!", "priority": 20, "cooldown": 25.0, "duration": 3.0},
-	"next_station": {"text": "PA: Next stop, Chai Chowk.", "priority": 30, "cooldown": 40.0, "group": "pa", "duration": 3.0},
-	"night_yard": {"text": "PA: You are approaching the railway yard.", "priority": 30, "cooldown": 40.0, "group": "pa", "duration": 3.0},
-	"bridge_ahead": {"text": "PA: Caution. Bridge ahead.", "priority": 30, "cooldown": 40.0, "group": "pa", "duration": 3.0},
-	"gained_ground": {"text": "Detective: Bas, ab zyada door nahi!", "priority": 40, "cooldown": 25.0, "duration": 2.5},
-	"caught": {"text": "Detective: Is baar pakad liya. Dobara koshish?", "priority": 100, "cooldown": 0.0, "duration": 3.0},
-	"incoming_train": {"text": "PA: Caution. Train approaching ahead.", "priority": 90, "cooldown": 12.0, "duration": 3.0}
+	"case_intro": {"text": "जासूस: अरे! वो टिकट लेकर भाग रहा है!", "priority": 20, "cooldown": 8.0, "duration": 3.0},
+	"platform_seven": {"text": "घोषणा: यात्रियों कृपया ध्यान दें। अगली ट्रेन प्लेटफॉर्म सात पर आएगी।", "priority": 30, "cooldown": 40.0, "group": "pa", "duration": 4.0},
+	"express_coach": {"text": "जासूस: टिकट मिल गया। अब उस पर नज़र रखो!", "priority": 20, "cooldown": 25.0, "duration": 3.0},
+	"next_station": {"text": "घोषणा: अगला स्टेशन चाय चौक है।", "priority": 30, "cooldown": 40.0, "group": "pa", "duration": 3.0},
+	"night_yard": {"text": "घोषणा: सावधान, आगे रेल यार्ड है।", "priority": 30, "cooldown": 40.0, "group": "pa", "duration": 3.0},
+	"bridge_ahead": {"text": "घोषणा: सावधान, आगे पुल है।", "priority": 30, "cooldown": 40.0, "group": "pa", "duration": 3.0},
+	"gained_ground": {"text": "जासूस: बस, अब ज़्यादा दूर नहीं!", "priority": 40, "cooldown": 25.0, "duration": 2.5},
+	"caught": {"text": "जासूस: इस बार पकड़ लिया। फिर कोशिश करोगे?", "priority": 100, "cooldown": 0.0, "duration": 3.0},
+	"incoming_train": {"text": "घोषणा: सावधान! सामने ट्रेन है!", "priority": 90, "cooldown": 12.0, "duration": 3.0},
+	"vendor_chai": {"text": "विक्रेता: चाय गरम! गरम चाय!", "priority": 10, "cooldown": 14.0, "duration": 2.4}
 }
 const APPROVED_ROOT := "res://assets/audio/story/"
 const PREVIEW_ROOT := "user://story-voice-preview/"
@@ -31,6 +33,8 @@ var _last: Dictionary = {}
 var _groups: Dictionary = {}
 var _preview := false
 var _duck := 0.0
+var _audio_enabled := true
+var active_id := ""
 
 func configure(music: AudioStreamPlayer) -> void:
 	_music = music
@@ -48,6 +52,7 @@ func reset() -> void:
 	_groups.clear()
 	_remaining = 0.0
 	_active_priority = -1
+	active_id = ""
 	if is_instance_valid(_voice):
 		_voice.stop()
 		_voice.stream = null
@@ -55,6 +60,12 @@ func reset() -> void:
 	if is_instance_valid(_music):
 		_music.volume_db = _music_base
 	caption_requested.emit("", 0.0)
+
+func set_audio_enabled(value: bool) -> void:
+	_audio_enabled = value
+	if not value and is_instance_valid(_voice):
+		_voice.stop()
+		# Captions remain active, and enabling audio later does not replay an old cue.
 
 func set_audio_paused(value: bool) -> void:
 	if is_instance_valid(_voice):
@@ -66,6 +77,7 @@ func advance(dt: float) -> void:
 	_remaining = maxf(0.0, _remaining - dt)
 	if was_active and _remaining == 0.0:
 		_active_priority = -1
+		active_id = ""
 		caption_requested.emit("", 0.0)
 	var playing := is_instance_valid(_voice) and _voice.playing
 	_duck = move_toward(_duck, DUCK_GAIN if playing else 0.0, dt * (62.5 if playing else 14.3))
@@ -89,13 +101,16 @@ func play_event(id: String) -> bool:
 	if not group.is_empty():
 		_groups[group] = _now
 	_active_priority = priority
+	active_id = id
 	_remaining = float(cue["duration"])
 	if is_instance_valid(_voice):
 		_voice.stop()
 		_voice.stream = _resolve_stream(id)
 		if _voice.stream != null:
 			_remaining = maxf(_remaining, _voice.stream.get_length() + 0.25)
-			_voice.play()
+			if _audio_enabled:
+				_voice.play()
+	cue_started.emit(id, is_instance_valid(_voice) and _voice.playing)
 	caption_requested.emit(String(cue["text"]), _remaining)
 	return true
 

@@ -70,6 +70,9 @@ var _sky_material: ProceduralSkyMaterial
 var _sun: DirectionalLight3D
 var _music: AudioStreamPlayer
 var _sfx: AudioStreamPlayer
+var _night_ambience: AudioStreamPlayer
+const TRAIN_HORN = preload("res://assets/audio/environment/generic_train_horn.ogg")
+const NIGHT_LOOP = preload("res://assets/audio/environment/kolkata_night_loop.ogg")
 var _story_voice: Node
 var _voice_caption: Label
 var presentation_audio_enabled := true
@@ -146,12 +149,15 @@ var _capture_waves: Array[Dictionary] = []
 var _capture_demo_jump := false
 var _capture_demo_slide := false
 var _capture_seen_metro := false
+var _capture_original_audio := false
+var _capture_voice_events: Array[String] = []
 var _coin_materials := {}
 
 func _ready() -> void:
 	# Capture/test sessions must never affect real progress.
 	if "--capture-gameplay" in OS.get_cmdline_user_args():
 		progress_persistence_enabled = false
+		_capture_original_audio = "--capture-original-audio" in OS.get_cmdline_user_args()
 	if progress_persistence_enabled:
 		_progress_data = _progress.load_progress()
 	randomize()
@@ -168,6 +174,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not _paused and _story_voice != null:
 		_story_voice.advance(delta)
+		_update_night_ambience(delta)
 	if _capture_requested:
 		_update_capture(delta)
 
@@ -441,12 +448,21 @@ func _build_world() -> void:
 	_sfx.name = "Sfx"
 	_sfx.volume_db = -8.0
 	add_child(_sfx)
+	_night_ambience = AudioStreamPlayer.new()
+	_night_ambience.name = "KolkataNightAmbience"
+	var night_stream := NIGHT_LOOP.duplicate() as AudioStreamOggVorbis
+	night_stream.loop = true
+	_night_ambience.stream = night_stream
+	_night_ambience.volume_db = -50.0
+	add_child(_night_ambience)
 
 	_story_voice = StoryVoice.new()
 	_story_voice.name = "StoryVoiceDirector"
 	add_child(_story_voice)
 	_story_voice.configure(_music)
 	_story_voice.caption_requested.connect(_show_voice_caption)
+	_story_voice.cue_started.connect(_on_story_cue_started)
+	_story_voice.set_audio_enabled(_effects_enabled())
 
 func _build_hud() -> void:
 	_hud = CanvasLayer.new()
@@ -552,6 +568,7 @@ func _build_hud() -> void:
 	_voice_caption = _make_label("", 22, Color(1.0, 1.0, 1.0))
 	_voice_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_voice_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_voice_caption.add_theme_font_override("font", StationArt.HINDI_FONT)
 	_voice_caption.add_theme_color_override("font_outline_color", Color.BLACK)
 	_voice_caption.add_theme_constant_override("outline_size", 6)
 	_voice_caption.custom_minimum_size.y = 46.0
@@ -641,7 +658,7 @@ func _build_hud() -> void:
 	_pause_music.toggled.connect(func(enabled): _set_audio_setting("music", enabled))
 	menu.add_child(_pause_music)
 	_pause_effects = CheckButton.new()
-	_pause_effects.text = "Sound effects"
+	_pause_effects.text = "Sound effects & dialogue"
 	_pause_effects.button_pressed = bool(_progress_data["effects"])
 	_pause_effects.toggled.connect(func(enabled): _set_audio_setting("effects", enabled))
 	menu.add_child(_pause_effects)
@@ -675,10 +692,14 @@ func _set_audio_setting(key: String, enabled: bool) -> void:
 	_progress_data = updated
 	if key == "music" and not enabled:
 		_music.stop()
-	elif key == "music" and _running and not _paused and presentation_audio_enabled:
+	elif key == "music" and _running and not _paused and presentation_audio_enabled and not _capture_original_audio:
 		_music.play()
-	if key == "effects" and not enabled:
-		_sfx.stop()
+	if key == "effects":
+		_story_voice.set_audio_enabled(_effects_enabled())
+		if not enabled:
+			_sfx.stop()
+			_night_ambience.stop()
+			_stop_train_horns()
 
 func _set_paused(value: bool) -> void:
 	if not _running or _paused == value:
@@ -699,7 +720,12 @@ func _set_paused(value: bool) -> void:
 	_music.stream_paused = value
 	_sfx.stream_paused = value
 	_story_voice.set_audio_paused(value)
-	if not value and presentation_audio_enabled and bool(_progress_data["music"]) and _music.stream != null and not _music.playing:
+	_night_ambience.stream_paused = value
+	for entry in _obstacles:
+		var horn = entry.get("horn_node")
+		if is_instance_valid(horn):
+			horn.stream_paused = value
+	if not value and not _capture_original_audio and presentation_audio_enabled and bool(_progress_data["music"]) and _music.stream != null and not _music.playing:
 		_music.play()
 
 func _panel_style(bg: Color, border: Color, border_width: int = 2, radius: int = 10, margin: int = 12) -> StyleBoxFlat:
@@ -862,6 +888,8 @@ func _capture_frame(index: int) -> void:
 
 func _reset_run(auto_start: bool, seed_override: int = -1) -> void:
 	_story_voice.reset()
+	_stop_train_horns()
+	_sfx.stop()
 	_motor.reset()
 	_gesture.cancel_all()
 	_entity_id = 0
@@ -871,6 +899,10 @@ func _reset_run(auto_start: bool, seed_override: int = -1) -> void:
 	_music.stream_paused = false
 	_sfx.stream_paused = false
 	_story_voice.set_audio_paused(false)
+	_story_voice.set_audio_enabled(_effects_enabled())
+	_night_ambience.stop()
+	_night_ambience.stream_paused = false
+	_night_ambience.volume_db = -50.0
 	_previous_feet = Vector3.ZERO
 	_previous_slide_ticks = 0
 	_pa_pending = auto_start
@@ -922,7 +954,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1) -> void:
 	_status_label.text = "Swipe left/right, swipe up to jump, swipe down to slide."
 	if auto_start:
 		_story_panel.visible = false
-		if presentation_audio_enabled and bool(_progress_data["music"]) and _music.stream != null and not _music.playing:
+		if presentation_audio_enabled and not _capture_original_audio and bool(_progress_data["music"]) and _music.stream != null and not _music.playing:
 			_music.play()
 	else:
 		_music.stop()
@@ -997,6 +1029,8 @@ func _end_run() -> void:
 	_gap_label.text = "DETECTIVE 0.0 m"
 	_status_label.text = "Caught! Tap to try the chase again." if saved else "Caught! Progress could not be saved."
 	_story_voice.play_event("caught")
+	_night_ambience.stop()
+	_stop_train_horns()
 	_music.stop()
 	_play_sfx("res://assets/audio/sfx/ISR_SFX_Crash_001.wav")
 	_start_button.text = "TRY AGAIN"
@@ -1049,10 +1083,13 @@ func _update_world(delta: float) -> void:
 		if segment.position.z > 36.0:
 			segment.position.z -= TRACK_LENGTH * float(_track_segments.size())
 	_crowd.update(delta)
+	if _crowd.consume_vendor_cue():
+		_story_voice.play_event("vendor_chai")
 
 	for i in range(_obstacles.size() - 1, -1, -1):
 		var node := _obstacles[i]["node"] as Node3D
 		node.position.z += _speed * delta
+		_check_train_warning(_obstacles[i])
 		if node.position.z > float(_obstacles[i]["half_length"]) + 16.0:
 			node.queue_free()
 			_obstacles.remove_at(i)
@@ -1120,8 +1157,6 @@ func _spawn_obstacle(lane: int, kind: String, z: float) -> void:
 		visual_y = HazardProfiles.rail_vehicle_base(kind)
 		var shape: Dictionary = HazardProfiles.volumes(kind)[0]
 		size = Vector3(float(shape["width"])*2.0, float(shape["top"]), half_length*2.0)
-		_play_sfx("res://assets/audio/sfx/ISR_SFX_TrainHorn_001.wav")
-		_story_voice.play_event("incoming_train")
 
 	var visual: Node3D = _instance_model(glb_path)
 	if visual != null:
@@ -1151,7 +1186,7 @@ func _spawn_obstacle(lane: int, kind: String, z: float) -> void:
 	_dynamic.add_child(node)
 	if _capture_witness_enabled and kind == "metro":
 		_capture_seen_metro = true
-	_obstacles.append({"id": _next_entity_id(), "node": node, "lane": lane, "kind": kind, "hit": false, "passed": false, "half_length": half_length})
+	_obstacles.append({"id": _next_entity_id(), "node": node, "lane": lane, "kind": kind, "hit": false, "passed": false, "half_length": half_length, "warned": false})
 
 func _coat_coin(model: Node3D) -> void:
 	for child in model.find_children("*", "MeshInstance3D", true, false):
@@ -1375,8 +1410,57 @@ func _update_hud() -> void:
 	_power_label.text = power_text.to_upper()
 	_power_label.get_parent().visible = not parts.is_empty()
 
+func _effects_enabled() -> bool:
+	return presentation_audio_enabled and bool(_progress_data["effects"])
+
+func _on_story_cue_started(id: String, audio_playing: bool) -> void:
+	if _capture_original_audio:
+		if audio_playing:
+			_capture_voice_events.append(id)
+		print("CAPTURE_VOICE id=", id, " audio=", audio_playing, " distance=", _distance)
+
+func _check_train_warning(entry: Dictionary) -> void:
+	if not HazardProfiles.is_train(String(entry["kind"])) or bool(entry.get("warned",false)):
+		return
+	var train := entry["node"] as Node3D
+	var nose := train.position.z + float(entry["half_length"])
+	if nose < -28.0 or nose > 2.0:
+		return
+	entry["warned"] = true
+	_story_voice.play_event("incoming_train")
+	if not _effects_enabled():
+		return
+	var horn := AudioStreamPlayer3D.new()
+	horn.name = "ApproachWarningHorn"
+	horn.stream = TRAIN_HORN
+	horn.position = Vector3(0,1.6,float(entry["half_length"]))
+	horn.unit_size = 14.0
+	horn.max_distance = 46.0
+	horn.volume_db = -12.0
+	train.add_child(horn)
+	entry["horn_node"] = horn
+	horn.play()
+
+func _stop_train_horns() -> void:
+	for entry in _obstacles:
+		var horn = entry.get("horn_node")
+		if is_instance_valid(horn):
+			horn.stop()
+
+func _update_night_ambience(delta: float) -> void:
+	if not is_instance_valid(_night_ambience):
+		return
+	var active := _running and ((_chapter - 1) % CHAPTERS.size() == 3) and _effects_enabled()
+	if active and not _night_ambience.playing:
+		_night_ambience.volume_db = -50.0
+		_night_ambience.play()
+	if _night_ambience.playing:
+		_night_ambience.volume_db = move_toward(_night_ambience.volume_db,-8.0 if active else -50.0,delta*20.0)
+		if not active and _night_ambience.volume_db <= -49.9:
+			_night_ambience.stop()
+
 func _play_sfx(path: String) -> void:
-	if not presentation_audio_enabled or not bool(_progress_data["effects"]):
+	if _capture_original_audio or not _effects_enabled():
 		return
 	var stream := load(path) as AudioStream
 	if stream != null:

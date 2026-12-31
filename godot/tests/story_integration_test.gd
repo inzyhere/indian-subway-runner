@@ -22,16 +22,16 @@ func _run() -> void:
 	require(game.MODEL_PURSUER.resource_path.ends_with("/quaternius/detective.glb"), "detective chases from behind")
 	game._on_start_pressed()
 	require(game._running and not game._story_panel.visible, "home starts exactly once")
-	require(game._voice_caption.text.begins_with("Detective:"), "intro routed through voice captions")
+	require(game._voice_caption.text.begins_with("जासूस:"), "intro routed through voice captions")
 	game._distance = 59.0
 	game._story_voice.advance(10.0)
 	for i in range(6):
 		game._physics_process(1.0/60.0)
-	require(game._voice_caption.text.begins_with("PA:"), "platform PA triggered on route")
+	require(game._voice_caption.text.begins_with("घोषणा:"), "platform PA triggered on route")
 	game._gap = 0.0
 	game._end_run()
 	require(not game._running and game._start_button.visible, "caught state exposes retry")
-	require(game._voice_caption.text.begins_with("Detective:"), "catch preempts platform speech")
+	require(game._voice_caption.text.begins_with("जासूस:"), "catch preempts platform speech")
 	game._chapter = 5
 	game._on_start_pressed()
 	require(game._chapter == 1 and game._distance == 0.0, "retry resets run and chapter")
