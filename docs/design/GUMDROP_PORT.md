@@ -19,3 +19,6 @@
 | Game Over / Info/reward | Real persisted gift count and transaction, results/ack/continue with bright card framing and original record medal |
 
 9-sliced textures, not per-frame vector redraws. Original button 280×92, native derivatives 168×56 (source L/R 42; T30; B34). Panel 300×260 to 120×104. Header ribbon is cropped from original blank header (800×540). Texture resources cached in shared theme. Live 3D camera, controller, story and transaction behavior untouched. No ads, invented purchases, fake milestone claims or new authority pathways. Physical device FPS/touch remains a device gate.
+
+## Android launcher icon
+The new launcher icon combines the existing approved story splash portrait with the actual white-framed Gumdrop purple panel. `tools/art/build_launcher_icons.py` produces the classic square, 432px adaptive foreground/background, and monochrome Android themed icon. Both project config and Android export preset explicitly select these assets. The game, save data and package ID are unchanged; debug version code increments to 6. The Android CI checks APK signature, package, ABI and launcher manifest entries. No external artwork or paid resources were added.
