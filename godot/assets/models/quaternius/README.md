@@ -4,7 +4,7 @@ Source: Quaternius, [Ultimate Modular Characters](https://quaternius.com/packs/u
 
 | Source | Source SHA-256 | Derivative SHA-256 | Triangles |
 |---|---|---|---:|
-| Casual_Hoodie.gltf | dd74886c26998a0fa888b4ce557a0932d7d97b0265dd4c763154d081b7a6cb98 | 7a9ca6adc8ccad3d80e421254f3ee1248e399fbdcae83a1f9fe09110701c78d7 | 15646 |
+| Casual_Hoodie.gltf | dd74886c26998a0fa888b4ce557a0932d7d97b0265dd4c763154d081b7a6cb98 | a1380a9decba3d5afc1ab8c7069e035d61d819c8e7f3f33c03c76c65460720a7 | 15646 |
 | Suit.gltf | 6c89fbb31b96c1a63ad94e3dee0942bd7b34bc789a5d39fd6a6a1738a9214fb3 | 0eafecd1124f4a409f92e517985e6442ff5362e5324b6539b42267b59a794d2c | 18794 |
 
 Each model retains the original 62-joint skeleton and true skin weights. Modifications: welded seams, smooth norms, face subdivision, clothing/skin palette, fictional detective facial hair, removal of unrelated source props, selected idle/run/walk clips and original jump/slide keyframes. Blender 4.3 rebuild script: `tools/art/build_quaternius_character.py`; provide the source file, destination GLB, and role `runner` or `detective`. The binary hashes identify the actual repository files, not a promise of bit-for-bit reproducibility across Blender versions.
@@ -23,3 +23,6 @@ Reproduction: `blender -b -t 3 --python tools/art/build_platform_character.py --
 
 ### Public passengers
 Commuter with backpack: CC0 Adventurer.gltf source SHA-256 `21f7a61afb6bd6cef6961490c367594e3c2fc01ec1f041662131172ce763063e`, derivative SHA-256 `d20432c39467d35e0caa6339b08b97041c83e332aaa0506e637becd93e5f8088`, 28,302 triangles and 62 bones. Original palette adaptation, idle and walk clips, decorative platform-only actor. Rebuild role `commuter`.
+
+### Original articulated roll
+The earlier forward-crouch runner GLB (SHA-256 `7a9ca6adc8ccad3d80e421254f3ee1248e399fbdcae83a1f9fe09110701c78d7`) is the source for the new roll. Reproduce using `tools/art/add_original_roll.py`; all six clips, 62 bones and 15,646 triangles retained. The authored roll folds the same skinned character and rotates the root through a full turn using the existing fixed 38-tick slide motor. Independent reimport measurement of 55 half-tick samples in the low interval gave local maximum 1.0850 and actual scaled/offset height 1.1191, below the modeled game barrier clearance. No reference video motion capture or copyrighted asset was imported.
