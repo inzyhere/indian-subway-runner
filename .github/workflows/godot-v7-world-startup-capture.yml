@@ -11,7 +11,11 @@ permissions:
 jobs:
   world-startup:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      matrix:
+        first: [0, 2, 4, 6]
     env:
       GODOT_VERSION: 4.7.2-stable
     steps:
@@ -30,12 +34,14 @@ jobs:
           cp tools/test/procedural_variation_capture.gd godot/tests/procedural_variation_capture.gd
           "$RUNNER_TEMP/godot/godot" --headless --path godot --editor --quit
       - name: Verify real ordinary generation journey
+        if: matrix.first == 0
         run: |
           set -o pipefail
           timeout 240 "$RUNNER_TEMP/godot/godot" --headless --fixed-fps 30 --path godot --script tests/procedural_variation_capture.gd 2>&1 | tee generation-headless.log
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" generation-headless.log; then exit 1; fi
           grep -F "GEN_CAPTURE_PASS 8 ordinary seeded starts, 16 actual scene witnesses" generation-headless.log
-      - name: Record actual startup and varied runs
+      - name: Record actual startup
+        if: matrix.first == 0
         run: |
           set -o pipefail
           out="$RUNNER_TEMP/world-startup"
@@ -46,16 +52,23 @@ jobs:
           grep -F "startup_pipeline_test checks=8 failures=0" startup-render.log
           test -s "$out/startup_loading.png"
           test -s "$out/startup_interactive_home.png"
-          timeout 1200 xvfb-run -a -s "-screen 0 1280x1600x24" "$exe" --path godot --windowed --resolution 480x854 --audio-driver Dummy --rendering-method gl_compatibility --rendering-driver opengl3 --fixed-fps 30 --write-movie "$out/generation.avi" --script tests/procedural_variation_capture.gd -- --generation-dir="$out" 2>&1 | tee generation-render.log
+          ffmpeg -v error -y -i "$out/startup.avi" -map 0:v:0 -map 0:a:0 -c:v libx264 -preset fast -crf 24 -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart "$out/startup.mp4"
+          rm "$out/startup.avi"
+      - name: Record two actual ordinary starts and runs
+        run: |
+          set -o pipefail
+          out="$RUNNER_TEMP/world-startup"
+          mkdir -p "$out"
+          exe="$RUNNER_TEMP/godot/godot"
+          timeout 900 xvfb-run -a -s "-screen 0 1280x1600x24" "$exe" --path godot --windowed --resolution 480x854 --audio-driver Dummy --rendering-method gl_compatibility --rendering-driver opengl3 --fixed-fps 30 --write-movie "$out/generation.avi" --script tests/procedural_variation_capture.gd -- --generation-dir="$out" --generation-from=${{ matrix.first }} --generation-count=2 2>&1 | tee generation-render.log
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" generation-render.log; then exit 1; fi
-          grep -F "GEN_CAPTURE_PASS 8 ordinary seeded starts, 16 actual scene witnesses" generation-render.log
-          test "$(grep -c '^GEN_WITNESS ' generation-render.log)" -eq 16
-          test "$(find "$out" -name 'generation_*.png' -type f -size +0c | wc -l)" -eq 16
-          for name in startup generation; do
-            ffmpeg -v error -y -i "$out/$name.avi" -map 0:v:0 -map 0:a:0 -c:v libx264 -preset fast -crf 24 -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart "$out/$name.mp4"
-            rm "$out/$name.avi"
-          done
+          grep -F "GEN_CAPTURE_PASS 2 ordinary seeded starts, 4 actual scene witnesses" generation-render.log
+          test "$(grep -c '^GEN_WITNESS ' generation-render.log)" -eq 4
+          test "$(find "$out" -name 'generation_*.png' -type f -size +0c | wc -l)" -eq 4
+          ffmpeg -v error -y -i "$out/generation.avi" -map 0:v:0 -map 0:a:0 -c:v libx264 -preset fast -crf 24 -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart "$out/generation-${{ matrix.first }}.mp4"
+          rm "$out/generation.avi"
       - name: Inspect actual detailed character meshes and running poses
+        if: matrix.first == 0
         run: |
           set -o pipefail
           out="$RUNNER_TEMP/world-startup/character-witness"
@@ -67,7 +80,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v7-world-startup-capture
+          name: v7-world-startup-capture-${{ matrix.first }}
           path: |
             generation-headless.log
             startup-render.log

@@ -8,6 +8,8 @@ const STEP:=1.0/60.0
 var game:Node
 var output_dir:=""
 var witnesses:=0
+var first_variant:=0
+var variant_count:=8
 
 func _initialize()->void:
 	call_deferred("_run")
@@ -33,6 +35,9 @@ func _witness(index:int,stage:String,d:Dictionary)->void:
 func _run()->void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--generation-dir="): output_dir=arg.trim_prefix("--generation-dir=")
+		elif arg.begins_with("--generation-from="): first_variant=int(arg.trim_prefix("--generation-from="))
+		elif arg.begins_with("--generation-count="): variant_count=int(arg.trim_prefix("--generation-count="))
+	assert(first_variant>=0 and variant_count>0 and first_variant+variant_count<=8)
 	if not output_dir.is_empty(): DirAccess.make_dir_recursive_absolute(output_dir)
 	game=(load("res://main.tscn") as PackedScene).instantiate()
 	game.progress_persistence_enabled=false
@@ -44,7 +49,7 @@ func _run()->void:
 	var total_ticks:=0
 	# Known deterministic mapping derived from the versioned stream, rather
 	# than random GUI automation. Each start uses a different station AND train.
-	for index in range(8):
+	for index in range(first_variant,first_variant+variant_count):
 		var seed_value:=-1
 		for candidate in range(8192):
 			var d:=Gen.describe(candidate)
@@ -77,7 +82,7 @@ func _run()->void:
 		game._capture_witness_enabled=false
 		game._go_home()
 		await _frames(4)
-	assert(stations.size()==8 and formations.size()==8 and witnesses==16)
+	assert(stations.size()==variant_count and formations.size()==variant_count and witnesses==2*variant_count)
 	if is_instance_valid(game._audio):game._prepare_capture_shutdown()
 	game.set_process(false)
 	game.set_physics_process(false)
@@ -93,5 +98,5 @@ func _run()->void:
 	await _frames(5)
 	OS.delay_msec(200)
 	game=null
-	print("GEN_CAPTURE_PASS 8 ordinary seeded starts, 16 actual scene witnesses, ",total_ticks," virtual units travelled")
+	print("GEN_CAPTURE_PASS ",variant_count," ordinary seeded starts, ",2*variant_count," actual scene witnesses, ",total_ticks," virtual units travelled, first=",first_variant)
 	call_deferred("quit")
