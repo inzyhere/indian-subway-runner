@@ -10,6 +10,7 @@ const AlignedTrack = preload("res://scripts/world/aligned_track.gd")
 const StationArt = preload("res://scripts/world/station_art.gd")
 const Neighbourhood = preload("res://scripts/world/neighbourhood.gd")
 const ProgressStore = preload("res://scripts/save/progress_store.gd")
+const PlatformCrowd = preload("res://scripts/world/platform_crowd.gd")
 
 const LANES = [-2.5, 0.0, 2.5]
 const TRACK_LENGTH := 36.0
@@ -101,6 +102,7 @@ var _story_line: Label
 var _story_hint: Label
 var _story_button: Button
 var _track_segments: Array[Node3D] = []
+var _crowd = PlatformCrowd.new()
 var _obstacles: Array[Dictionary] = []
 var _coins: Array[Dictionary] = []
 var _powerups: Array[Dictionary] = []
@@ -391,6 +393,7 @@ func _build_world() -> void:
 			if props_kit != null:
 				StationArt.replace_tea_counter(props_kit)
 				segment.add_child(props_kit)
+		_crowd.build(segment, i)
 
 	_player = Node3D.new()
 	_player.name = "Player"
@@ -881,6 +884,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1) -> void:
 
 	for i in range(_track_segments.size()):
 		_track_segments[i].position.z = -144.0 + float(i) * TRACK_LENGTH
+	_crowd.reset()
 
 	_lane = 1
 	_jump_y = 0.0
@@ -1044,6 +1048,7 @@ func _update_world(delta: float) -> void:
 		segment.position.z += _speed * delta
 		if segment.position.z > 36.0:
 			segment.position.z -= TRACK_LENGTH * float(_track_segments.size())
+	_crowd.update(delta)
 
 	for i in range(_obstacles.size() - 1, -1, -1):
 		var node := _obstacles[i]["node"] as Node3D
