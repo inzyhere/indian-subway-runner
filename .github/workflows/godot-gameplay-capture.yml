@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/godot-gameplay-capture.yml"
+      - "godot/scripts/main.gd"
 
 permissions:
   contents: read
@@ -91,6 +92,7 @@ jobs:
           grep -F "CAPTURE_WITNESS running=true" godot-capture.log | grep -F "jump=true slide=true metro=true moving=true roof=true" | grep -F "low_clear=true high_clear=true pursuer_action=true roll=true"
           grep -F "COACH_ROOF_TRANSFER" godot-capture.log
           grep -F "CAPTURE_INTRO completed" godot-capture.log
+          grep -F "CAPTURE_STORY phone_with_runner=true" godot-capture.log | grep -F "valid_pair=true"
           grep -F "CAPTURE_HANDOFF speed=3.8" godot-capture.log
           grep -F "CAPTURE_SHUTDOWN drained" godot-capture.log
           grep -E "CAPTURE_TERRITORY animals=true traffic=[1-9][0-9]* living_animals=6 road=true farmland=true jungle=true ghat=true randomized=[1-9][0-9]* mandir=true masjid=true" godot-capture.log

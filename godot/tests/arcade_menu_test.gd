@@ -1,6 +1,7 @@
 extends SceneTree
 const Menu = preload("res://scripts/ui/arcade_menu.gd")
 const Store = preload("res://scripts/save/progress_store.gd")
+const Catalog = preload("res://scripts/world/skin_catalog.gd")
 var failures := 0
 func _initialize() -> void:
 	call_deferred("_run")
@@ -20,9 +21,11 @@ func _run() -> void:
 	require(menu.visible and menu.current=="characters" and menu._preview_actor!=null,"actual character preview in Characters")
 	var classic := menu._preview_actor.get_instance_id()
 	var warmed := {}
+	require(menu._preview_actors.size()==Catalog.rows().size(),"all runner-eligible imported variants prewarmed")
 	for id in menu._preview_actors:
 		warmed[id] = menu._preview_actors[id].get_instance_id()
-		require(menu._preview_animators[id].get_animation_library(&"")==menu._preview_library,"preview reuses validated animation library")
+		var profile: String = menu._preview_profiles.get(id,"")
+		require(not profile.is_empty() and menu._preview_animators[id].get_animation_library(&"")==menu._preview_libraries[profile],"preview shares animation library only within validated rig profile")
 	menu._preview_id="metro"
 	menu._apply_preview()
 	require(menu._preview_name.text=="Metro blue","locked outfit preview selected")
@@ -50,8 +53,11 @@ func _run() -> void:
 	require(menu.current=="missions","mission milestones route")
 	menu.show_screen("records",next)
 	require(menu.current=="records","records screen")
+	var backs := [0]
+	menu.close_requested.connect(func(): backs[0]+=1)
+	require(menu.handle_back() and backs[0]==1,"Catalogue Back uses authoritative navigation")
 	menu.show_screen("results",next,{"score":123,"distance":88,"coins":9})
-	require(menu.current=="results" and menu._result["coins"]==9,"results reflect actual run numbers")
+	require(menu.current=="results" and menu._result["coins"]==9 and menu._title.text=="PHONE RECOVERED","results reflect actual run numbers and recovered story")
 	menu.hide_screen(true)
 	require(not menu.visible and menu.current.is_empty(),"close clears overlay")
 	await process_frame

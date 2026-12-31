@@ -33,10 +33,11 @@ var gravel_contacts := 0
 var metal_contacts := 0
 var landings := 0
 
-func _player(label: String, gain: float) -> AudioStreamPlayer:
+func _player(label: String, gain: float, route: StringName=&"Foley") -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	p.name = label
 	p.volume_db = gain
+	p.bus = route if AudioServer.get_bus_index(route)>=0 else &"Master"
 	add_child(p)
 	return p
 
@@ -44,10 +45,10 @@ func configure() -> void:
 	for clip in GRAVEL + METAL + ["gravel_land", "metal_land", "station_crowd", "sparrow", "reaction", "coin_collect", "roll_gravel", "ui_click", "gravel_impact", "runner_breath", "runner_cloth"]:
 		_clips[clip] = load(ROOT + clip + ".ogg") as AudioStreamOggVorbis
 	_step = _player("RealFootContacts", -9.0)
-	_station = _player("RealStationCrowd", -22.0)
-	_birds = _player("RealBirds", -25.0)
-	_reaction = _player("HumanReaction", -9.0)
-	_coin = _player("CoinCollection", -3.0)
+	_station = _player("RealStationCrowd", -22.0, &"Ambient")
+	_birds = _player("RealBirds", -25.0, &"Ambient")
+	_reaction = _player("HumanReaction", -9.0, &"Voice")
+	_coin = _player("CoinCollection", -6.0, &"UI")
 	_coin.stream = _clips["coin_collect"]
 	_action = _player("RecordedAction", -10.0)
 	_breath = _player("RunnerExertion", -17.0)
@@ -144,7 +145,7 @@ func coin(pitch: float = 1.0) -> void:
 		coin_events += 1
 
 func action(kind: String, on_roof: bool = false) -> void:
-	if not _enabled or _paused or (not _active and kind not in ["ui","impact"]):
+	if not _enabled or _paused or (not _active and kind not in ["ui","impact","caught","recovery"]):
 		return
 	var sound := ""
 	var gain := -9.0
@@ -158,6 +159,12 @@ func action(kind: String, on_roof: bool = false) -> void:
 		"impact":
 			sound = "metal_land" if on_roof else "gravel_impact"
 			gain = -13.0
+		"caught":
+			sound = "gravel_impact"
+			gain = -11.0
+		"recovery":
+			sound = "metal_a" if on_roof else "gravel_land"
+			gain = -13.0
 		"ui":
 			sound = "ui_click"
 			gain = -12.0
@@ -167,6 +174,8 @@ func action(kind: String, on_roof: bool = false) -> void:
 	if not sound.is_empty():
 		_action.stop()
 		_action.volume_db = gain
+		var route: StringName = &"UI" if kind in ["ui","reward"] else &"Foley"
+		_action.bus = route if AudioServer.get_bus_index(route)>=0 else &"Master"
 		_action.stream = _clips[sound]
 		_action.play()
 
@@ -247,6 +256,19 @@ func _play_contact(sample_name: String) -> void:
 		return
 	_step.stream = _clips[sample_name]
 	_step.play()
+
+# Called by AudioManager after applying the shared default bus layout.
+func route_buses() -> void:
+	for p: AudioStreamPlayer in [_step,_action,_breath,_cloth]:
+		if is_instance_valid(p):
+			p.bus=&"Foley"
+	for p: AudioStreamPlayer in [_station,_birds]:
+		if is_instance_valid(p):
+			p.bus=&"Ambient"
+	if is_instance_valid(_reaction):
+		_reaction.bus=&"Voice"
+	if is_instance_valid(_coin):
+		_coin.bus=&"UI"
 
 func shutdown() -> void:
 	for p in [_step,_station,_birds,_reaction,_coin,_action,_breath,_cloth]:

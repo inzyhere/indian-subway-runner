@@ -1,0 +1,14 @@
+# Story overhaul: actual source integration
+
+Owner's revised fictional premise supersedes the old ticket-collector narrative. The chase begins with a brief animated phone handoff; the owner follows the runner. A single prewarmed narrative phone changes holder and is recovered during the caught animation. It is not a collectible, inventory item or money reward. No real-world technique is represented.
+
+- Keep a single fixed-step world-scroll and swept collision authority. On the first actual harmful contact, `_begin_caught()` latches the state, disables running input/world advance, snapshots and attempts the existing durable receipt once, and begins a short 0.85 s presentation. Equal-time harmful contacts precede collectible hits. The recovery returns the phone, then `_end_run()` projects the already saved or retry-required result. Pausing/backgrounding freezes the recovery clock. No collision shield immunity; the historical shield identifier grants a short score/sprint boost instead.
+- `run_phase()` projects HOME, OPENING, RUNNING, PAUSED, CAUGHT_ANIMATION, RESULTS over the existing authoritative flags; no second motor. Same-world replay replays the 2.4-second introduction. Earned Headstart still has a certified empty opening corridor, not immunity, and accelerates continuously after the intro. Reward/coin save semantics preserved.
+- Original phone art is a simple prewarmed case and screen. Story pose uses actual rig Wrist.R when available; authored owner variants and motion are separate roster work. Existing character IDs retained.
+- Closer chase framing (0, 4.8, 6.8), -18° and FOV 60–62; warm art work in STORY_ART_POLISH.md. Ground/roof/bridge physics unchanged. A tagged decorative overpass sight cutaway is visual-only and excludes playable bridge; no per-tick search. Actual device FPS not claimed.
+- Keep scene and test contracts for existing progression and routes. Existing direct `_begin_chase()` and `_end_run()` methods remain as deterministic fixture entrypoints; real UI uses story opening and first-impact latch. Actual story integration regression covers receipt, phone recovery, paused catch, replay; contact suite tests first-impact latch and still tests low/high clearance, side posts and moving trains.
+
+Verification in progress: pinned CI and actual rendered walkthrough must pass after independent roster/audio/UI patches integrate; physical Android performance remains unverified.
+
+## Launch artwork
+The previous TC splash is replaced by an original generated illustrative interpretation of the new fictional story (not a screenshot or a depiction of the actual gameplay models). Asset `godot/assets/ui/runner_splash.png`, SHA256 95a06869c1a451291b0c96bc290348dd7bec9e61071ebb848c1b53ecf5d127b0. No reference art, logo or protected media copied. Existing project and warm-up cover reference this same path. Audio remains real recorded assets; no AI audio.

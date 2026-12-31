@@ -20,7 +20,7 @@ func _run()->void:
 	var player_id:int=game._player.get_instance_id()
 	var ui_id:int=game._ui_flow.shell.get_instance_id()
 	var model_count:int=game._skin_bindings.size()
-	require(model_count==4 and game._player_body==game._skin_manager.actor("classic"),"actual cached four real GLB actors")
+	require(model_count==7 and game._player_body==game._skin_manager.actor("classic"),"actual seven cached real runner GLB actors")
 	require(game._ui_flow.shell.current_screen()=="home" and game._ui_flow.shell.is_visible_in_tree() and not game._story_panel.is_visible_in_tree(),"live title visible, old dark box gone")
 	var starter:Dictionary=game._progress_data.duplicate(true)
 	starter["coins_total"]=1200
@@ -38,9 +38,10 @@ func _run()->void:
 	require(game._player_body==game._skin_manager.actor("monsoon"),"actual new garment activated")
 	game._go_home()
 	game._start_headstart()
-	require(game._running and game._progress_data["active_headstart"] and game._progress_data["headstarts"]==0,"earned headstart consumed")
-	require(game._tutorial_spawned and game._score_multiplier()==2,"headstart certified corridor")
-	for i in range(35):
+	require(game._opening_active and game._progress_data["active_headstart"] and game._progress_data["headstarts"]==0,"earned headstart consumed")
+	for i in range(144): game._physics_process(1.0/60.0)
+	require(game._running and game._tutorial_spawned and game._score_multiplier()==2,"headstart intro and certified corridor")
+	for i in range(120):
 		game._physics_process(1.0/60.0)
 	require(game._distance>5.0 and game._speed>18.0 and game._running,"headstart accelerates on real track")
 	var lane:int=game._motor.lane

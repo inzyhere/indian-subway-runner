@@ -81,7 +81,7 @@ func _run()->void:
 				break
 		assert(game._running and jumped and landed and game._motor.lane==target_lane and absf(game._support_solver.y-3.2)<0.002,"actual moving train roof landing at "+str(speed))
 		print("ACTUAL_MOVING_ROOF_TRANSFER speed=",speed," extra=",moving_h["move_speed"]," y=",game._support_solver.y," lane=",game._motor.lane)
-	# An oncoming front at ground height is lethal without shield.
+	# Any genuine oncoming front impact is terminal.
 	game._reset_run(true,7)
 	game._spawn_obstacle(1,"moving_coach",-6.9)
 	game._previous_feet=Vector3.ZERO
@@ -94,7 +94,7 @@ func _run()->void:
 	game._previous_feet=Vector3.ZERO
 	game._tick_displacement=.6
 	game._check_collisions()
-	assert(game._running and game._shield_charges==0,"shield absorbs moving coach front")
+	assert(not game._running and game._caught_active,"legacy shield cannot absorb first genuine impact")
 	assert(game._gameplay_pool.exhausted==0 and game._gameplay_pool.rejected_waves==0)
 	print("ARCADE_COACH_RUNTIME_PASS three stationary and three moving roof transfers")
 	game.queue_free()

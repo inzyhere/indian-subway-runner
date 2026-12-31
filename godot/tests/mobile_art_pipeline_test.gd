@@ -38,7 +38,7 @@ func _run()->void:
 	for k in range(120):
 		j.tick(1.0/60.0,-25,20,true,false,0)
 	assert(j.bank<deg_to_rad(-17.0) and j.bank>=deg_to_rad(-18.0)-.001)
-	assert(is_equal_approx(j.target_fov(18.0),62.0) and is_equal_approx(j.target_fov(36.0),64.0))
+	assert(is_equal_approx(j.target_fov(18.0),60.0) and is_equal_approx(j.target_fov(36.0),62.0))
 	j.foot_plant(Vector3.ZERO,false,true)
 	assert(j.dust_events==0)
 	j.foot_plant(Vector3.ZERO,true,false)

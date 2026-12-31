@@ -111,8 +111,8 @@ func _run() -> void:
 	beam.position.z=4.0
 	game._update_player(Motor.STEP)
 	require(game._motor.slide_ticks==0,"clear overhead releases held low pose")
-	require(is_equal_approx(game._camera.rotation_degrees.x,-22.0),"actual high-angle chase pitch")
-	require(absf(game._camera_base.y-6.2)<0.001 and absf(game._camera_base.z-8.5)<0.001,"actual requested chase offset")
+	require(is_equal_approx(game._camera.rotation_degrees.x,-18.0),"actual closer chase pitch")
+	require(absf(game._camera_base.y-4.8)<0.001 and absf(game._camera_base.z-6.8)<0.001,"actual requested chase offset")
 	game._spawn_coin(1,-4)
 	var coin: Node3D = game._coins[-1]["node"]
 	var gold_count := 0

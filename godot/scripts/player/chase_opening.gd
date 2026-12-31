@@ -12,7 +12,8 @@ const PLAYER_START_YAW := 1.32
 const DETECTIVE_START_YAW := -1.82
 const HOME_CAMERA := Vector3(2.7,2.1,5.1)
 const HOME_TARGET := Vector3(0.50,1.05,-0.05)
-const GAME_TARGET := Vector3(0,0.543632,-5.5) # 22° at the high chase camera offset.
+const GAME_PITCH := -18.0
+const TARGET_Z := -5.5
 
 static func _progress(t: float, start: float, duration: float) -> float:
 	return clampf((t-start)/duration,0.0,1.0)
@@ -60,7 +61,8 @@ static func sample(t: float, game_camera: Vector3) -> Dictionary:
 	var camera_blend := _ease(_progress(t,0.36,DURATION-0.36))
 	var player_world: Vector3 = player["position"]
 	var camera := HOME_CAMERA.lerp(player_world+game_camera,camera_blend)
-	var target := HOME_TARGET.lerp(player_world+GAME_TARGET,camera_blend)
+	var game_target:=Vector3(0.0,game_camera.y+tan(deg_to_rad(GAME_PITCH))*(game_camera.z-TARGET_Z),TARGET_Z)
+	var target := HOME_TARGET.lerp(player_world+game_target,camera_blend)
 	return {"player":player,"detective":detective,"camera":camera,"target":target}
 
 static func rebase_vector(pos: Vector3, player_pos: Vector3) -> Vector3:

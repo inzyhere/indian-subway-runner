@@ -3,6 +3,7 @@ extends SceneTree
 const HUD = preload("res://scenes/ui/arcade_hud.tscn")
 const MENU = preload("res://scenes/ui/arcade_shell.tscn")
 var failures := 0
+var audio_events: Array[Dictionary] = []
 var calls := {"pause":0, "start":0, "characters":0, "shop":0, "missions":0, "open":0, "ack":0, "play_again":0, "resume":0, "headstart":0, "settings":0, "records":0, "gifts":0, "home":0, "retry_save":0, "audio":0}
 
 func _initialize() -> void:
@@ -38,7 +39,7 @@ func _run_test() -> void:
 	menu.home_requested.connect(func(): count("home"))
 	menu.retry_save_requested.connect(func(): count("retry_save"))
 	menu.audio_setting_changed.connect(func(key,enabled):
-		check(key=="music" and not enabled,"Music setting signal")
+		audio_events.append({"key":key,"enabled":enabled})
 		count("audio"))
 	await process_frame
 	await process_frame
@@ -53,6 +54,9 @@ func _run_test() -> void:
 	await process_frame
 	check(coin.text=="₹ 99999999", "Coin total projected")
 	check(magnet.visible and is_equal_approx(timer.value,6.25), "Active timer reflects precise remaining")
+	hud.update_context(44.5,0.25,2,4.0)
+	check(hud.find_child("CompactTC",true,false)==null and hud._bonus_label.text=="BOOST 4s","Legacy pursuit and shield projections removed")
+	check(left.get_node("Pause").focus_mode==Control.FOCUS_NONE,"Pause does not steal gameplay keyboard controls")
 	check(left.get_global_rect().end.x <= right.get_global_rect().position.x, "HUD columns never overlap")
 	check(right.get_global_rect().end.x <= hud.get_global_rect().end.x, "HUD stays within safe screen")
 	hud.pulse_coins()
@@ -71,7 +75,9 @@ func _run_test() -> void:
 	for id in ["missions","characters","shop"]:
 		bottom.get_node(id.capitalize()).pressed.emit()
 		check(calls[id]==1,"Navigation route: "+id)
-	home.get_node("TapToRun").pressed.emit()
+	var run: Button=home.get_node("TapToRun")
+	check(run.text=="RUN" and root.gui_get_focus_owner()==run,"New RUN CTA receives safe initial keyboard focus")
+	run.pressed.emit()
 	check(calls.start==1,"Start signal")
 	var headstart: Button = home.get_node("InventoryActions/Headstart")
 	var gifts: Button = home.get_node("InventoryActions/Gifts")
@@ -98,21 +104,34 @@ func _run_test() -> void:
 	var go_home: Button = body.get_node("ReturnHome")
 	var music: CheckButton = body.get_node("AudioSettings/Music")
 	check(music.button_pressed and not go_home.visible,"Home settings controls")
+	var sfx: CheckButton=body.get_node("AudioSettings/Effects")
 	music.button_pressed = false
-	check(calls.audio==1,"Audio preferences route")
+	check(calls.audio==1 and not sfx.button_pressed and audio_events.back()=={"key":"music","enabled":false},"Independent BGM preference")
+	sfx.button_pressed = true
+	check(calls.audio==2 and not music.button_pressed and audio_events.back()=={"key":"effects","enabled":true},"Independent SFX preference")
 	action.pressed.emit()
 	check(calls.resume==1,"Settings Back signal")
 	menu.show_pause(true,true)
-	check(go_home.visible,"Pause End Run & Home reachable")
-	action.pressed.emit()
-	check(calls.resume==2,"Resume signal")
+	check(go_home.visible and body.get_node("PauseSettings").visible,"Pause End Run & Home and Settings reachable")
+	body.get_node("PauseSettings").pressed.emit()
+	check(calls.settings==2,"Pause Settings uses authoritative navigation")
+	menu.show_settings(false,true,"",true)
+	check(action.text=="BACK TO PAUSE","Settings explicit paused return choice")
+	body.get_node("AudioSettings/Credits").pressed.emit()
+	check(menu.current_screen()=="credits" and body.get_node("CreditsBody").visible and not body.get_node("AudioSettings").visible,"Credits is its own screen")
+	check(menu.handle_back() and menu.current_screen()=="settings" and calls.resume==1,"Credits Back returns to Settings without resume")
+	check(not music.button_pressed and sfx.button_pressed,"Credits preserves toggle state")
+	check(menu.handle_back() and calls.resume==2,"Settings Back requests authoritative paused return")
+	menu.show_pause(false,true)
+	check(menu.handle_back() and calls.resume==3,"Pause Back requests resume")
 	menu.show_results(273.9, 19, true, 2)
 	await process_frame
 	check(not home.visible and modal.visible,"Result card replaces menu")
-	check(body.get_node("NewBest").visible and open.visible,"Summary + pending boxes")
+	check(body.get_node("Title").text=="PHONE RECOVERED" and body.get_node("NewBest").visible and open.visible,"Recovered phone summary + pending boxes")
 	check(body.get_node("Summary").text.contains("274 m"),"Rounded distance")
 	menu.set_save_failed(true)
 	check(not menu.can_leave() and go_home.disabled and open.disabled,"Failed finish locks leave and gift")
+	check(menu.handle_back() and calls.home==0,"Back cannot abandon failed receipt")
 	open.pressed.emit()
 	go_home.pressed.emit()
 	action.pressed.emit()
@@ -127,6 +146,7 @@ func _run_test() -> void:
 	check(calls.open==1,"One open request despite double tap")
 	menu.show_reward({"id":1,"kind":"coins","amount":1500},1)
 	check(ack.visible and action.disabled and not open.visible and go_home.disabled and not menu.can_leave(),"Claimed reveal locks other actions")
+	check(menu.handle_back() and calls.home==0,"Back cannot discard claimed reward")
 	check(body.get_node("Reward").text=="₹ 1500 COINS!","Actual wallet reward projected")
 	ack.pressed.emit()
 	check(calls.ack==1,"Acknowledgement requested")
@@ -164,5 +184,5 @@ func _run_test() -> void:
 	menu.queue_free()
 	await process_frame
 	if failures==0:
-		print("ARCADE_SHELL_TEST_PASS safe HUD, timer, pause, routes, title, claimed reward/ack/retry, in-place replay")
+		print("ARCADE_STORY_UI_PASS safe HUD, no pursuit meter, RUN, phone recovered, independent audio, nested credits/back, durable reward/retry")
 	quit(0 if failures==0 else 1)

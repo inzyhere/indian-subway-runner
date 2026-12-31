@@ -3,11 +3,17 @@ extends RefCounted
 ## startup. Keep the physics player/sole support and TC independent.
 const Catalog=preload("res://scripts/world/skin_catalog.gd")
 const Finish=preload("res://scripts/world/character_finish.gd")
+const StoryMotion=preload("res://scripts/world/story_actor_motion.gd")
+const OWNER_CLIPS:Array[StringName]=[&"idle",&"run",&"walk",&"jump",&"slide"]
 const CLIPS:Array[StringName]=[&"idle",&"run",&"walk",&"jump",&"slide",&"roll",&"stumble"]
 var _actors:Dictionary={}
 var _running:=false
 var _active:Node3D
 var _library:AnimationLibrary
+var _libraries:Dictionary={}
+var _role: String="runner"
+var fallback_ids:Dictionary={}
+var _diagnostic:Node3D
 
 static func animator(node:Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
@@ -39,51 +45,135 @@ static func configure_loops(player:AnimationPlayer)->void:
 	for clip in [&"idle",&"run",&"walk"]:
 		player.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
 
-func prewarm(parent:Node3D,actor_scale:float)->bool:
-	if _running:
+## Explicit model overrides are for deterministic damaged-asset tests only.
+func prewarm(parent:Node3D,actor_scale:float,role:String="runner",model_overrides:Dictionary={})->bool:
+	if _running or role not in ["runner","owner"]:
 		return false
 	if not _actors.is_empty():
-		return _actors.size()==Catalog.ids().size()
-	for id in Catalog.ids():
-		var packed:=Catalog.model(id)
-		if packed==null:
-			_destroy()
-			return false
-		var instance:=packed.instantiate() as Node3D
+		return _role==role and _actors.size()==Catalog.ids(role).size()
+	_role=role
+	if is_instance_valid(_diagnostic):
+		_diagnostic.free()
+	_diagnostic=null
+	fallback_ids.clear()
+	for id in Catalog.ids(role):
+		var effective:=id
+		var instance:=_build_actor(parent,actor_scale,id,model_overrides.get(id,Catalog.model(id)) as PackedScene)
+		if instance==null:
+			var candidates:Array[String]=[("classic" if role=="runner" else "rohan")]
+			for alternative in Catalog.ids(role):
+				if not candidates.has(alternative):
+					candidates.append(alternative)
+			for fallback in candidates:
+				if fallback==id:
+					continue
+				instance=_build_actor(parent,actor_scale,fallback,model_overrides.get(fallback,Catalog.model(fallback)) as PackedScene)
+				if instance!=null:
+					effective=fallback
+					fallback_ids[id]=effective
+					push_warning("SkinManager: missing/invalid "+id+"; using actual "+effective)
+					break
 		if instance==null:
 			_destroy()
+			_make_diagnostic(parent,actor_scale)
+			push_warning("SkinManager: no usable "+role+" rig; run must remain disabled")
 			return false
-		parent.add_child(instance)
 		instance.name="RunnerSkin_"+id
-		instance.scale=Vector3.ONE*actor_scale
-		instance.rotation.y=PI
-		Finish.apply_outfit(instance,id)
-		var anim:=animator(instance)
-		var lib:=anim.get_animation_library(&"") if anim!=null and anim.has_animation_library(&"") else null
-		if lib==null or not compatible_library(lib,lib):
-			instance.free()
-			_destroy()
-			push_error("SkinManager: missing required real animation "+id)
-			return false
-		if _library==null:
-			_library=lib
-		else:
-			if not compatible_library(_library,lib):
-				instance.free()
-				_destroy()
-				push_error("SkinManager: incompatible real rig library "+id)
-				return false
-			anim.remove_animation_library(&"")
-			if anim.add_animation_library(&"",_library)!=OK:
-				instance.free()
-				_destroy()
-				return false
-		configure_loops(anim)
-		anim.stop()
-		instance.hide()
-		instance.process_mode=Node.PROCESS_MODE_DISABLED
 		_actors[id]=instance
 	return true
+
+func _build_actor(parent:Node3D,actor_scale:float,visual_id:String,packed:PackedScene)->Node3D:
+	if packed==null:
+		return null
+	var node:=packed.instantiate()
+	if not node is Node3D:
+		if node!=null:
+			node.free()
+		return null
+	var instance:=node as Node3D
+	parent.add_child(instance)
+	instance.scale=Vector3.ONE*actor_scale
+	instance.rotation.y=PI
+	Finish.apply_outfit(instance,visual_id)
+	var anim:=animator(instance)
+	var lib:=anim.get_animation_library(&"") if anim!=null and anim.has_animation_library(&"") else null
+	var profile:String=Catalog.skin(visual_id).rig_profile
+	var required:Array[StringName]=CLIPS if _role=="runner" else OWNER_CLIPS
+	var rigs:=instance.find_children("*","Skeleton3D",true,false)
+	var rig:=rigs[0] as Skeleton3D if not rigs.is_empty() else null
+	var valid:=lib!=null and rig!=null
+	for clip in required:
+		if lib==null or not lib.has_animation(clip):
+			valid=false
+	for bone in ["Root","Body","Chest","Head","Wrist.L","Wrist.R","UpperLeg.L","UpperLeg.R","LowerLeg.L","LowerLeg.R","Foot.L","Foot.R","Sole.L","Sole.R"]:
+		if rig==null or rig.find_bone(bone)<0:
+			valid=false
+	if not valid or not StoryMotion.install(anim,rig):
+		instance.free()
+		return null
+	if _libraries.has(profile):
+		var shared:AnimationLibrary=_libraries[profile]
+		# Only the four legacy outfits share the exact profile. Fallback
+		# duplicate owner models also share their own authored rig library.
+		if shared!=lib:
+			var compatible:=compatible_library(shared,lib) if _role=="runner" else _compatible_clips(shared,lib,required)
+			if not compatible:
+				instance.free()
+				return null
+			anim.remove_animation_library(&"")
+			if anim.add_animation_library(&"",shared)!=OK:
+				instance.free()
+				return null
+	else:
+		_libraries[profile]=lib
+		if _library==null:
+			_library=lib
+	configure_loops(anim)
+	anim.stop()
+	instance.hide()
+	instance.process_mode=Node.PROCESS_MODE_DISABLED
+	return instance
+
+static func _compatible_clips(a:AnimationLibrary,b:AnimationLibrary,clips:Array[StringName])->bool:
+	if a==null or b==null:
+		return false
+	for clip in clips:
+		if not a.has_animation(clip) or not b.has_animation(clip):
+			return false
+		var x:=a.get_animation(clip)
+		var y:=b.get_animation(clip)
+		if not is_equal_approx(x.length,y.length) or x.get_track_count()!=y.get_track_count():
+			return false
+		for i in range(x.get_track_count()):
+			if x.track_get_path(i)!=y.track_get_path(i) or x.track_get_type(i)!=y.track_get_type(i) or x.track_get_key_count(i)!=y.track_get_key_count(i):
+				return false
+	return true
+
+func effective_id(id:String)->String:
+	return String(fallback_ids.get(id,id))
+
+## Diagnostic only when NONE of the role assets can be used. Intentionally
+## lacks a fake gameplay rig, returns false from prewarm, no scoring allowed.
+func _make_diagnostic(parent:Node3D,actor_scale:float)->void:
+	_diagnostic=Node3D.new()
+	_diagnostic.name="MISSING_CHARACTER_DIAGNOSTIC"
+	parent.add_child(_diagnostic)
+	_diagnostic.scale=Vector3.ONE*actor_scale
+	var body:=MeshInstance3D.new()
+	var capsule:=CapsuleMesh.new()
+	capsule.radius=.28
+	capsule.height=1.65
+	body.mesh=capsule
+	body.position.y=.825
+	var material:=StandardMaterial3D.new()
+	material.albedo_color=Color("#e8a71d")
+	body.material_override=material
+	_diagnostic.add_child(body)
+	var label:=Label3D.new()
+	label.text="CHARACTER ASSET ERROR"
+	label.position.y=1.9
+	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	_diagnostic.add_child(label)
 
 func _destroy()->void:
 	for actor_node:Node3D in _actors.values():
@@ -91,6 +181,10 @@ func _destroy()->void:
 	_actors.clear()
 	_active=null
 	_library=null
+	_libraries.clear()
+	if is_instance_valid(_diagnostic):
+		_diagnostic.free()
+	_diagnostic=null
 
 func set_running(running:bool)->void:
 	_running=running

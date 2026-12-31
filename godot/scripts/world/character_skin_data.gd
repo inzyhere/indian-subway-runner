@@ -9,3 +9,13 @@ extends Resource
 @export var accent_color: Color = Color.WHITE
 @export var portrait_icon: Texture2D
 @export var token_cost: int = 1
+
+## Character identity is separate from costume ID. These fields are immutable.
+@export var character_id:String="inzy"
+@export var roles:PackedStringArray=PackedStringArray(["runner"])
+@export var rig_profile:String="inzy_v1"
+@export var material_role:String="hero"
+@export var voice_bank:String="adult_male"
+@export var phone_socket_left:StringName=&"Wrist.L"
+@export var phone_socket_right:StringName=&"Wrist.R"
+@export var appearance:String=""

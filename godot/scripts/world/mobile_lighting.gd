@@ -1,9 +1,9 @@
 extends RefCounted
 ## Call in the loading scene once. Pass the existing scene nodes.
 static func apply(sun: DirectionalLight3D, world: WorldEnvironment, probe: ReflectionProbe) -> void:
-	sun.rotation_degrees = Vector3(-42, -51, 0)
-	sun.light_energy = 1.08
-	sun.light_color = Color(1.0, 0.92, 0.80)
+	sun.rotation_degrees = Vector3(-39, -48, 0)
+	sun.light_energy = 1.18
+	sun.light_color = Color(1.0, 0.85, 0.66)
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 40.0
@@ -17,9 +17,9 @@ static func apply(sun: DirectionalLight3D, world: WorldEnvironment, probe: Refle
 	var sky_mat := PhysicalSkyMaterial.new()
 	sky_mat.rayleigh_coefficient = 2.0
 	sky_mat.mie_coefficient = 0.006
-	sky_mat.turbidity = 4.5
-	sky_mat.energy_multiplier = 2.0
-	sky_mat.ground_color = Color(0.26, 0.24, 0.20)
+	sky_mat.turbidity = 3.6
+	sky_mat.energy_multiplier = 1.65
+	sky_mat.ground_color = Color(0.26, 0.21, 0.16)
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_128
@@ -28,16 +28,18 @@ static func apply(sun: DirectionalLight3D, world: WorldEnvironment, probe: Refle
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.34
-	env.ambient_light_color = Color(0.71,0.73,0.76)
-	env.ambient_light_energy = 0.95
+	env.ambient_light_sky_contribution = 0.29
+	env.ambient_light_color = Color(0.69,0.70,0.77)
+	env.ambient_light_energy = 0.78
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.90
+	env.tonemap_exposure = 0.88
 	env.tonemap_white = 1.8
 	env.fog_enabled = true
-	env.fog_density = 0.0042
-	env.fog_aerial_perspective = 1.0
+	env.fog_density = 0.0022
+	env.fog_light_color = Color(0.68,0.66,0.56)
+	env.fog_sun_scatter = 0.10
+	env.fog_aerial_perspective = 0.35
 	env.fog_sky_affect = 0.0
 	env.volumetric_fog_enabled = false
 	world.environment = env

@@ -15,7 +15,7 @@ func _run()->void:
 	var original_lib:AnimationLibrary
 	var original_rig:Skeleton3D
 	var mesh_ids:Dictionary={}
-	for id in Catalog.ids():
+	for id in Catalog.LEGACY_IDS:
 		var model:=Catalog.model(id).instantiate() as Node3D
 		container.add_child(model)
 		Finish.apply_outfit(model,id)
@@ -79,15 +79,15 @@ func _run()->void:
 	var manager:=Skins.new()
 	var pooled_parent:=Node3D.new()
 	root.add_child(pooled_parent)
-	require(manager.prewarm(pooled_parent,1.0),"prewarm actual four models")
-	require(pooled_parent.get_child_count()==4,"one live cache per outfit")
+	require(manager.prewarm(pooled_parent,1.0),"prewarm actual seven runner models")
+	require(pooled_parent.get_child_count()==Catalog.ids("runner").size(),"one live cache per outfit")
 	var classic:=manager.activate("classic")
 	require(classic!=null and classic.visible,"first selection")
 	var metro:=manager.activate("metro")
 	require(metro!=null and metro.visible and not classic.visible,"switch exact actor")
 	require(Skins.animator(classic).get_animation_library(&"")==Skins.animator(metro).get_animation_library(&""),"seven shared motion resources")
 	manager.set_running(true)
-	require(manager.activate("sunset")==null and pooled_parent.get_child_count()==4,"no runtime actor allocation or switch")
+	require(manager.activate("sunset")==null and pooled_parent.get_child_count()==Catalog.ids("runner").size(),"no runtime actor allocation or switch")
 	manager.set_running(false)
 	require(manager.activate("monsoon")!=null,"menu can switch again")
 	print("SKIN_CATALOG_PASS" if failures==0 else "SKIN_CATALOG_FAILED ", " failures=", failures)

@@ -48,3 +48,40 @@ a1c7ac67440f6ef9f95dd73749f4ad5aba9aeed4135a2d6db35e8fed6c13eac3  roll_gravel.og
 6553ea5e379f9ba80c7a930ce891fd95057355372272e2c29951becf230ad456  runner_cloth.ogg
 3e9f766d0860355b6ae4dbcfb507abeb0dc9a67fd9a3de21ed9c4ff3d71365fe  runner_breath.ogg
 ```
+
+## Phase E spatial additions (actual licensed recordings)
+
+All three new clips are CC0 field recordings from Freesound; each official source
+page was checked for the explicit CC0 dedication on 2026-12-31. The available
+HQ preview was downloaded and decoded completely, then trimmed/filtered/encoded
+as 32 kHz mono Ogg Vorbis. No synthetic or cloned sounds, no extracted songs.
+The street clip is *ambient crowd/market sound*, not a recording of a chai seller
+reading a line; no matching authorized chai or TC phrase has been identified.
+The source labels are not claims about this fictional railway's location.
+
+| Asset | Original source | Edits |
+|---|---|---|
+| spatial_truck_pass.ogg | AdrianoAnjos, [small truck passes by](https://freesound.org/people/AdrianoAnjos/sounds/442528/) ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)) | 3.5–12.0 s, high/low pass, +3 dB, 0.30/0.65 s fades. 8.5 s. Generic small truck pass, matched only to visible truck proxies. |
+| spatial_indian_street.ogg | florianreichelt, [Market in India](https://freesound.org/people/florianreichelt/sounds/434853/) ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)); [creator](https://www.instagram.com/florianreichelt/) | 36–42 s of recorded market ambience; high/low pass, +12 dB, 0.35/0.5 s fades. Assigned to nearby actual stall context. No words transcribed or claimed. |
+| magnet_transformer_loop.ogg | FOSSarts, [electric hum 1](https://freesound.org/people/FOSSarts/sounds/740085/), actual doorbell transformer recorded on Zoom H1essentials ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)) | 2–8.5 s, high/low pass, +28 dB, 0.5 s circular sample crossfade. 6 s loop. Real mechanical recording repurposed for fictional magnet effect, not asserted to be a physical magnet recording. |
+
+Verified HQ preview hashes (source previews, not the lossless originals):
+
+```
+ff6967ceffab543f2bfd2c840a1dbc8409baea83b0f024ac7c98540041f8bde8  442528.mp3
+4806788255f1503178fb17dc6b899434d84a4a7e712d701d83fd363b09ffaaad  434853.mp3
+c4d9ab679239fd83c3ff2948c84705b8427a1e68040e34dd025a901faddfbfad  740085.mp3
+```
+
+Committed derivative SHA-256 and decoded levels (mean/peak dBFS):
+
+```
+92b92191ab89801ca7bb22360172bf8bb4a2f494529211a14df3b8797bf19ec3  spatial_truck_pass.ogg       -22.1/-6.0
+4c2f6becb5874f2aaf188fd401cec2d8d0ee7da2a46f67682d197124e9d84d7f  spatial_indian_street.ogg    -24.4/-6.4
+f2039a44c1efc333bc69d96f9cd0efde1c15a70043447b41f0202ff25f44c1c1  magnet_transformer_loop.ogg -21.1/-7.0
+```
+
+Rebuild with `python tools/audio/build_spatial_assets.py <directory-of-verified-HQ-previews>`.
+The Vorbis muxer may vary container serials on identical re-encodes; committed
+artifact hashes above identify the shipped bytes. Human listening review and
+physical Android speaker/mixing validation remain required before release.

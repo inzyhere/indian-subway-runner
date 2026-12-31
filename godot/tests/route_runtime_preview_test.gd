@@ -15,8 +15,10 @@ func _run()->void:
 	game.set_process(false)
 	game._capture_witness_enabled=true
 	game._begin_chase(421337)
-	require(absf(game._camera_base.y-6.2)<0.01 and absf(game._camera_base.z-8.5)<0.01, "requested high-angle chase camera")
+	require(absf(game._camera_base.y-4.8)<0.01 and absf(game._camera_base.z-6.8)<0.01, "new closer chase camera")
 	require(game._camera.near >= 0.25, "near clip avoids tiny wire/fixture intersections")
+	# Maximum-speed obstacle remains inside actual camera frustum 1.5 seconds ahead.
+	require(game._camera.is_position_in_frustum(Vector3(0,1.0,-54.0)), "maximum-speed obstacle preview remains in camera frustum")
 	var trains_seen := 0
 	var max_train_id := -1
 	var metro_seen := false

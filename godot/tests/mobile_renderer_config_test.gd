@@ -18,7 +18,7 @@ func _run()->void:
 	assert(sun.directional_shadow_max_distance==40.0)
 	assert(env.environment.sky.sky_material is PhysicalSkyMaterial)
 	assert(env.environment.tonemap_mode==Environment.TONE_MAPPER_ACES)
-	assert(env.environment.fog_sky_affect==0.0 and env.environment.fog_aerial_perspective==1.0)
+	assert(env.environment.fog_sky_affect==0.0 and is_equal_approx(env.environment.fog_aerial_perspective,0.35))
 	assert(probe.update_mode==ReflectionProbe.UPDATE_ONCE and not probe.enable_shadows)
 	var b:=Budget.new()
 	b.enabled=true

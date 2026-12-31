@@ -6,14 +6,14 @@ signal caption_requested(text: String, duration: float)
 signal cue_started(id: String, audio_playing: bool)
 
 const CUES := {
-	"case_intro": {"text": "टीसी: टिकट दिखाओ! (इंजी के पास टिकट नहीं है।)", "priority": 20, "cooldown": 8.0, "duration": 3.0},
+	"case_intro": {"text": "फोन का मालिक चौंक गया।", "priority": 20, "cooldown": 8.0, "duration": 3.0},
 	"platform_seven": {"text": "घोषणा: [स्टेशन की वास्तविक घोषणा]", "priority": 30, "cooldown": 40.0, "group": "pa", "duration": 4.0},
-	"express_coach": {"text": "टीसी: रुको!", "priority": 20, "cooldown": 25.0, "duration": 3.0},
+	"express_coach": {"text": "पीछे फोन का मालिक है।", "priority": 20, "cooldown": 25.0, "duration": 3.0},
 	"next_station": {"text": "चाय चौक स्टेशन", "priority": 30, "cooldown": 40.0, "group": "pa", "duration": 3.0},
 	"night_yard": {"text": "आगे रेल यार्ड है।", "priority": 30, "cooldown": 40.0, "group": "pa", "duration": 3.0},
 	"bridge_ahead": {"text": "आगे पुल है।", "priority": 30, "cooldown": 40.0, "group": "pa", "duration": 3.0},
-	"gained_ground": {"text": "टीसी: अब ज़्यादा दूर नहीं!", "priority": 40, "cooldown": 25.0, "duration": 2.5},
-	"caught": {"text": "टीसी ने पकड़ लिया। फिर कोशिश करो!", "priority": 100, "cooldown": 0.0, "duration": 3.0},
+	"gained_ground": {"text": "फोन का मालिक पास है।", "priority": 40, "cooldown": 25.0, "duration": 2.5},
+	"caught": {"text": "फोन वापस मिल गया।", "priority": 100, "cooldown": 0.0, "duration": 3.0},
 	"incoming_train": {"text": "सावधान! सामने ट्रेन है!", "priority": 90, "cooldown": 12.0, "duration": 3.0},
 	"vendor_chai": {"text": "विक्रेता: [चाय वाला पास है]", "priority": 10, "cooldown": 14.0, "duration": 2.4}
 }
@@ -21,7 +21,7 @@ const CUES := {
 # unreviewed files, and no caption presented as a transcript of another voice.
 const REAL_ROOT := "res://assets/audio/environment/real/"
 const REAL_CUES := {"platform_seven": "station_pa"}
-const VOICE_GAIN := -2.0
+const VOICE_GAIN := -6.0
 const DUCK_GAIN := 5.0
 
 var _voice: AudioStreamPlayer
@@ -35,6 +35,7 @@ var _last: Dictionary = {}
 var _groups: Dictionary = {}
 var _duck := 0.0
 var _audio_enabled := true
+var _external_mix := false
 var active_id := ""
 
 func configure(music: AudioStreamPlayer) -> void:
@@ -44,6 +45,7 @@ func configure(music: AudioStreamPlayer) -> void:
 	_voice = AudioStreamPlayer.new()
 	_voice.name = "StoryVoice"
 	_voice.volume_db = VOICE_GAIN
+	_voice.bus = &"Voice" if AudioServer.get_bus_index(&"Voice")>=0 else &"Master"
 	add_child(_voice)
 
 func reset() -> void:
@@ -57,7 +59,7 @@ func reset() -> void:
 		_voice.stop()
 		_voice.stream = null
 	_duck = 0.0
-	if is_instance_valid(_music):
+	if is_instance_valid(_music) and not _external_mix:
 		_music.volume_db = _music_base
 	caption_requested.emit("", 0.0)
 
@@ -81,6 +83,14 @@ func advance(dt: float) -> void:
 		caption_requested.emit("", 0.0)
 	advance_mix(dt)
 
+func set_external_mix(value: bool) -> void:
+	_external_mix = value
+	if value and is_instance_valid(_voice):
+		_voice.bus = &"Voice"
+
+func audible_cue_active() -> bool:
+	return _audio_enabled and is_instance_valid(_voice) and _voice.playing and not _voice.stream_paused
+
 func set_music_target(gain: float) -> void:
 	_music_target = gain
 
@@ -88,7 +98,7 @@ func advance_mix(dt: float) -> void:
 	_music_base = move_toward(_music_base, _music_target, maxf(0.0, dt) * 12.0)
 	var playing := is_instance_valid(_voice) and _voice.playing and not _voice.stream_paused
 	_duck = move_toward(_duck, DUCK_GAIN if playing else 0.0, dt * (62.5 if playing else 14.3))
-	if is_instance_valid(_music):
+	if is_instance_valid(_music) and not _external_mix:
 		_music.volume_db = _music_base - _duck
 
 func play_event(id: String) -> bool:

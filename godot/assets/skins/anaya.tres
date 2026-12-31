@@ -1,0 +1,25 @@
+[gd_resource type="Resource" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/character_skin_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/makehuman/runner_anaya.glb" id="2"]
+
+[ext_resource type="Texture2D" path="res://assets/skins/portraits/anaya.webp" id="3"]
+
+[resource]
+script = ExtResource("1")
+skin_id = "anaya"
+display_name = "Anaya"
+description = "Coral sportwear, charcoal trousers, ponytail"
+unlock_cost = 0
+is_unlocked = true
+mesh_scene = ExtResource("2")
+accent_color = Color(0.77,0.32,0.33,1)
+token_cost = 0
+character_id = "anaya"
+roles = PackedStringArray("runner", "owner")
+rig_profile = "anaya_v1"
+material_role = "anaya"
+voice_bank = "adult_female"
+appearance = "Original fictional adult character; Coral sportwear, charcoal trousers, ponytail"
+
+portrait_icon = ExtResource("3")

@@ -19,7 +19,10 @@ static func build(segment: Node3D, variant: int) -> void:
 		plane.size = Vector2(24.0, 20.0)
 		ground.mesh = plane
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.34,0.31,0.26)
+		mat.albedo_color = Color(0.45,0.37,0.28)
+		mat.albedo_texture = preload("res://assets/textures/territory/rock_ground_02_albedo.jpg")
+		mat.uv1_scale = Vector3(6,5,1)
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		mat.roughness = 0.95
 		ground.material_override = mat
 		ground.position = Vector3(side * 19.0, GROUND_Y, 0.0)
@@ -39,10 +42,13 @@ static func build(segment: Node3D, variant: int) -> void:
 static func place(parent: Node3D, packed: PackedScene, label: String, side: float, z: float, size: float, foot_y: float) -> void:
 	var prop := packed.instantiate() as Node3D
 	prop.name = "%s_%s" % [label, "East" if side > 0.0 else "West"]
-	prop.position = Vector3(side * NEAR_X, GROUND_Y - foot_y * size, z)
+	prop.position = Vector3(side * (NEAR_X + (0.75 if label == "Apartment" else 0.0)), GROUND_Y - foot_y * size, z)
 	prop.scale = Vector3.ONE * size
 	# Local front faces +Z in the imported art. Face the track from each side.
 	prop.rotation.y = -side * PI / 2.0
+	# Different pile silhouettes rather than a dead-straight wall.
+	if label == "House":
+		prop.rotation.y += side * .10
 	for node in prop.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		mesh.visibility_range_end = SCENERY_DISTANCE

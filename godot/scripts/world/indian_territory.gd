@@ -2,6 +2,7 @@ extends RefCounted
 ## Fictional route, visually inspired by the Sahyadri/Konkan landscape.
 ## Thirteen persistent 20-unit chunks; terrain, vehicles and animals are scenery only.
 ## No gameplay collisions or actual railway infrastructure measurements.
+const Cutaway = preload("res://scripts/world/decorative_overpass_visibility.gd")
 const TREE = preload("res://assets/models/territory/tree.glb")
 const COW = preload("res://assets/models/territory/cow.glb")
 const DEER = preload("res://assets/models/territory/deer.glb")
@@ -258,7 +259,10 @@ func _build_road(root: Node3D) -> void:
 		rows.append(_row(Vector3(0.0,deck+1.48,-2.0+side*3.65),Vector3(46.0,0.10,0.12),concrete))
 	for i in range(11):
 		rows.append(_row(Vector3(-20+float(i)*4,deck+0.522,-2.0),Vector3(2.0,0.025,0.11),Color(0.93,0.83,0.54)))
-	_batch(root,"ConcreteRoadOverbridge",rows,true)
+	var split := Cutaway.split_overhead(rows,"t")
+	_batch(root,"ConcreteRoadOverbridge",split[1],true)
+	_batch(root,"ConcreteRoadOverbridgeDeck",split[0],true)
+	Cutaway.mark(root.get_node("ConcreteRoadOverbridgeDeck") as GeometryInstance3D,AABB(Vector3(-5.5,ROAD_CLEARANCE,-6.0),Vector3(11.0,2.1,8.0)))
 	for i in range(TRAFFIC_LIMIT):
 		var sign_dir := 1.0 if i%2==0 else -1.0
 		var v:=_place(root,TRUCK if i==0 or i==3 else PICKUP,"RoadVehicle%d"%i,Vector3(-18.0+float(i)*10.0,deck+0.51,-2.0+sign_dir*1.58),2.45 if i==0 or i==3 else 1.55,sign_dir*PI/2)

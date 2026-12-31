@@ -1,0 +1,25 @@
+[gd_resource type="Resource" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/character_skin_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/makehuman/detective-mobile-lod.glb" id="2"]
+
+[ext_resource type="Texture2D" path="res://assets/skins/portraits/rohan.webp" id="3"]
+
+[resource]
+script = ExtResource("1")
+skin_id = "rohan"
+display_name = "Rohan"
+description = "Charcoal business suit and cropped hair"
+unlock_cost = 0
+is_unlocked = true
+mesh_scene = ExtResource("2")
+accent_color = Color(0.38,0.46,0.55,1)
+token_cost = 0
+character_id = "rohan"
+roles = PackedStringArray("owner")
+rig_profile = "rohan_v1"
+material_role = "tc"
+voice_bank = "adult_male"
+appearance = "Original fictional adult character; Charcoal business suit and cropped hair"
+
+portrait_icon = ExtResource("3")

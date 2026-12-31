@@ -10,7 +10,8 @@ or reference commercial song.
 Source SHA256: `9e8cb6788a6725591d5aedfd1c033be1ebb8b8e2e74349a26c3c546476e689f4`.
 Asset SHA256: `eead1dcb7db8215c9b2e1cadfc5d7d68a28ed1715eb07828ea62f57dc13330ab`.
 Continuous score across menus, platform encounter, play, and results; gain
-ramps from -26 dB to -19 dB on pursuit, with announcement ducking and independent
+ramps from -30 dB at Home to -25 dB on pursuit, with 5 dB of transient cue ducking,
+separate BGM/SFX buses, independent
 music/effects toggles and Android focus handling. The boy is initially startled,
 then turns the pursuit into a defiant, energetic escape. The music supports
 that emotional shift without overwhelming recorded railway sound.

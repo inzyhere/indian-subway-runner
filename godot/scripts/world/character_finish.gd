@@ -25,6 +25,10 @@ static func _material(role:String,slot:String,outfit:String,garment:String="")->
 	_cache[key]=m
 	return m
 static func apply_outfit(actor:Node3D,outfit:String,role:String="hero")->void:
+	if role=="hero" and outfit in ["aarav","meera","anaya"]:
+		role=outfit
+	elif outfit=="rohan":
+		role="tc"
 	for item in actor.find_children("*","MeshInstance3D",true,false):
 		var mesh:=item as MeshInstance3D
 		if mesh.mesh==null:
