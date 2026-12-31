@@ -4,6 +4,8 @@ const StoryVoice = preload("res://scripts/audio/story_voice.gd")
 const RunnerMotor = preload("res://scripts/player/runner_motor.gd")
 const Contacts = preload("res://scripts/player/swept_contacts.gd")
 const GestureRouter = preload("res://scripts/input/gesture_router.gd")
+const HazardProfiles = preload("res://scripts/world/hazard_profiles.gd")
+const RoutePlanner = preload("res://scripts/world/route_planner.gd")
 
 const LANES = [-2.5, 0.0, 2.5]
 const TRACK_LENGTH := 36.0
@@ -22,7 +24,7 @@ const CHAPTERS = [
 const POWERUP_TYPES = ["shield", "magnet", "boost"]
 const MODEL_PLAYER := "res://assets/models/SM_Character_Suspect_Animated.glb"
 const MODEL_PURSUER := "res://assets/models/SM_Character_PoliceRunner_Animated.glb"
-const MODEL_TRAIN := "res://assets/models/SM_Train_Express_Detailed.glb"
+const MODEL_TRAIN := HazardProfiles.TRAIN_MODEL
 const MODEL_LOW_BARRIER := "res://assets/models/SM_Obstacle_PlatformBarrier_Low.glb"
 const MODEL_HIGH_BARRIER := "res://assets/models/SM_Obstacle_LuggageStack_High.glb"
 const MODEL_COIN := "res://assets/models/SM_Collectible_Coin_Polished.glb"
@@ -97,7 +99,8 @@ var _distance: float = 0.0
 var _coin_count: int = 0
 var _gap: float = 8.0
 var _next_chapter_score: float = CHAPTER_SCORE_STEP
-var _spawn_timer: float = 1.0
+var _route = RoutePlanner.new()
+var _run_seed: int = 0
 var _pa_pending := false
 var _running: bool = false
 var _rng := RandomNumberGenerator.new()
@@ -626,7 +629,7 @@ func _capture_frame(index: int) -> void:
 	image.save_png(path)
 	print("captured gameplay frame: ", path)
 
-func _reset_run(auto_start: bool) -> void:
+func _reset_run(auto_start: bool, seed_override: int = -1) -> void:
 	_story_voice.reset()
 	_motor.reset()
 	_gesture.cancel_all()
@@ -661,7 +664,8 @@ func _reset_run(auto_start: bool) -> void:
 	_coin_count = 0
 	_gap = 8.0
 	_next_chapter_score = CHAPTER_SCORE_STEP
-	_spawn_timer = 1.1
+	_run_seed = int(randi()) if seed_override < 0 else seed_override
+	_route.reset(_run_seed)
 	_player.position = Vector3(LANES[_lane], PLAYER_Y, 0.0)
 	_player_body.scale = Vector3.ONE
 	_pursuer.position = Vector3(0.0, PLAYER_Y, 8.0)
@@ -821,28 +825,20 @@ func _update_world(delta: float) -> void:
 			node.queue_free()
 			_powerups.remove_at(i)
 
-	_spawn_timer -= delta
-	if _spawn_timer <= 0.0:
-		# Conservative stationary single-obstacle waves until a full route witness exists.
-		_spawn_timer = 2.2 if _distance < 150.0 else 1.9
-		var roll := _rng.randf()
-		if roll < 0.08:
-			_spawn_powerup()
-		elif roll < 0.24:
-			_spawn_coin_trail(_rng.randi_range(0, LANES.size() - 1))
-		else:
-			_spawn_wave()
+	# Distance coordinates make route/pickups independent of frame rate or boost.
+	var wave: Dictionary = _route.pop_ready(_distance)
+	while not wave.is_empty():
+		_spawn_wave(wave)
+		wave = _route.pop_ready(_distance)
 
-func _spawn_wave() -> void:
-	var obstacle_lane := _rng.randi_range(0, LANES.size() - 1)
-	var safe_lane := (obstacle_lane + 1 + _rng.randi_range(0,1)) % LANES.size()
-	var kind := "low" if _rng.randf() < 0.5 else "high"
-	# No rolling car until the player has had the introductory approach.
-	if _distance >= 150.0 and _rng.randf() < 0.20:
-		kind = "train"
-	_spawn_obstacle(obstacle_lane, kind, -72.0)
-	if _rng.randf() < 0.45:
-		_spawn_coin_trail(safe_lane)
+func _spawn_wave(wave: Dictionary) -> void:
+	var center := float(wave["center"])
+	var safe_lane := int(wave["safe_lane"])
+	_spawn_obstacle(int(wave["blocked_lane"]), String(wave["kind"]), _distance - center)
+	for offset in RoutePlanner.TRAIL_OFFSETS:
+		_spawn_coin(safe_lane, _distance - (center + float(offset)))
+	if not String(wave["reward"]).is_empty():
+		_spawn_powerup(safe_lane, _distance - (center + 10.0), String(wave["reward"]))
 
 func _next_entity_id() -> int:
 	_entity_id += 1
@@ -858,7 +854,7 @@ func _spawn_obstacle(lane: int, kind: String, z: float) -> void:
 	var model_scale := 0.75
 	var visual_scale := 1.0
 	var visual_y := 0.43
-	var half_length := 0.5
+	var half_length := HazardProfiles.half_depth(kind)
 	var size := Vector3(1.9, 0.85, 0.7)
 	if kind == "high":
 		color = Color(0.85, 0.12, 0.45, 1.0)
@@ -870,16 +866,21 @@ func _spawn_obstacle(lane: int, kind: String, z: float) -> void:
 		glb_path = MODEL_TRAIN
 		model_path = String(FALLBACK_MODELS["train"])
 		model_scale = 0.6
-		visual_scale = 0.92
-		visual_y = 1.15
-		half_length = 3.82
-		size = Vector3(2.2, 2.4, 8.0)
+		visual_scale = 1.0
+		visual_y = HazardProfiles.TRAIN_RAIL_TOP
+		size = Vector3(HazardProfiles.TRAIN_HALF_WIDTH * 2.0, HazardProfiles.TRAIN_TOP, HazardProfiles.TRAIN_HALF_DEPTH * 2.0)
 		_play_sfx("res://assets/audio/sfx/ISR_SFX_TrainHorn_001.wav")
 		_story_voice.play_event("incoming_train")
 
 	var visual: Node3D = _instance_model(glb_path)
 	if visual != null:
 		visual.scale = Vector3(visual_scale, visual_scale, visual_scale)
+		if kind == "train":
+			visual.position.y = HazardProfiles.TRAIN_RAIL_TOP
+	elif kind == "train":
+		push_error("Required measured train asset missing: " + MODEL_TRAIN)
+		node.free()
+		return
 	else:
 		var loaded = load(model_path)
 		var mesh := loaded as Mesh
@@ -929,15 +930,9 @@ func _spawn_coin(lane: int, z: float) -> void:
 	_dynamic.add_child(node)
 	_coins.append({"id": _next_entity_id(), "node": node, "lane": lane})
 
-func _spawn_coin_trail(lane: int) -> void:
-	for i in range(4):
-		_spawn_coin(lane, -60.0 - float(i) * 4.5)
-
-func _spawn_powerup() -> void:
-	var lane := _rng.randi_range(0, LANES.size() - 1)
-	var kind: String = String(POWERUP_TYPES[_rng.randi_range(0, POWERUP_TYPES.size() - 1)])
+func _spawn_powerup(lane: int, z: float, kind: String) -> void:
 	var node := Node3D.new()
-	node.position = Vector3(LANES[lane], 1.2, -70.0)
+	node.position = Vector3(LANES[lane], 1.2, z)
 
 	var color := _powerup_color(kind)
 	var model := _instance_model(String(POWERUP_MODELS[kind]))
@@ -981,10 +976,12 @@ func _check_collisions() -> void:
 		if bool(entry["hit"]) or bool(entry["passed"]):
 			continue
 		var kind := String(entry["kind"])
-		var low: float = 1.05 if kind == "high" else 0.0
-		var high: float = 2.4 if kind == "train" else (2.1 if kind == "high" else 0.82)
-		var half_width: float = 1.10 if kind == "train" else 0.95
-		var time := Contacts.solid(_relative_feet(node,true),_relative_feet(node,false),half_width,float(entry["half_length"]),low,high,height)
+		var time := INF
+		var p0 := _relative_feet(node, true)
+		var p1 := _relative_feet(node, false)
+		for shape in HazardProfiles.volumes(kind):
+			var offset := Vector3(float(shape["x"]), 0.0, 0.0)
+			time = minf(time, Contacts.solid(p0 - offset, p1 - offset, float(shape["width"]), float(shape["depth"]), float(shape["bottom"]), float(shape["top"]), height))
 		if time < INF:
 			events.append({"t": time, "rank": 0, "id": entry["id"], "entry": entry})
 		elif node.position.z > float(entry["half_length"]) + 0.29:
