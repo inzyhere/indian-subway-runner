@@ -27,10 +27,13 @@ static func apply(sun: DirectionalLight3D, world: WorldEnvironment, probe: Refle
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	# Explicit diffuse sky fill: the software Vulkan witness showed the
+	# near coach faces collapsing to black with sky-only ambient irradiance.
+	# Retain per-pixel sun/contact shadows and separate sky reflections.
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_sky_contribution = 0.29
-	env.ambient_light_color = Color(0.69,0.70,0.77)
-	env.ambient_light_energy = 0.78
+	env.ambient_light_color = Color(0.72,0.75,0.80)
+	env.ambient_light_energy = 0.40
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.88

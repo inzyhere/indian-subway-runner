@@ -83,6 +83,10 @@ func _run() -> void:
 			for surface in range(mesh.mesh.get_surface_count()):
 				var material := mesh.get_surface_override_material(surface)
 				require(material != null and material.resource_name.begins_with("RailPBR_"),str(node.name)+" actual material assigned, no white fallback")
+				if material is StandardMaterial3D and material.resource_name.to_lower().ends_with("railcar_white"):
+					require(material.albedo_color.get_luminance()>.45 and material.metallic<=.1,"white livery authored diffuse color retained")
+					require(material.emission_enabled and material.emission_energy_multiplier<=.10,"bounded painted-surface shadow fill")
+
 		print("TRAIN_LOD ",asset," ",before["triangles"]," -> ",after["triangles"]," bounds=",lb)
 		base.free()
 		lod.free()

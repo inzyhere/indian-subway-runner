@@ -28,6 +28,15 @@ static func _material(original:BaseMaterial3D,group:String,has_vertex_color:bool
 			m.metallic=.46
 			if not has_vertex_color:
 				m.albedo_color=m.albedo_color.lightened(.14)
+		else:
+			# Painted coach livery remains primarily diffuse. A restrained
+			# color-matched minimum shadow fill avoids black silhouette in
+			# the reflection-probe boundary without a new real-time light.
+			m.metallic=.10
+			if not has_vertex_color and group in ["railcar_white","railcar_blue","railcar_door_blue","metrocar_white","metrocar_red"]:
+				m.emission_enabled=true
+				m.emission=original.albedo_color
+				m.emission_energy_multiplier=.10
 		m.texture_repeat=true
 	m.vertex_color_use_as_albedo=has_vertex_color or original.vertex_color_use_as_albedo
 	m.vertex_color_is_srgb=original.vertex_color_is_srgb

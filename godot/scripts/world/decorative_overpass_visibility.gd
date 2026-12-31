@@ -23,7 +23,15 @@ static func update(nodes: Array[Node], camera_position: Vector3, runner_feet: Ve
 		var head := node.to_local(runner_feet + Vector3.UP * 1.65)
 		var right := node.to_local(runner_feet + Vector3(0.40,0.9,0))
 		var left := node.to_local(runner_feet + Vector3(-0.40,0.9,0))
-		var blocked := box.intersects_segment(local_from, local_feet) != null or box.intersects_segment(local_from, head) != null or box.intersects_segment(local_from,right) != null or box.intersects_segment(local_from,left) != null
+		var blocked := box.has_point(local_from) or box.intersects_segment(local_from, local_feet) != null or box.intersects_segment(local_from, head) != null or box.intersects_segment(local_from,right) != null or box.intersects_segment(local_from,left) != null
+		# A deck can cover the entire forward route while the runner itself
+		# remains visible. Elevated-only near-plane and forward route checks
+		# retain the original ground/chase camera and actual playable bridge.
+		if not blocked and runner_feet.y>1.5:
+			var local_ahead:=node.to_local(runner_feet+Vector3(0,0.8,-24.0))
+			var local_ahead_left:=node.to_local(runner_feet+Vector3(-2.6,0.8,-18.0))
+			var local_ahead_right:=node.to_local(runner_feet+Vector3(2.6,0.8,-18.0))
+			blocked=box.grow(1.25).has_point(local_from) or box.intersects_segment(local_from,local_ahead)!=null or box.intersects_segment(local_from,local_ahead_left)!=null or box.intersects_segment(local_from,local_ahead_right)!=null
 		node.visible = not blocked
 		if blocked:
 			hidden += 1

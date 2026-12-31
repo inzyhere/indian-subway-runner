@@ -31,3 +31,15 @@ using `tools/art/grade_existing_coach_paint.py`; output SHA-256
 `271b3c128fb748ef9d3369b4588ace33d2e4127aa2c90999879508b91285633a`.
 Original UVs, livery vertex colours, texture dimensions and ORM/normal source
 stay intact. No new asset license introduced.
+
+## Pinned Vulkan frame review, PR 27 initial head
+Actual 22-frame Vulkan witness completed (845 virtual metres, bridge phase 4,
+27-second cinematic, single prop transfer). Visual review found two defects
+despite green technical capture: nearly black painted modern train in deep
+shadow (home/intro) and a decorative elevated span covering the forward
+route during bridge phase 3. The visible character alone was not a sufficient
+occlusion criterion. Preserve original camera/view: add elevated-only near
+camera and forward-route cutaway checks to tagged decorative spans, keep
+playable bridge unchanged, and retain sky reflections while using explicit
+diffuse fill and limited low-energy paint-colored shadow fill. Re-render
+required; do not classify the prior images as final visual acceptance.
