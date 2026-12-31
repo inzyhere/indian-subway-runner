@@ -1,0 +1,71 @@
+extends RefCounted
+
+const Profiles = preload("res://scripts/world/hazard_profiles.gd")
+const LOOKAHEAD := 72.0
+const FIRST_CENTER := 100.0
+# Worst case: two measured 15.64 m cars, player depth margins,
+# and 34 m/s boosted travel. 58 m leaves over 1.2 s clear space.
+const SPACING := 58.0
+const MAX_ROUTE_SPEED := 34.0
+const TRAIL_OFFSETS := [-14.0, -9.0, -4.0, 1.0, 6.0]
+const POWERUPS := ["shield", "magnet", "boost"]
+
+var _rng := RandomNumberGenerator.new()
+var _next_center := FIRST_CENTER
+var _previous_safe_lane := 1
+var _previous_clear := 0.0
+var _index := 0
+var _pending: Dictionary = {}
+
+func reset(seed_value: int) -> void:
+	_rng.seed = seed_value
+	_next_center = FIRST_CENTER
+	_previous_safe_lane = 1
+	_previous_clear = 0.0
+	_index = 0
+	_pending = _make_next()
+
+func peek() -> Dictionary:
+	return _pending.duplicate(true)
+
+func pop_ready(distance: float) -> Dictionary:
+	if _pending.is_empty() or distance + LOOKAHEAD < float(_pending["center"]):
+		return {}
+	var out := _pending
+	_pending = _make_next()
+	return out
+
+func _make_next() -> Dictionary:
+	var safe_options: Array[int] = []
+	for lane in range(3):
+		if absi(lane - _previous_safe_lane) <= 1:
+			safe_options.append(lane)
+	var safe_lane := safe_options[_rng.randi_range(0, safe_options.size() - 1)]
+	var hazard_options: Array[int] = []
+	for lane in range(3):
+		if lane != safe_lane:
+			hazard_options.append(lane)
+	var blocked := hazard_options[_rng.randi_range(0, hazard_options.size() - 1)]
+	var kind := "low" if _rng.randf() < 0.5 else "high"
+	# Intentional second wave presents the first real car; later waves mix it in.
+	if _index == 1 or (_index > 1 and _rng.randf() < 0.28):
+		kind = "train"
+	var reward := ""
+	if _index > 1 and _rng.randf() < 0.22:
+		reward = POWERUPS[_rng.randi_range(0, POWERUPS.size() - 1)]
+	var row := {
+		"index": _index,
+		"center": _next_center,
+		"blocked_lane": blocked,
+		"safe_lane": safe_lane,
+		"kind": kind,
+		"reward": reward,
+		# A witness starts lateral transition only after the preceding
+		# obstacle has entirely cleared; leave a control/reaction reserve.
+		"switch_after_m": _previous_clear + MAX_ROUTE_SPEED * 0.65
+	}
+	_previous_safe_lane = safe_lane
+	_previous_clear = _next_center + Profiles.half_depth(kind) + 0.29 + 0.20
+	_next_center += SPACING
+	_index += 1
+	return row
