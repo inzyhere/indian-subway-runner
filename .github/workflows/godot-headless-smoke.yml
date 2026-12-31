@@ -61,7 +61,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for test in field_audio_test story_voice_test story_integration_test motor_contacts_test runtime_contact_test route_witness_test train_geometry_test station_geometry_test route_runtime_preview_test character_rig_test progress_store_test pause_progress_integration_test platform_crowd_test context_audio_test roof_course_test chase_presentation_test chase_opening_test; do
+          for test in visual_detail_test field_audio_test story_voice_test story_integration_test motor_contacts_test runtime_contact_test route_witness_test train_geometry_test station_geometry_test route_runtime_preview_test character_rig_test progress_store_test pause_progress_integration_test platform_crowd_test context_audio_test roof_course_test chase_presentation_test chase_opening_test; do
             godot --headless --max-fps 60 --path godot --script "tests/$test.gd" 2>&1 | tee "$RUNNER_TEMP/$test.log"
             if grep -Eq "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" "$RUNNER_TEMP/$test.log"; then exit 1; fi
           done

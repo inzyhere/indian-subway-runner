@@ -12,6 +12,10 @@ const HazardProfiles = preload("res://scripts/world/hazard_profiles.gd")
 const RoofCourse = preload("res://scripts/world/roof_course.gd")
 const RoutePlanner = preload("res://scripts/world/route_planner.gd")
 const AlignedTrack = preload("res://scripts/world/aligned_track.gd")
+const CharacterFinish = preload("res://scripts/world/character_finish.gd")
+const ContactShadow = preload("res://scripts/world/contact_shadow.gd")
+const StationDetail = preload("res://scripts/world/station_detail.gd")
+const Surfaces = preload("res://scripts/world/railway_surfaces.gd")
 const StationArt = preload("res://scripts/world/station_art.gd")
 const Neighbourhood = preload("res://scripts/world/neighbourhood.gd")
 const ProgressStore = preload("res://scripts/save/progress_store.gd")
@@ -62,6 +66,8 @@ const FALLBACK_MODELS = {
 	"boost": "res://assets/models/SM_PowerUps_Multiplier_001.obj"
 }
 
+var _player_shadow: MeshInstance3D
+var _pursuer_shadow: MeshInstance3D
 var _player: Node3D
 var _player_body: Node3D
 var _player_anim: AnimationPlayer
@@ -257,7 +263,7 @@ func _physics_process(delta: float) -> void:
 		elif _speed < START_SPEED:
 			_speed = minf(START_SPEED,_speed+dt*OpeningMotion.LAUNCH_ACCEL)
 		else:
-			_speed = min(MAX_SPEED, _speed + dt * 0.20)
+			_speed = move_toward(_speed, score_speed_target(_score), dt * 0.52)
 	_score += dt * _speed
 	_distance += dt * _speed
 	if _pa_pending and _distance >= 60.0:
@@ -383,15 +389,17 @@ func _build_world() -> void:
 	world.add_child(environment)
 
 	_sun = DirectionalLight3D.new()
-	_sun.rotation_degrees = Vector3(-35.0, -38.0, 0.0)
+	_sun.rotation_degrees = Vector3(-42.0, -51.0, 0.0)
+	_sun.directional_shadow_max_distance = 60.0
+	_sun.shadow_blur = 1.3
 	_sun.shadow_enabled = true
 	world.add_child(_sun)
 	StationArt.apply_light(_environment, _sky_material, _sun, 0)
 
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-24.0, 152.0, 0.0)
-	fill.light_energy = 0.10
-	fill.light_color = Color(0.72, 0.84, 1.0)
+	fill.light_energy = 0.17
+	fill.light_color = Color(0.49, 0.72, 1.0)
 	world.add_child(fill)
 
 	var track_material := _make_material(Color(0.22, 0.25, 0.30, 1.0))
@@ -423,6 +431,7 @@ func _build_world() -> void:
 		var platform_kit := _instance_model(MODEL_PLATFORM_KIT)
 		if platform_kit != null:
 			StationArt.label_platform(platform_kit)
+			Surfaces.decorate_platform(platform_kit)
 			segment.add_child(platform_kit)
 		else:
 			for offset in [-6.35, 6.35]:
@@ -436,11 +445,13 @@ func _build_world() -> void:
 		if i % 2 == 0:
 			var station_kit := _instance_model(MODEL_STATION_KIT)
 			if station_kit != null:
+				Surfaces.decorate_station(station_kit)
 				segment.add_child(station_kit)
 			var props_kit := _instance_model(MODEL_PROPS_KIT)
 			if props_kit != null:
 				StationArt.replace_tea_counter(props_kit)
 				segment.add_child(props_kit)
+		StationDetail.build(segment, i)
 		_crowd.build(segment, i)
 
 	_player = Node3D.new()
@@ -451,6 +462,7 @@ func _build_world() -> void:
 	_player_body.scale = Vector3.ONE * CHARACTER_SCALE
 	_player_body.rotation.y = PI
 	_player.add_child(_player_body)
+	CharacterFinish.apply(_player_body)
 	_player_anim = _find_animation_player(_player_body)
 	_configure_character_clips(_player_anim)
 
@@ -460,8 +472,13 @@ func _build_world() -> void:
 	_pursuer.name = "Pursuer"
 	_pursuer.position = Vector3(0.35, PLAYER_Y, 1.2)
 	add_child(_pursuer)
+	CharacterFinish.apply(_pursuer)
 	_pursuer_anim = _find_animation_player(_pursuer)
 	_configure_character_clips(_pursuer_anim)
+	_player_shadow = ContactShadow.create("RunnerContactShadow")
+	_pursuer_shadow = ContactShadow.create("CollectorContactShadow")
+	add_child(_player_shadow)
+	add_child(_pursuer_shadow)
 
 	_camera = Camera3D.new()
 	_camera.name = "Camera"
@@ -976,7 +993,7 @@ func _update_capture(delta: float) -> void:
 		_capture_frame(_capture_index)
 		_capture_index += 1
 		if _capture_index >= _capture_times.size():
-			print("CAPTURE_FIELD gravel=", _field_audio.gravel_contacts, " metal=", _field_audio.metal_contacts, " landings=", _field_audio.landings, " moving_train_audio=", _capture_wheel_audio)
+			print("CAPTURE_FIELD gravel=", _field_audio.gravel_contacts, " metal=", _field_audio.metal_contacts, " landings=", _field_audio.landings, " moving_train_audio=", _capture_wheel_audio, " coin_audio=", _field_audio.coin_events)
 			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train, " roof=", _capture_seen_roof, " roof_ticks=", _capture_roof_ticks, " low_clear=", _capture_low_cleared, " high_clear=", _capture_high_cleared, " pursuer_action=", _capture_pursuer_action, " roll=", _capture_roll_seen)
 
 func _prepare_capture_shutdown() -> void:
@@ -1061,6 +1078,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_roof_floor = 0.0
 	_roof_center = -10000.0
 	_camera_lift = 0.0
+	_camera.fov = 61.0
 	_capture_seen_roof = false
 	_capture_roof_ticks = 0
 	_coins.clear()
@@ -1178,6 +1196,8 @@ func _update_opening(delta: float) -> void:
 	var detective_state: Dictionary = sample["detective"]
 	_opening_actor(_player,_player_body,_player_anim,runner_state)
 	_opening_actor(_pursuer,_pursuer,_pursuer_anim,detective_state)
+	ContactShadow.update(_player_shadow,_player.position,0.128,0.0)
+	ContactShadow.update(_pursuer_shadow,_pursuer.position,0.128,0.0)
 	_speed = float(runner_state["speed"])
 	_field_audio.sync_anim(_player_anim, false, false)
 	if _opening_elapsed >= 0.78 and not _opening_reaction_played:
@@ -1207,6 +1227,8 @@ func _finish_opening(target: Vector3) -> void:
 	_camera.position = OpeningMotion.rebase_vector(_camera.position,player_world)
 	_camera.look_at(OpeningMotion.rebase_vector(target,player_world),Vector3.UP)
 	_player.position = OpeningMotion.rebase_vector(player_world,player_world)
+	ContactShadow.update(_player_shadow,_player.position,0.128,0.0)
+	ContactShadow.update(_pursuer_shadow,_pursuer.position,0.128,0.0)
 	# The opening and first gameplay frame retain the same gait,
 	# animation phase, orientation, chase distance, and velocity.
 	_opening_active = false
@@ -1238,6 +1260,8 @@ func _show_story(chapter: int) -> void:
 	var sample: Dictionary = OpeningMotion.sample(0.0,_camera_base)
 	_opening_actor(_player,_player_body,_player_anim,sample["player"])
 	_opening_actor(_pursuer,_pursuer,_pursuer_anim,sample["detective"])
+	ContactShadow.update(_player_shadow,_player.position,0.128,0.0)
+	ContactShadow.update(_pursuer_shadow,_pursuer.position,0.128,0.0)
 	_camera.position = sample["camera"]
 	_camera.look_at(sample["target"],Vector3.UP)
 	# Parked opening cars and hurdles exist in the world before Play.
@@ -1315,6 +1339,9 @@ func _slide() -> void:
 	if _running and _motor.slide():
 		_play_sfx("res://assets/audio/sfx/ISR_SFX_Slide_001.wav")
 
+static func score_speed_target(score: float) -> float:
+	return START_SPEED+minf(MAX_SPEED-START_SPEED,maxf(0.0,score)/200.0)
+
 func _game_run_rate(speed: float) -> float:
 	var grounded := clampf(speed/OpeningMotion.RUN_METRES_PER_CYCLE_SECOND,0.55,1.65)
 	var arcade := clampf(speed/START_SPEED*1.35,1.25,2.1)
@@ -1363,7 +1390,10 @@ func _update_player(delta: float) -> void:
 	else:
 		_play_animation(_pursuer_anim, "run", _game_run_rate(maxf(0.6,_speed-0.25)))
 
+	ContactShadow.update(_player_shadow,_player.position, maxf(0.128,_roof_floor+0.004), _motor.y)
+	ContactShadow.update(_pursuer_shadow,_pursuer.position, maxf(0.128,float(cue["floor"])+0.004), float(cue["y"]))
 	_field_audio.sync_anim(_player_anim, _motor.y > 0.0 or _motor.vy > 0.0, _roof_floor > 0.05)
+	_camera.fov = lerpf(_camera.fov,59.0+3.0*clampf((_speed-START_SPEED)/(MAX_SPEED-START_SPEED),0.0,1.0),1.0-exp(-delta*2.8))
 	_camera_lift = lerpf(_camera_lift, _roof_floor + minf(_motor.y,1.5)*0.35, minf(1.0,delta*10.0))
 	_camera.position = _camera_base + Vector3(float(cue["camera_x"]) + 0.95*clampf(_roof_floor/RoofCourse.HEIGHT,0.0,1.0), _camera_lift, 0.0)
 	if _camera_shake > 0.0:
@@ -1484,9 +1514,10 @@ func _spawn_opening_course(origin_z: float) -> void:
 	_tutorial_spawned = true
 	for event in IntroCourse.EVENTS:
 		var kind := String(event["kind"])
-		_spawn_obstacle(int(event["lane"]),kind,origin_z-float(event["center"]),1.0)
+		var ratio := float(event.get("ratio",1.0))
+		_spawn_obstacle(int(event["lane"]),kind,origin_z-float(event["center"])*ratio,ratio)
 		_obstacles[-1]["tutorial"] = true
-		if HazardProfiles.is_train(kind):
+		if HazardProfiles.is_train(kind) and ratio <= 1.0:
 			_obstacles[-1]["parked"] = true
 
 func _spawn_wave(wave: Dictionary) -> void:
@@ -1498,7 +1529,8 @@ func _spawn_wave(wave: Dictionary) -> void:
 	_spawn_obstacle(int(wave["blocked_lane"]), String(wave["kind"]), (_distance - center)*ratio, ratio)
 	var companion := int(wave.get("companion_lane",-1))
 	if companion>=0:
-		_spawn_obstacle(companion,"train",(_distance-center)*1.18,1.18)
+		var companion_ratio := float(wave.get("companion_ratio",1.40))
+		_spawn_obstacle(companion,"train",(_distance-center)*companion_ratio,companion_ratio)
 	var roof := bool(wave.get("roof",false))
 	if roof:
 		_spawn_obstacle(safe_lane,"train",_distance-center,1.0)
@@ -1748,7 +1780,7 @@ func _collect_coin(index: int) -> void:
 	var node := _coins[index]["node"] as Node3D
 	_coin_count += 1
 	_score += 10.0
-	_play_sfx("res://assets/audio/sfx/ISR_SFX_Coin_001.wav")
+	_field_audio.coin()
 	node.queue_free()
 	_coins.remove_at(index)
 

@@ -9,7 +9,7 @@ const EVENTS := [
 	{"center":12.0,"lane":0,"kind":"train"},
 	{"center":12.0,"lane":2,"kind":"metro"},
 	{"center":LOW_CENTER,"lane":1,"kind":"low"},
-	{"center":53.0,"lane":0,"kind":"metro"},
-	{"center":53.0,"lane":2,"kind":"train"},
+	{"center":53.0,"lane":0,"kind":"metro","ratio":1.48},
+	{"center":53.0,"lane":2,"kind":"train","ratio":1.60},
 	{"center":HIGH_CENTER,"lane":1,"kind":"high"},
 ]

@@ -8,6 +8,8 @@ const FIRST_CENTER := IntroCourse.FIRST_PROCEDURAL_CENTER
 # Worst case: two measured 15.64 m cars, player depth margins,
 # and 34 m/s boosted travel. 58 m leaves over 1.2 s clear space.
 const SPACING := 58.0
+const MIN_SPACING := 50.0
+const MAX_APPROACH_RATIO := 1.85
 const MAX_ROUTE_SPEED := 34.0
 const TRAIL_OFFSETS := [-14.0, -9.0, -4.0, 1.0, 6.0]
 const POWERUPS := ["shield", "magnet", "boost"]
@@ -40,17 +42,19 @@ func pop_ready(distance: float) -> Dictionary:
 func _make_next() -> Dictionary:
 	var safe_options: Array[int] = []
 	for lane in range(3):
-		if absi(lane - _previous_safe_lane) <= 1:
+		if absi(lane - _previous_safe_lane) == 1:
 			safe_options.append(lane)
 	var safe_lane := safe_options[_rng.randi_range(0, safe_options.size() - 1)]
 	var hazard_options: Array[int] = []
 	for lane in range(3):
 		if lane != safe_lane:
 			hazard_options.append(lane)
-	var blocked := hazard_options[_rng.randi_range(0, hazard_options.size() - 1)]
+	var blocked := _previous_safe_lane
+	# Consume the old random draw even though lane switching is now intentional.
+	_rng.randi_range(0, hazard_options.size() - 1)
 	var kind := "low" if _rng.randf() < 0.5 else "high"
 	# Intentional second wave presents the first real car; later waves mix it in.
-	if _index == 1 or (_index > 1 and _rng.randf() < 0.28):
+	if _index == 1 or (_index > 1 and _rng.randf() < 0.56):
 		kind = "train"
 	# The fourth wave always introduces the actual Metro car, not a palette swap.
 	# Draw no extra RNG values: future seeded lane choices remain reproducible.
@@ -62,7 +66,7 @@ func _make_next() -> Dictionary:
 	# window than static bounds used by the conservative lane witness.
 	var approach_ratio := 1.0
 	if Profiles.is_train(kind):
-		approach_ratio = 1.18 if kind == "metro" else (1.25 if _index < 5 else 1.35)
+		approach_ratio = minf(MAX_APPROACH_RATIO,(1.48 if kind == "metro" else 1.60)+float(_index)*0.018)
 	var reward := ""
 	if _index > 1 and _rng.randf() < 0.22:
 		reward = POWERUPS[_rng.randi_range(0, POWERUPS.size() - 1)]
@@ -72,7 +76,8 @@ func _make_next() -> Dictionary:
 		"blocked_lane": blocked,
 		"safe_lane": safe_lane,
 		"kind": kind,
-		"companion_lane": (3-safe_lane-blocked) if _index % 5 == 1 else -1,
+		"companion_lane": (3-safe_lane-blocked) if _index % 4 != 0 or RoofCourse.enabled(_index) else -1,
+		"companion_ratio": minf(MAX_APPROACH_RATIO,1.40+float(_index)*0.018),
 		"approach_ratio": approach_ratio,
 		"reward": reward,
 		"roof": RoofCourse.enabled(_index),
@@ -82,6 +87,13 @@ func _make_next() -> Dictionary:
 	}
 	_previous_safe_lane = safe_lane
 	_previous_clear = _next_center + maxf(maxf(Profiles.half_depth(kind),Profiles.TRAIN_HALF_DEPTH if int(row["companion_lane"])>=0 else 0.0),RoofCourse.COURSE_HALF if bool(row["roof"]) else 0.0) + 0.49
-	_next_center += SPACING
+	_next_center += spacing_after(_index)
 	_index += 1
 	return row
+
+## Compact waves only when neither side is a roof ramp; conservative minimum
+## envelopes preserve the existing proof at 34 m/s including boosts.
+static func spacing_after(index: int) -> float:
+	if RoofCourse.enabled(index) or RoofCourse.enabled(index+1):
+		return SPACING
+	return maxf(MIN_SPACING,SPACING-minf(8.0,float(index)*0.8))

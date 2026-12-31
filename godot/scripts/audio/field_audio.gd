@@ -9,6 +9,8 @@ var _step: AudioStreamPlayer
 var _station: AudioStreamPlayer
 var _birds: AudioStreamPlayer
 var _reaction: AudioStreamPlayer
+var _coin: AudioStreamPlayer
+var coin_events := 0
 var _enabled := true
 var _paused := false
 var _active := false
@@ -28,12 +30,14 @@ func _player(label: String, gain: float) -> AudioStreamPlayer:
 	return p
 
 func configure() -> void:
-	for clip in GRAVEL + METAL + ["gravel_land", "metal_land", "station_crowd", "sparrow", "reaction"]:
+	for clip in GRAVEL + METAL + ["gravel_land", "metal_land", "station_crowd", "sparrow", "reaction", "coin_collect"]:
 		_clips[clip] = load(ROOT + clip + ".ogg") as AudioStreamOggVorbis
 	_step = _player("RealFootContacts", -9.0)
 	_station = _player("RealStationCrowd", -22.0)
 	_birds = _player("RealBirds", -25.0)
 	_reaction = _player("HumanReaction", -9.0)
+	_coin = _player("CoinCollection", -3.0)
+	_coin.stream = _clips["coin_collect"]
 	var station := (_clips["station_crowd"] as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
 	station.loop = true
 	_station.stream = station
@@ -50,7 +54,7 @@ func set_enabled(value: bool) -> void:
 
 func set_paused(value: bool) -> void:
 	_paused = value
-	for p in [_step, _station, _birds, _reaction]:
+	for p in [_step, _station, _birds, _reaction, _coin]:
 		p.stream_paused = value
 
 func set_active(value: bool) -> void:
@@ -74,7 +78,7 @@ func _start_ambience() -> void:
 		_birds.play()
 
 func _stop() -> void:
-	for p in [_step, _station, _birds, _reaction]:
+	for p in [_step, _station, _birds, _reaction, _coin]:
 		p.stop()
 
 func reset() -> void:
@@ -87,6 +91,12 @@ func reset() -> void:
 	gravel_contacts = 0
 	metal_contacts = 0
 	landings = 0
+	coin_events = 0
+
+func coin() -> void:
+	if _active and _enabled and not _paused:
+		_coin.play()
+		coin_events += 1
 
 func reaction() -> void:
 	if _enabled and not _paused and _active:

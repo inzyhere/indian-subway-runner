@@ -34,6 +34,7 @@ func _run()->void:
 		if tick%60==0:
 			await process_frame
 	require(game._running,"witness keeps real main-scene run active")
+	require(game.score_speed_target(0.0)<game.score_speed_target(1200.0) and game.score_speed_target(1200.0)<game.score_speed_target(8000.0), "score increases speed target until bounded cap")
 	require(game._capture_demo_jump and game._capture_demo_slide,"witness exercises both original action poses")
 	require(game._capture_low_cleared and game._capture_high_cleared and game._capture_pursuer_action and game._capture_roll_seen,"actual hurdle passes, original roll and delayed pursuit action")
 	require(game._distance>=500.0,"30 simulated seconds covered actual route")
