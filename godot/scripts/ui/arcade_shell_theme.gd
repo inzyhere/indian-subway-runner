@@ -1,17 +1,22 @@
 extends RefCounted
-## Shared UI primitives; no asset dependency or runtime shader effects.
+## Gumdrop arcade screen kit, CC0 icons, OFL fonts. Shared nine-slice textures; no runtime shaders.
 const WHITE := Color.WHITE
-const INK := Color("#10283D")
-const PAPER := Color("#FFF3D8")
-const SKY := Color("#18B8A6")
-const GOLD := Color("#FFBF36")
-const TERRACOTTA := Color("#C65335")
-const SUBTLE := Color("#E9DCC0")
-const NAVY_LIGHT := Color("#24445B")
-const MUTED := Color("#51687A")
+const INK := Color("#25205A")
+const PAPER := Color("#FFF7E5")
+const SKY := Color("#57DDED")
+const GOLD := Color("#FFD747")
+const TERRACOTTA := Color("#EB48A1")
+const SUBTLE := Color("#DCE8FA")
+const NAVY_LIGHT := Color("#6140C8")
+const MUTED := Color("#435678")
 const LegacyIcons = preload("res://scripts/ui/arcade_theme.gd")
 const SCALE := 1.5
-static var _display_font: FontVariation
+const SHOW_FONT = preload("res://assets/fonts/BarlowCondensed_700Bold_Italic.ttf")
+const BODY_FONT = preload("res://assets/fonts/Nunito_700Bold.ttf")
+const STATION_WALL = preload("res://assets/ui/arcade/station-wall.svg")
+const VIOLET := Color("#7756D4")
+const GREEN := Color("#82DB32")
+static var _style_textures: Dictionary={}
 
 static func u(value: float) -> int:
 	return roundi(value * SCALE)
@@ -45,12 +50,33 @@ static func enforce_touch_targets(control: Node) -> void:
 			enforce_touch_targets(child)
 
 static func display_font() -> Font:
-	if _display_font==null:
-		# Reuse Godot's bundled fallback font. No unverified font download.
-		_display_font=FontVariation.new()
-		_display_font.base_font=ThemeDB.fallback_font
-		_display_font.variation_embolden=0.9
-	return _display_font
+	return SHOW_FONT
+
+## Shared textures retain the upstream frame and highlight; content margins are independent.
+static func arcade_box(asset: String, margin: int) -> StyleBoxTexture:
+	if not _style_textures.has(asset):
+		_style_textures[asset]=load("res://assets/ui/arcade/"+asset+".png") as Texture2D
+	var texture:Texture2D=_style_textures[asset]
+	var style:=StyleBoxTexture.new()
+	style.texture=texture
+	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
+		var tex_margin:=24 if side in [SIDE_LEFT,SIDE_RIGHT] else 18
+		if asset.begins_with("panel-"): tex_margin=18
+		if asset=="title-ribbon": tex_margin=22 if side in [SIDE_LEFT,SIDE_RIGHT] else 16
+		if asset.begins_with("stat-") or asset.begins_with("slider-"): tex_margin=6
+		style.set_texture_margin(side,tex_margin)
+		style.set_content_margin(side,u(margin))
+	return style
+
+static func asset_color(fill:Color,pressed:bool=false) -> String:
+	var base:="purple"
+	if fill==GOLD: base="gold"
+	elif fill==GREEN: base="green"
+	elif fill==SKY: base="cyan"
+	elif fill==TERRACOTTA: base="pink"
+	elif fill==PAPER or fill==SUBTLE: base="paper"
+	elif fill==INK: base="navy"
+	return "button-"+base+("-pressed" if pressed else "")
 
 static func display_label(value: String, font_size: int,color: Color=INK,align: HorizontalAlignment=HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var result:=label(value,font_size,color,align)
@@ -72,6 +98,7 @@ static func box(fill: Color, radius: int, pad: int = 10, border: Color = Color.T
 static func label(value: String, font_size: int, color: Color = INK, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var result := Label.new()
 	result.text = value
+	result.add_theme_font_override("font",BODY_FONT)
 	result.add_theme_font_size_override("font_size", u(font_size))
 	result.add_theme_color_override("font_color", color)
 	result.horizontal_alignment = align
@@ -79,12 +106,8 @@ static func label(value: String, font_size: int, color: Color = INK, align: Hori
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return result
 
-static func button_box(fill: Color,pressed: bool=false) -> StyleBoxFlat:
-	var style:=box(fill,15,8,fill.lightened(0.13))
-	style.shadow_color=Color(0.02,0.06,0.10,0.25)
-	style.shadow_size=u(1 if pressed else 3)
-	style.shadow_offset=Vector2(0,u(1 if pressed else 3))
-	return style
+static func button_box(fill: Color,pressed: bool=false) -> StyleBoxTexture:
+	return arcade_box(asset_color(fill,pressed),8)
 
 static func button(value: String, primary: bool = false, symbol: String = "", accent: Color = Color.TRANSPARENT) -> Button:
 	var result := Button.new()
@@ -92,19 +115,20 @@ static func button(value: String, primary: bool = false, symbol: String = "", ac
 	result.custom_minimum_size = Vector2.ONE*float(touch_target())
 	result.focus_mode = Control.FOCUS_ALL
 	result.add_theme_font_size_override("font_size", u(17))
-	if primary:
-		result.add_theme_font_override("font",display_font())
+	result.add_theme_font_override("font",BODY_FONT if not primary else SHOW_FONT)
 	var fill := accent if accent.a>0.0 else (GOLD if primary else INK)
 	var text_color := INK if fill.get_luminance()>0.32 else PAPER
+	result.add_theme_color_override("font_outline_color",Color("#211a50") if text_color==PAPER else Color("#fff5d0"))
+	result.add_theme_constant_override("outline_size",1)
 	result.add_theme_color_override("font_color", text_color)
 	result.add_theme_color_override("font_hover_color", text_color)
 	result.add_theme_color_override("font_pressed_color", text_color)
 	result.add_theme_color_override("font_focus_color", text_color)
 	result.add_theme_color_override("font_disabled_color", MUTED)
 	result.add_theme_stylebox_override("normal", button_box(fill))
-	result.add_theme_stylebox_override("hover", button_box(fill.lightened(0.10)))
-	result.add_theme_stylebox_override("pressed", button_box(fill.darkened(0.12),true))
-	result.add_theme_stylebox_override("disabled", box(SUBTLE, 15, 8))
+	result.add_theme_stylebox_override("hover", button_box(fill))
+	result.add_theme_stylebox_override("pressed", button_box(fill,true))
+	result.add_theme_stylebox_override("disabled", arcade_box("button-paper-pressed",8))
 	result.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, 15, 8, GOLD if fill.get_luminance()<0.32 else INK))
 	if not symbol.is_empty():
 		result.icon = LegacyIcons.icon(symbol)
@@ -117,10 +141,33 @@ static func button(value: String, primary: bool = false, symbol: String = "", ac
 		result.add_theme_color_override("icon_focus_color",text_color)
 	return result
 
+static func nav_button(value: String,symbol: String,accent: Color) -> Button:
+	var result:=button(value,false,symbol,accent)
+	result.custom_minimum_size.y=u(76)
+	result.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	result.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	result.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP
+	result.alignment=HORIZONTAL_ALIGNMENT_CENTER
+	result.add_theme_constant_override("icon_max_width",u(29))
+	result.add_theme_constant_override("h_separation",0)
+	result.add_theme_font_size_override("font_size",u(13))
+	var stamps:Dictionary={"Characters":"characters","Shop":"shop","Missions":"missions","Records":"records"}
+	if stamps.has(value):
+		result.icon=load("res://assets/ui/arcade/"+String(stamps[value])+".png") as Texture2D
+		for key in ["icon_normal_color","icon_hover_color","icon_pressed_color","icon_focus_color","icon_disabled_color"]:
+			result.add_theme_color_override(key,WHITE)
+	return result
+
 static func panel(name_value: String, fill: Color, radius: int, pad: int, edge: Color = Color.TRANSPARENT) -> PanelContainer:
 	var result := PanelContainer.new()
 	result.name = name_value
-	result.add_theme_stylebox_override("panel", box(fill, radius, pad,edge))
+	var panel_asset:="panel-purple"
+	if fill==PAPER or fill==SUBTLE: panel_asset="panel-paper"
+	elif fill==GOLD: panel_asset="panel-gold"
+	elif fill==SKY: panel_asset="panel-cyan"
+	elif fill==TERRACOTTA: panel_asset="panel-pink"
+	elif fill==INK: panel_asset="panel-navy"
+	result.add_theme_stylebox_override("panel",arcade_box(panel_asset,pad))
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return result
 

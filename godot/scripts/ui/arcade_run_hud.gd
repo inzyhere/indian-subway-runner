@@ -63,7 +63,16 @@ func _ready() -> void:
 	_magnet_panel.add_child(magnet_col)
 	_magnet_label = Style.label("MAGNET  10s", 14,Style.PAPER)
 	_magnet_label.name = "MagnetLabel"
-	magnet_col.add_child(_magnet_label)
+	var magnet_row:=HBoxContainer.new()
+	magnet_col.add_child(magnet_row)
+	var magnet_icon:=TextureRect.new()
+	magnet_icon.texture=preload("res://assets/ui/arcade/magnet.png")
+	magnet_icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	magnet_icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	magnet_icon.custom_minimum_size=Style.v(25,25)
+	magnet_icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	magnet_row.add_child(magnet_icon)
+	magnet_row.add_child(_magnet_label)
 	_magnet_bar = ProgressBar.new()
 	_magnet_bar.name = "Timer"
 	_magnet_bar.custom_minimum_size = Style.v(100, 8)
@@ -71,8 +80,8 @@ func _ready() -> void:
 	_magnet_bar.max_value = 10.0
 	_magnet_bar.step = 0.0
 	_magnet_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_magnet_bar.add_theme_stylebox_override("background", Style.box(Style.NAVY_LIGHT, 4, 0))
-	_magnet_bar.add_theme_stylebox_override("fill", Style.box(Style.SKY, 4, 0))
+	_magnet_bar.add_theme_stylebox_override("background", Style.arcade_box("stat-frame",0))
+	_magnet_bar.add_theme_stylebox_override("fill", Style.arcade_box("stat-fill",0))
 	magnet_col.add_child(_magnet_bar)
 	_magnet_panel.hide()
 	_bonus_panel = Style.panel("OtherPowers",Style.INK,13,7)

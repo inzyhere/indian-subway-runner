@@ -78,7 +78,7 @@ func _run_test() -> void:
 		bottom.get_node(id.capitalize()).pressed.emit()
 		check(calls[id]==1,"Navigation route: "+id)
 	var run: Button=home.get_node("TapToRun")
-	check(run.text=="RUN" and root.gui_get_focus_owner()==run,"New RUN CTA receives safe initial keyboard focus")
+	check(run.text=="TAP TO RUN" and root.gui_get_focus_owner()==run,"TAP TO RUN CTA receives safe initial keyboard focus")
 	run.pressed.emit()
 	check(calls.start==1,"Start signal")
 	var headstart: Button = home.get_node("InventoryActions/Headstart")

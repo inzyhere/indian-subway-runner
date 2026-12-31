@@ -69,7 +69,7 @@ func _run()->void:
 		shell.update_home(999999999,999999999,99,99)
 		await _settle()
 		var nav:=shell.get_node("SafeArea/Home/BottomNavigation") as GridContainer
-		require(nav.columns==2 and nav.get_child_count()==4,"2×2 home nav at "+str(height))
+		require(nav.columns==4 and nav.get_child_count()==4,"icon-first four-tab home nav at "+str(height))
 		var home:Control=shell.get_node("SafeArea/Home")
 		var run:Control=home.get_node("TapToRun")
 		require(run.get_global_rect().end.y<=nav.get_global_rect().position.y,"run and nav do not overlap "+str(height))

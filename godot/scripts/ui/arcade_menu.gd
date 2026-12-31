@@ -73,9 +73,11 @@ func configure() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var backdrop := ColorRect.new()
+	var backdrop := TextureRect.new()
 	backdrop.name = "StageScrim"
-	backdrop.color = Color(0.063,0.157,0.239,0.78)
+	backdrop.texture=Style.STATION_WALL
+	backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	backdrop.stretch_mode=TextureRect.STRETCH_SCALE
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 	_safe = MarginContainer.new()
@@ -95,7 +97,7 @@ func configure() -> void:
 	back.tooltip_text = "Back"
 	back.pressed.connect(func(): clicked.emit();close_requested.emit())
 	header.add_child(back)
-	_title = Style.label("CHARACTERS",22,Style.GOLD)
+	_title = Style.display_label("CHARACTERS",27,Style.PAPER)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title.add_theme_color_override("font_outline_color",Style.INK)
@@ -106,11 +108,11 @@ func configure() -> void:
 	var coin_row := HBoxContainer.new()
 	coin_panel.add_child(coin_row)
 	var coin := TextureRect.new()
-	coin.texture = Icons.icon("coin")
+	coin.texture = preload("res://assets/ui/arcade/coin.png")
 	coin.custom_minimum_size = Style.v(24,24)
 	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	coin.modulate = Style.INK
+	coin.modulate = Style.WHITE
 	coin_row.add_child(coin)
 	_wallet = Style.label("0",16)
 	coin_row.add_child(_wallet)
@@ -134,7 +136,7 @@ func configure() -> void:
 	nav.add_theme_constant_override("separation",Style.u(5))
 	column.add_child(nav)
 	for row in [["Home","home","home"],["Characters","users","characters"],["Shop","shopping-cart","store"]]:
-		var button := Style.button(String(row[0]),false,String(row[1]))
+		var button := Style.nav_button(String(row[0]),String(row[1]),Style.NAVY_LIGHT)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var destination := String(row[2])
 		_nav_buttons[destination] = button
@@ -223,7 +225,7 @@ func _sync_nav() -> void:
 		var active: bool = String(id)==current
 		button.disabled = active
 		if active:
-			button.add_theme_stylebox_override("disabled",Style.box(Style.SKY,15,8))
+			button.add_theme_stylebox_override("disabled",Style.arcade_box("button-cyan",8))
 			button.add_theme_color_override("font_disabled_color",Style.INK)
 			button.add_theme_color_override("icon_disabled_color",Style.INK)
 
@@ -288,8 +290,7 @@ func _render() -> void:
 			_add_text("Choose your runner. Drag the live model to turn.")
 			_build_preview()
 			_add_text("RUNNER COLLECTION")
-			for row in SkinCatalog.rows():
-				_outfit_card(row,false)
+			_build_roster(false)
 		"store":
 			_title.text = "COIN SHOP"
 			_add_text("Spend coins and tokens earned in runs. No real money.")
@@ -298,8 +299,7 @@ func _render() -> void:
 			_add_text("POWER-UPS")
 			_magnet_card()
 			_add_text("RUNNER COLLECTION")
-			for row in SkinCatalog.rows():
-				_outfit_card(row,true)
+			_build_roster(true)
 		"records":
 			_title.text = "YOUR RECORDS"
 			_stat_card("flag","BEST DISTANCE","%d m" % int(_state.get("best_distance_m",0)))
@@ -376,8 +376,8 @@ func _mission_card(title: String,value: int,target: int) -> void:
 	bar.max_value = float(target)
 	bar.value = clampi(value,0,target)
 	bar.show_percentage = false
-	bar.add_theme_stylebox_override("background",Style.box(Style.INK,5,0))
-	bar.add_theme_stylebox_override("fill",Style.box(Style.SKY,5,0))
+	bar.add_theme_stylebox_override("background",Style.arcade_box("stat-frame",0))
+	bar.add_theme_stylebox_override("fill",Style.arcade_box("stat-fill",0))
 	col.add_child(bar)
 	col.add_child(Style.label("COMPLETE" if value>=target else "%d / %d" % [maxi(value,0),target],14,Style.GOLD))
 
@@ -386,13 +386,24 @@ func _magnet_card() -> void:
 	var col := VBoxContainer.new()
 	card.add_child(col)
 	var level := clampi(int(_state.get("magnet_level",0)),0,MAGNET_COSTS.size())
-	col.add_child(Style.label("COIN MAGNET • LEVEL %d" % level,19,Style.GOLD))
+	var feature:=HBoxContainer.new()
+	var artwork:=TextureRect.new()
+	artwork.texture=preload("res://assets/ui/arcade/magnet.png")
+	artwork.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	artwork.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	artwork.custom_minimum_size=Style.v(52,50)
+	feature.add_child(artwork)
+	var heading:=Style.display_label("COIN MAGNET • LEVEL %d" % level,22,Style.GOLD)
+	heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	feature.add_child(heading)
+	col.add_child(feature)
 	col.add_child(Style.label("Duration: %ds" % (10+2*level),15,Style.PAPER))
 	if level >= MAGNET_COSTS.size():
 		col.add_child(Style.label("MAX LEVEL",15,Style.SKY))
 		return
 	var price: int = MAGNET_COSTS[level]
-	var button := Style.button("UPGRADE  ₹ %d" % price,true,"next")
+	var button := Style.button("UPGRADE  ₹ %d" % price,true,"next",Style.GREEN)
 	button.name="UpgradeMagnet"
 	var wallet:=int(_state.get("coins_wallet",0))
 	button.disabled = wallet<price
@@ -401,23 +412,36 @@ func _magnet_card() -> void:
 	button.pressed.connect(func(): _ask_confirmation("magnet","",price,button))
 	col.add_child(button)
 
-func _outfit_card(row: Dictionary, buying: bool) -> void:
+func _build_roster(buying:bool) -> void:
+	var grid:=GridContainer.new()
+	grid.name="RunnerCollection"
+	grid.columns=2
+	grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation",Style.u(7))
+	grid.add_theme_constant_override("v_separation",Style.u(7))
+	_body.add_child(grid)
+	for row in SkinCatalog.rows():
+		_outfit_card(row,buying,grid)
+
+func _outfit_card(row: Dictionary, buying: bool, grid:GridContainer) -> void:
 	var id := String(row["id"])
 	var owned: bool = _state.get("owned_outfits",["classic"]).has(id)
 	var selected := String(_state.get("selected_outfit","classic"))==id
 	var price := int(row.get("cost",Store.OUTFIT_COSTS.get(id,0)))
 	var token_cost := clampi(int(row.get("token_cost",1)),0,1000)
 	var available:=is_instance_valid(_preview_actors.get(id))
-	var card := _card(Style.PAPER,Style.SKY if selected else Style.SUBTLE)
-	card.name="SkinCard_"+id
+	var card := Style.panel("SkinCard_"+id,Style.PAPER,16,10,Style.SKY if selected else Style.SUBTLE)
+	card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	grid.add_child(card)
 	var layout:=VBoxContainer.new()
 	layout.add_theme_constant_override("separation",Style.u(6))
 	card.add_child(layout)
-	var content := HBoxContainer.new()
-	content.add_theme_constant_override("separation",Style.u(8))
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation",Style.u(4))
 	layout.add_child(content)
 	var swatch := PanelContainer.new()
-	swatch.custom_minimum_size = Style.v(64,72)
+	swatch.custom_minimum_size = Style.v(0,98)
+	swatch.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	swatch.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
 	swatch.add_theme_stylebox_override("panel",Style.box(row["color"],13,3))
 	content.add_child(swatch)
@@ -432,12 +456,13 @@ func _outfit_card(row: Dictionary, buying: bool) -> void:
 	var details := VBoxContainer.new()
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_child(details)
-	var name_label := Style.display_label(String(row["name"]),19)
+	var name_label := Style.display_label(String(row["name"]),19,Style.INK,HORIZONTAL_ALIGNMENT_CENTER)
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.add_child(name_label)
-	var desc := Style.label(String(row.get("desc","")),14,Style.MUTED)
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	details.add_child(desc)
+	if buying:
+		var desc := Style.label(String(row.get("desc","")),13,Style.MUTED,HORIZONTAL_ALIGNMENT_CENTER)
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(desc)
 	var availability_text: String
 	if not available:
 		availability_text="ASSET UNAVAILABLE"
@@ -449,7 +474,7 @@ func _outfit_card(row: Dictionary, buying: bool) -> void:
 		availability_text="FREE" if price==0 else "₹ %d coins" % price
 		if token_cost>0:
 			availability_text+=" • %d token%s" % [token_cost,"" if token_cost==1 else "s"]
-	var status := Style.label(availability_text,13,Style.INK)
+	var status := Style.label(availability_text,13,Style.INK,HORIZONTAL_ALIGNMENT_CENTER)
 	status.name="SkinStatus"
 	status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	# A wrapped label shrunk to its minimum (one glyph) produced a
@@ -457,8 +482,8 @@ func _outfit_card(row: Dictionary, buying: bool) -> void:
 	status.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	status.add_theme_stylebox_override("normal",Style.box(Style.SKY if owned else Style.SUBTLE,8,4))
 	details.add_child(status)
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation",Style.u(6))
+	var actions := VBoxContainer.new()
+	actions.add_theme_constant_override("separation",Style.u(4))
 	layout.add_child(actions)
 	# Existing SelectSkin signal/button contract retained; no implicit debit or fake outfit.
 	if not buying and owned:
@@ -470,7 +495,7 @@ func _outfit_card(row: Dictionary, buying: bool) -> void:
 		actions.add_child(view)
 	var text := "EQUIPPED" if selected else ("SELECT" if owned else (("FREE" if price==0 else "₹ %d" % price) if buying else "PREVIEW"))
 	var icon := "check" if selected else ("user" if owned else ("coin" if buying else "lock"))
-	var action := Style.button(text,true,icon)
+	var action := Style.button(text,true,icon,Style.GREEN)
 	action.name="SelectSkin_"+id
 	action.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	action.disabled = not available or selected or (buying and not owned and int(_state.get("coins_wallet",0)) < price)
@@ -502,7 +527,7 @@ func _outfit_card(row: Dictionary, buying: bool) -> void:
 		layout.add_child(shortage)
 
 func _warm_preview() -> void:
-	var panel := _card(Style.INK,Style.SKY)
+	var panel := _card(Style.NAVY_LIGHT,Style.SKY)
 	_preview_card = panel
 	var box := VBoxContainer.new()
 	panel.add_child(box)
@@ -514,7 +539,7 @@ func _warm_preview() -> void:
 	box.add_child(_preview_description)
 	_preview = SubViewportContainer.new()
 	_preview.name = "Turntable"
-	_preview.custom_minimum_size = Style.v(0,238)
+	_preview.custom_minimum_size = Style.v(0,278)
 	_preview.stretch = true
 	_preview.stretch_shrink = 2
 	_preview.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -594,7 +619,7 @@ func _warm_preview() -> void:
 	_preview_status=Style.label("",15,Style.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	_preview_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_preview_status)
-	_preview_primary=Style.button("SELECT",true,"check")
+	_preview_primary=Style.button("SELECT",true,"check",Style.GREEN)
 	_preview_primary.name="EquipPreview"
 	_preview_primary.pressed.connect(_on_preview_primary)
 	box.add_child(_preview_primary)

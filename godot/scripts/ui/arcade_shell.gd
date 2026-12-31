@@ -42,6 +42,7 @@ var _settings_notice := ""
 var _wallet: Label
 var _best: Button
 var _new_best: Label
+var _medal: TextureRect
 var _gift_button: Button
 var _action_button: Button
 var _headstart_button: Button
@@ -96,7 +97,7 @@ func _layout_safe_area() -> void:
 func _build_home() -> void:
 	_home = VBoxContainer.new()
 	_home.name = "Home"
-	_home.add_theme_constant_override("separation", Style.u(10))
+	_home.add_theme_constant_override("separation", Style.u(8))
 	_home.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_safe.add_child(_home)
 	var metrics := HBoxContainer.new()
@@ -121,10 +122,14 @@ func _build_home() -> void:
 	settings.tooltip_text = "Settings"
 	settings.pressed.connect(func(): settings_requested.emit())
 	metrics.add_child(settings)
-	var game_title := Style.display_label("INDIAN\nSUBWAY RUNNER", 36, Style.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	var game_title := Style.display_label("INDIAN\nSUBWAY RUNNER", 46, Style.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	game_title.name = "GameTitle"
 	game_title.add_theme_color_override("font_outline_color", Style.INK)
 	game_title.add_theme_constant_override("outline_size", Style.u(5))
+	game_title.add_theme_color_override("font_shadow_color",Color("#6535a5"))
+	game_title.add_theme_constant_override("shadow_offset_y",Style.u(4))
+	game_title.add_theme_constant_override("shadow_outline_size",Style.u(3))
+	game_title.add_theme_constant_override("line_spacing",-Style.u(8))
 	_home.add_child(game_title)
 	var tagline := Style.label("One phone. One wild chase.",17,Style.PAPER,HORIZONTAL_ALIGNMENT_CENTER)
 	tagline.add_theme_color_override("font_outline_color",Style.INK)
@@ -132,11 +137,14 @@ func _build_home() -> void:
 	_home.add_child(tagline)
 	# This spacer leaves the live 3D characters and railway platform unobstructed.
 	_home.add_child(Style.spacer())
-	var run_button := Style.button("RUN", true,"next")
+	var run_button := Style.button("TAP TO RUN", true,"next",Style.GREEN)
 	_run_button = run_button
 	run_button.name = "TapToRun"
 	run_button.custom_minimum_size.y = Style.u(68)
-	run_button.add_theme_font_size_override("font_size", Style.u(25))
+	run_button.custom_minimum_size.x = Style.u(250)
+	run_button.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+	run_button.add_theme_font_size_override("font_size", Style.u(32))
+	run_button.add_theme_constant_override("icon_max_width",Style.u(30))
 	run_button.pressed.connect(func(): start_requested.emit())
 	_home.add_child(run_button)
 	var replay_row:=CenterContainer.new()
@@ -167,19 +175,19 @@ func _build_home() -> void:
 	_inventory.hide()
 	var nav := GridContainer.new()
 	nav.name = "BottomNavigation"
-	nav.columns = 2
+	nav.columns = 4
 	nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	nav.add_theme_constant_override("h_separation",Style.u(8))
 	nav.add_theme_constant_override("v_separation",Style.u(6))
 	_home.add_child(nav)
-	# Two balanced columns preserve readable labels on tall, cutout-safe phones.
+	# Four icon-first navigation tiles preserve the live-stage center.
 	for route in [
 		["Characters","users",Style.SKY,"characters"],
-		["Shop","shopping-cart",Style.INK,"shop"],
-		["Missions","flag",Style.INK,"missions"],
-		["Records","podium",Style.INK,"records"]
+		["Shop","shopping-cart",Style.VIOLET,"shop"],
+		["Missions","flag",Style.GREEN,"missions"],
+		["Records","podium",Style.GOLD,"records"]
 	]:
-		var button := Style.button(route[0],false,route[1],route[2])
+		var button := Style.nav_button(route[0],route[1],route[2])
 		button.name=String(route[0])
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		var destination:String=String(route[3])
@@ -198,7 +206,7 @@ func _build_modal() -> void:
 	_modal_layer.name = "Modal"
 	_modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_safe.add_child(_modal_layer)
-	_card = Style.panel("SummaryCard", Style.PAPER, 24, 18,Style.GOLD)
+	_card = Style.panel("SummaryCard", Style.NAVY_LIGHT, 24, 18,Style.GOLD)
 	# Width must remain below logical portrait safe width, including side margins.
 	_card.custom_minimum_size.x = Style.u(276)
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -209,21 +217,32 @@ func _build_modal() -> void:
 	body.add_theme_constant_override("separation", Style.u(10))
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.add_child(body)
-	_title = Style.label("PHONE RECOVERED", 24, Style.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_title = Style.display_label("PHONE RECOVERED", 29, Style.PAPER, HORIZONTAL_ALIGNMENT_CENTER)
 	_title.name = "Title"
+	_title.add_theme_color_override("font_outline_color",Style.INK)
+	_title.add_theme_constant_override("outline_size",Style.u(2))
 	_title.custom_minimum_size.y = Style.u(46)
-	_title.add_theme_stylebox_override("normal",Style.box(Style.INK,12,8))
+	_title.add_theme_stylebox_override("normal",Style.arcade_box("title-ribbon",8))
 	body.add_child(_title)
 	_new_best = Style.label("★ NEW HIGH SCORE!", 16, Style.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	_new_best.name = "NewBest"
-	_new_best.add_theme_stylebox_override("normal",Style.box(Style.SKY,11,6))
+	_new_best.add_theme_stylebox_override("normal",Style.arcade_box("button-cyan",6))
 	body.add_child(_new_best)
+	_medal=TextureRect.new()
+	_medal.name="ResultMedal"
+	_medal.texture=preload("res://assets/ui/arcade/medal.png")
+	_medal.custom_minimum_size=Style.v(0,64)
+	_medal.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	_medal.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_medal.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	body.add_child(_medal)
+	_medal.hide()
 	_summary = Style.label("Distance  0 m\nCoins  ₹ 0", 20, Style.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	_summary.name = "Summary"
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_summary.add_theme_stylebox_override("normal",Style.box(Style.SUBTLE,14,10))
+	_summary.add_theme_stylebox_override("normal",Style.arcade_box("panel-paper",10))
 	body.add_child(_summary)
-	_notice = Style.label("",14,Style.TERRACOTTA,HORIZONTAL_ALIGNMENT_CENTER)
+	_notice = Style.label("",14,Style.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	_notice.name = "Notice"
 	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(_notice)
@@ -245,7 +264,8 @@ func _build_modal() -> void:
 	_music_toggle.custom_minimum_size.y = Style.u(48)
 	_music_toggle.add_theme_font_size_override("font_size", Style.u(16))
 	for theme_key in ["font_color","font_pressed_color","font_hover_color","font_hover_pressed_color","font_focus_color"]:
-		_music_toggle.add_theme_color_override(theme_key,Style.INK)
+		_music_toggle.add_theme_color_override(theme_key,Style.PAPER)
+	_skin_toggle(_music_toggle)
 	_music_toggle.toggled.connect(func(enabled): audio_setting_changed.emit("music",enabled))
 	_settings_stack.add_child(_music_toggle)
 	_effects_toggle = CheckButton.new()
@@ -254,11 +274,12 @@ func _build_modal() -> void:
 	_effects_toggle.custom_minimum_size.y = Style.u(48)
 	_effects_toggle.add_theme_font_size_override("font_size", Style.u(16))
 	for theme_key in ["font_color","font_pressed_color","font_hover_color","font_hover_pressed_color","font_focus_color"]:
-		_effects_toggle.add_theme_color_override(theme_key,Style.INK)
+		_effects_toggle.add_theme_color_override(theme_key,Style.PAPER)
+	_skin_toggle(_effects_toggle)
 	_effects_toggle.toggled.connect(func(enabled): audio_setting_changed.emit("effects",enabled))
 	_settings_stack.add_child(_effects_toggle)
 	for toggle in [_music_toggle,_effects_toggle]:
-		toggle.add_theme_stylebox_override("focus",Style.box(Color.TRANSPARENT,10,0,Style.INK))
+		toggle.add_theme_stylebox_override("focus",Style.box(Color.TRANSPARENT,10,0,Style.GOLD))
 	_add_volume("Music volume","music_volume")
 	_add_volume("Effects volume","effects_volume")
 	_add_toggle("Character voices","voices")
@@ -301,8 +322,8 @@ func _build_modal() -> void:
 	credits.scroll_active = false
 	credits.fit_content = true
 	credits.add_theme_font_size_override("normal_font_size",Style.u(14))
-	credits.add_theme_color_override("default_color",Style.INK)
-	credits.text = "DEVELOPMENT\nInzy · Indian Subway Runner\n\nPLAYBACK AND UI\nRobot Farm — BaDoink, CC0\nKenney Game Icons, CC0\nMakeHuman Community assets · CC0\nQuaternius animations, CC0\n\nFIELD AND FOLEY\nRailway PA — chhavi, CC BY 4.0, edited excerpt: freesound.org/people/chhavi/sounds/471832/\nTrain wheels — chhavi, CC0\nGravel — Nox_Sound, CC0\nMetal footsteps — RFCaldas, CC0\nJadavpur station — Sukanta Majumdar, Public Domain Mark 1.0\nSparrow — Gypsypkd, public domain\nTrain horn — HarveyHenkelmann, CC0\nCoin — Mediasaur, CC0\nRoll — Joao_Janz, CC0\nUI click — DeWildAshDev, CC0\nImpact — DeqstersLab, CC0\nBreath — darranambler, CC0\nCloth — brandondelehoy, CC0\nReaction — bolkmar, CC0\nNight ambience — prabuddhamukhopadhyay, Public Domain Mark 1.0\nTruck pass — AdrianoAnjos, CC0\nIndian market — florianreichelt, CC0\nMagnet foley — FOSSarts, CC0 (transformer recording)\nSplash — original generated illustration, not gameplay screenshot\n\nFull asset source, changes and license records:\ngithub.com/inzyhere/indian-subway-runner/tree/main/godot/assets"
+	credits.add_theme_color_override("default_color",Style.PAPER)
+	credits.text = "DEVELOPMENT\nInzy · Indian Subway Runner\n\nPLAYBACK AND UI\nRobot Farm — BaDoink, CC0\nKenney Game Icons, CC0\nGDevelop Gumdrop UI, CC0\nNunito and Barlow Condensed, SIL OFL 1.1\nMakeHuman Community assets · CC0\nQuaternius animations, CC0\n\nFIELD AND FOLEY\nRailway PA — chhavi, CC BY 4.0, edited excerpt: freesound.org/people/chhavi/sounds/471832/\nTrain wheels — chhavi, CC0\nGravel — Nox_Sound, CC0\nMetal footsteps — RFCaldas, CC0\nJadavpur station — Sukanta Majumdar, Public Domain Mark 1.0\nSparrow — Gypsypkd, public domain\nTrain horn — HarveyHenkelmann, CC0\nCoin — Mediasaur, CC0\nRoll — Joao_Janz, CC0\nUI click — DeWildAshDev, CC0\nImpact — DeqstersLab, CC0\nBreath — darranambler, CC0\nCloth — brandondelehoy, CC0\nReaction — bolkmar, CC0\nNight ambience — prabuddhamukhopadhyay, Public Domain Mark 1.0\nTruck pass — AdrianoAnjos, CC0\nIndian market — florianreichelt, CC0\nMagnet foley — FOSSarts, CC0 (transformer recording)\nSplash — original generated illustration, not gameplay screenshot\n\nFull asset source, changes and license records:\ngithub.com/inzyhere/indian-subway-runner/tree/main/godot/assets"
 	_credits_scroll.add_child(credits)
 	_credits_stack.hide()
 
@@ -333,11 +354,11 @@ func _build_modal() -> void:
 	_reward_label.add_theme_stylebox_override("normal",Style.box(Style.SKY,12,8))
 	_reward_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(_reward_label)
-	_gift_button = Style.button("OPEN MYSTERY BOX", true)
+	_gift_button = Style.button("OPEN MYSTERY BOX", true,"",Style.GREEN)
 	_gift_button.name = "OpenBox"
 	_gift_button.pressed.connect(_on_open_box)
 	body.add_child(_gift_button)
-	_continue_button = Style.button("CONTINUE", true)
+	_continue_button = Style.button("CONTINUE", true,"check",Style.GREEN)
 	_continue_button.name = "AcknowledgeReward"
 	_continue_button.pressed.connect(func():
 		if _gift_phase == "revealed":
@@ -345,7 +366,7 @@ func _build_modal() -> void:
 			reward_acknowledged.emit())
 	body.add_child(_continue_button)
 	_continue_button.hide()
-	_action_button = Style.button("PLAY AGAIN", true)
+	_action_button = Style.button("PLAY AGAIN", true,"reload",Style.GREEN)
 	_action_button.name = "PrimaryAction"
 	_action_button.pressed.connect(func():
 		if _screen in ["pause","settings","credits"]:
@@ -418,6 +439,7 @@ func show_results(distance: float, coins: int, new_best: bool, pending: int, sco
 	_modal_layer.show()
 	_title.text = "PHONE RECOVERED"
 	_new_best.visible = new_best
+	_medal.visible = new_best
 	_summary.text = "Distance  %d m\nCoins  ₹ %d" % [roundi(maxf(distance, 0.0)), maxi(0, coins)]
 	if score >= 0:
 		_summary.text = "Score  %d\n" % score + _summary.text
@@ -462,13 +484,20 @@ func set_save_failed(failed: bool) -> void:
 	if failed:
 		_focus(_action_button)
 
+func _skin_toggle(control:CheckButton)->void:
+	for key in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_focus_color"]:
+		control.add_theme_color_override(key,Style.PAPER)
+	control.add_theme_font_override("font",Style.BODY_FONT)
+	control.add_theme_icon_override("checked",preload("res://assets/ui/arcade/toggle-on.png"))
+	control.add_theme_icon_override("unchecked",preload("res://assets/ui/arcade/toggle-off.png"))
+
 func _add_volume(label:String,key:String)->void:
 	var row:=VBoxContainer.new()
 	var heading:=HBoxContainer.new()
-	var title:=Style.label(label,14,Style.INK)
+	var title:=Style.label(label,14,Style.PAPER)
 	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	heading.add_child(title)
-	var percentage:=Style.display_label("100%",14,Style.TERRACOTTA)
+	var percentage:=Style.display_label("100%",14,Style.GOLD)
 	heading.add_child(percentage)
 	row.add_child(heading)
 	var slider:=HSlider.new()
@@ -477,6 +506,10 @@ func _add_volume(label:String,key:String)->void:
 	slider.max_value=100
 	slider.step=5
 	slider.custom_minimum_size.y=Style.u(40)
+	slider.add_theme_stylebox_override("slider",Style.arcade_box("slider-track",0))
+	slider.add_theme_stylebox_override("grabber_area",Style.arcade_box("slider-fill",0))
+	slider.add_theme_icon_override("grabber",preload("res://assets/ui/arcade/slider-thumb.png"))
+	slider.add_theme_icon_override("grabber_highlight",preload("res://assets/ui/arcade/slider-thumb.png"))
 	slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	slider.set_meta("percentage_label",percentage)
 	slider.value_changed.connect(func(value:float): percentage.text="%d%%"%roundi(value))
@@ -493,12 +526,13 @@ func _add_toggle(label:String,key:String)->void:
 	control.name=key
 	control.text=label
 	control.custom_minimum_size.y=Style.u(48)
-	control.add_theme_color_override("font_color",Style.INK)
+	control.add_theme_color_override("font_color",Style.PAPER)
+	_skin_toggle(control)
 	control.toggled.connect(func(enabled:bool): preference_changed.emit(key,enabled))
 	_settings_stack.add_child(control)
 	_preference_controls[key]=control
 func _add_option(label:String,key:String,names:Array,values:Array)->void:
-	_settings_stack.add_child(Style.label(label,14,Style.INK))
+	_settings_stack.add_child(Style.label(label,14,Style.PAPER))
 	var control:=OptionButton.new()
 	control.name=key
 	control.custom_minimum_size.y=Style.u(48)
@@ -538,6 +572,7 @@ func _show_settings_panel(home_settings: bool,music: bool,effects: bool,notice: 
 	_modal_layer.show()
 	_title.text = "SETTINGS" if home_settings else "PAUSED"
 	_new_best.hide()
+	_medal.hide()
 	_summary.text = "Your preferences." if home_settings else "Catch your breath."
 	_credits_stack.hide()
 	_settings_scroll.visible=home_settings
