@@ -37,6 +37,11 @@ func run()->void:
 		var local_biome := String(actor.get_parent().get_parent().get_meta("territory"))
 		require(local_biome=="farmland" or local_biome=="jungle","animals never in stations or highway bridge")
 		require(animator!=null and animator.has_animation("Idle") and animator.has_animation("Eating"),"real imported animal rig clips")
+	require(t.landmarks.size()==2,"one imported mandir and one masjid in two roadside villages")
+	for item in t.landmarks:
+		var building: Node3D=item["actor"]
+		require(absf(building.position.x)>13.0 and String(building.get_parent().get_parent().get_meta("territory"))=="road_overpass","worship buildings off tracks and only beside village roads")
+		require(building.find_children("*","CollisionObject3D",true,false).is_empty() and not building.find_children("*","MeshInstance3D",true,false).is_empty(),"actual non-interactive imported architecture")
 	for item in t.traffic:
 		var actor: Node3D=item["actor"]
 		require(actor.position.y>Territory.ROAD_CLEARANCE,"vehicles on bridge deck")
@@ -62,6 +67,7 @@ func run()->void:
 			await RenderingServer.frame_post_draw
 	require(t.traffic_updates>0 and not t.traffic[0]["actor"].position.is_equal_approx(initial),"traffic actually moves across deck")
 	require(t.recycle_shuffles>=2,"actual random reordering continues across repeated recycled chunks")
+	require(t.seen.has("mandir") and t.seen.has("masjid"),"both places of worship encountered beside road villages")
 	require(t.route_signature()!=signature,"not fixed cyclic order")
 	for biome in Territory.KINDS:
 		require(t.seen.has(biome),"run passes "+biome)

@@ -15,3 +15,9 @@ Tree external source data SHA-256:
 - Bark_NormalTree.png: `f36e94fdd73255347325b998e02a0b2575fdf714b0315bfe5e8ff34bc8e13603`
 - Bark_NormalTree_Normal.png: `852f6155404b8c39e100e41e26970e02a6a5c81b482d3726618dab28e3ad03a2`
 - Leaves_NormalTree_C.png: `998612bdf0b76a22f5f54d65cd7a457815d2842d89653fa4348a4ebb42933ad3`
+
+## Road village landmarks — downloaded existing CC0 Mint models
+- [Low Poly Hindu Temple](https://mint.gg/free-3d-models/low-poly-hindu-temple), original 18,748 triangles, source GLB SHA-256 `4bbc2a66c47a90a75754f8652a04fb0f080de61b4d7e3c8cd9bceb4af78ad32f`; compact mandir.glb SHA-256 `c477e33d818f75e28ee2564ab5b077dc6b1c8038d9d5bf27cc852fb295d080dc`.
+- [Mughal Style Mosque](https://mint.gg/free-3d-models/mughal-style-mosque), original 19,214 triangles, source GLB SHA-256 `7333b2239b65391eb04a2c737e31d609a2e0f4759dd6d0047f57196385f37b35`; compact masjid.glb SHA-256 `3deb6a4e9b4b461ebb45504a136b4cd36a559b3701b4f5f11e8184371e612733`.
+
+Original catalog CC0 models directly downloaded; no fresh AI-generation request. tools/art/compact_landmark_glb.py repacks existing embedded texture images (512px maximum) while preserving source mesh, material bindings, and scene hierarchy. Original shape/architecture remains unchanged. Roadside only, respectful non-colliding background architecture.

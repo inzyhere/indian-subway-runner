@@ -7,6 +7,9 @@ const COW = preload("res://assets/models/territory/cow.glb")
 const DEER = preload("res://assets/models/territory/deer.glb")
 const PICKUP = preload("res://assets/models/territory/pickup.glb")
 const TRUCK = preload("res://assets/models/territory/truck.glb")
+const MANDIR = preload("res://assets/models/territory/mandir.glb")
+const MASJID = preload("res://assets/models/territory/masjid.glb")
+const VILLAGE_HOUSE = preload("res://assets/models/mint/indian-house-mobile.glb")
 const KINDS := ["road_overpass","jungle","ghat_bridge","jungle","farmland","road_overpass","station","station"]
 const CHUNK_LENGTH := 36.0
 const FAR_SHUFFLE_Z := -172.0
@@ -18,6 +21,7 @@ const TRAFFIC_LIMIT := 4
 var animals: Array[Dictionary] = []
 var segments: Array[Node3D] = []
 var traffic: Array[Dictionary] = []
+var landmarks: Array[Dictionary] = []
 var elapsed := 0.0
 var active_animals := 0
 var traffic_updates := 0
@@ -194,6 +198,7 @@ func build(segment: Node3D, slot: int) -> void:
 			_add_animal(root,DEER,"ForestDeer",Vector3(side*10.0,height_at(biome,10.0,6.5,side),6.5),1.55,-side*PI/2.0,"Idle",slot)
 	if biome=="road_overpass":
 		_build_road(root)
+		_build_roadside_village(root,slot)
 	if biome=="ghat_bridge":
 		_build_valley_bridge(root)
 
@@ -247,6 +252,32 @@ func _build_road(root: Node3D) -> void:
 		var sign_dir := 1.0 if i%2==0 else -1.0
 		var v:=_place(root,TRUCK if i==0 or i==3 else PICKUP,"RoadVehicle%d"%i,Vector3(-18.0+float(i)*10.0,deck+0.51,-2.0+sign_dir*1.58),2.45 if i==0 or i==3 else 1.55,sign_dir*PI/2)
 		traffic.append({"actor":v,"phase":float(i)*11.5,"index":i,"direction":sign_dir,"speed":3.9+float(i%2)*0.7,"y":deck+0.51,"z":-2.0+sign_dir*1.58})
+
+# Places of worship are respectfully depicted as ordinary off-track
+# neighborhood architecture, never hazards, targets or traversable platforms.
+func _build_roadside_village(root: Node3D, slot: int) -> void:
+	var rows: Array[Dictionary]=[]
+	for side in [-1.0,1.0]:
+		rows.append(_row(Vector3(side*10.2,0.19,0.0),Vector3(3.2,0.14,35.9),Color(0.28,0.28,0.26)))
+		for i in range(6):
+			rows.append(_row(Vector3(side*10.2,0.266,-15.0+float(i)*5.7),Vector3(0.10,0.015,2.2),Color(0.75,0.70,0.53)))
+	_batch(root,"VillageRoadside",rows)
+	var mandir:=slot==0
+	var label:="Mandir" if mandir else "Masjid"
+	var building:=_place(root,MANDIR if mandir else MASJID,label,Vector3(16.3,0.25,10.5),5.5 if mandir else 4.8)
+	var pad:=MeshInstance3D.new()
+	pad.name="RespectfulCourtyard"
+	var slab:=BoxMesh.new()
+	slab.size=Vector3(4.2,0.13,5.4) if mandir else Vector3(6.8,0.13,6.8)
+	pad.mesh=slab
+	var mat:=StandardMaterial3D.new()
+	mat.albedo_color=Color(0.62,0.56,0.45)
+	mat.roughness=0.95
+	pad.material_override=mat
+	pad.position.y=-0.065
+	building.add_child(pad)
+	var house:=_place(root,VILLAGE_HOUSE,"VillageHouse",Vector3(-16.8,0.15,9.0),4.2)
+	landmarks.append({"actor":building,"house":house,"kind":"mandir" if mandir else "masjid","slot":slot})
 
 func _build_valley_bridge(root: Node3D) -> void:
 	var river:=MeshInstance3D.new()
@@ -393,6 +424,18 @@ func _reroll_population(segment: Node3D) -> void:
 			animator.seek(_rng.randf_range(0.0,0.9),true)
 	if local_animals.size()>1 and _rng.randf()<0.45:
 		local_animals[_rng.randi_range(0,local_animals.size()-1)]["enabled"]=false
+	for item in landmarks:
+		var building:=item["actor"] as Node3D
+		if building.get_parent().get_parent()!=segment:
+			continue
+		var side:=1.0 if _rng.randf()<0.5 else -1.0
+		var x:=side*_rng.randf_range(15.8,17.1)
+		var z:=_rng.randf_range(10.0,11.6) if _rng.randf()<0.5 else _rng.randf_range(-13.6,-11.0)
+		building.position=Vector3(x,height_at("road_overpass",absf(x),z,side)+0.14,z)
+		building.rotation.y=-side*PI/2.0
+		var house:=item["house"] as Node3D
+		house.position=Vector3(-side*17.2,height_at("road_overpass",17.2,-z,-side)+0.02,-z)
+		house.rotation.y=side*PI/2.0
 	for item in traffic:
 		var actor:=item["actor"] as Node3D
 		if actor.get_parent().get_parent()!=segment:
@@ -437,6 +480,10 @@ func update(dt: float) -> void:
 			if anim!=null:
 				anim.advance(dt)
 			seen["animal"]=true
+	for item in landmarks:
+		var building:=item["actor"] as Node3D
+		if building.global_position.z>=-65.0 and building.global_position.z<=20.0:
+			seen[String(item["kind"])]=true
 	for v in traffic:
 		var actor:=v["actor"] as Node3D
 		var travel:=fposmod(float(v["phase"])+elapsed*float(v["speed"]),56.0)-28.0
