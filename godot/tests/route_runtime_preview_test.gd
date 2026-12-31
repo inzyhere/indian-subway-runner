@@ -28,6 +28,7 @@ func _run()->void:
 		if tick%60==0:
 			await process_frame
 	require(game._running,"witness keeps real main-scene run active")
+	require(game._capture_demo_jump and game._capture_demo_slide,"witness exercises both original action poses")
 	require(game._distance>=500.0,"30 simulated seconds covered actual route")
 	require(game._gap>=8.0,"capture did not lose chase gap")
 	require(trains_seen>=2,"real trains generated in game")

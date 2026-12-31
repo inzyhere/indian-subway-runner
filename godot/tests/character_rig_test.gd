@@ -1,0 +1,75 @@
+extends SceneTree
+var failures := 0
+func _initialize() -> void:
+	call_deferred("_run")
+func require(ok: bool, message: String) -> void:
+	if not ok:
+		failures += 1
+		printerr("FAIL: ", message)
+func find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child in node.get_children():
+		var found := find_skeleton(child)
+		if found != null:
+			return found
+	return null
+func motion_at(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, first: float, second: float) -> bool:
+	player.play(clip, 0.0)
+	player.pause()
+	player.seek(first, true)
+	var poses: Array[Transform3D] = []
+	for i in range(skeleton.get_bone_count()):
+		poses.append(skeleton.get_bone_pose(i))
+	player.seek(second, true)
+	for i in range(skeleton.get_bone_count()):
+		if not poses[i].is_equal_approx(skeleton.get_bone_pose(i)):
+			return true
+	return false
+func _run() -> void:
+	var game: Node = (load("res://main.tscn") as PackedScene).instantiate()
+	game.presentation_audio_enabled = false
+	root.add_child(game)
+	game.set_physics_process(false)
+	game.set_process(false)
+	for actor in [game._player_body, game._pursuer]:
+		var skeleton := find_skeleton(actor)
+		var player: AnimationPlayer = game._find_animation_player(actor)
+		require(skeleton != null and player != null, "actual skeleton and animation player")
+		if skeleton == null or player == null:
+			continue
+		require(skeleton.get_bone_count() >= 60, "full skinned skeleton")
+		for clip in ["idle", "run", "walk", "jump", "slide"]:
+			require(player.has_animation(clip), "required real clip: " + clip)
+			if player.has_animation(clip):
+				var anim := player.get_animation(clip)
+				require(motion_at(player, skeleton, clip, 0.0, anim.length * 0.35), "varying actual joint transforms: " + clip)
+				if clip in ["idle", "run", "walk"]:
+					require(anim.loop_mode == Animation.LOOP_LINEAR, "locomotion loops")
+	game._reset_run(true, 42)
+	game._slide()
+	for tick in range(10):
+		game._update_player(1.0 / 60.0)
+	require(game._player_anim.assigned_animation == "slide", "actual slide clip")
+	require(absf(game._player_anim.current_animation_position - 10.0 / 60.0) < 0.02, "slide samples fixed physics time")
+	require(game._low_slide_pose(game._motor.slide_ticks), "mid slide low envelope")
+	for tick in range(28):
+		game._update_player(1.0 / 60.0)
+	require(game._player_anim.current_animation == "run" and game._player_anim.is_playing(), "returns to run")
+	game._jump()
+	for tick in range(12):
+		game._update_player(1.0 / 60.0)
+	require(game._player_anim.assigned_animation == "jump", "actual jump clip")
+	require(absf(game._player_anim.current_animation_position - 12.0 / 60.0) < 0.02, "jump samples fixed physics time")
+	require(game._player.position.y > game.PLAYER_Y, "motor independently elevates skinned runner")
+	# Let the actual renderer initialize and drain deferred texture uploads before teardown.
+	if DisplayServer.get_name() != "headless":
+		for frame in range(3):
+			await RenderingServer.frame_post_draw
+	game.queue_free()
+	await process_frame
+	if DisplayServer.get_name() != "headless":
+		for frame in range(3):
+			await RenderingServer.frame_post_draw
+	print("character_rig_test failures=", failures)
+	quit(0 if failures == 0 else 1)

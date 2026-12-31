@@ -59,7 +59,7 @@ func _replay(waves: Array[Dictionary], speed: float, seed_value: int) -> void:
 			var x := obstacle_x + float(shape["x"])
 			var a := Vector3(previous_x - x, 0.0, previous_distance - center)
 			var b := Vector3(motor.x - x, 0.0, distance - center)
-			require(Contacts.solid(a,b,float(shape["width"]),float(shape["depth"]),float(shape["bottom"]),float(shape["top"]),1.72) == INF,
+			require(Contacts.solid(a,b,float(shape["width"]),float(shape["depth"]),float(shape["bottom"]),float(shape["top"]),1.85) == INF,
 				"standing witness collided seed=%d wave=%d speed=%.1f" % [seed_value,hazard_index,speed])
 	replays += 1
 

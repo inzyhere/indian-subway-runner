@@ -35,11 +35,13 @@ jobs:
         run: |
           "$RUNNER_TEMP/godot/godot" --headless --path godot --editor --quit
 
-      - name: Verify actual renderer alignment
+      - name: Verify actual renderer alignment and character rig
         run: |
           set -o pipefail
           timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method gl_compatibility --script tests/station_geometry_test.gd 2>&1 | tee station-render-test.log
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" station-render-test.log; then exit 1; fi
+          timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method gl_compatibility --script tests/character_rig_test.gd 2>&1 | tee character-render-test.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" character-render-test.log; then exit 1; fi
 
       - name: Capture gameplay
         run: |
@@ -64,8 +66,8 @@ jobs:
           fi
           shopt -s nullglob
           pngs=("$RUNNER_TEMP/gameplay-captures"/gameplay_*.png)
-          test "${#pngs[@]}" -ge 6
-          grep -F "CAPTURE_WITNESS running=true" godot-capture.log
+          test "${#pngs[@]}" -ge 7
+          grep -F "CAPTURE_WITNESS running=true" godot-capture.log | grep -F "jump=true slide=true"
           ffmpeg -v error -y -i "$RUNNER_TEMP/gameplay-captures/route.avi" \
             -an -c:v libx264 -preset fast -crf 24 -pix_fmt yuv420p \
             "$RUNNER_TEMP/gameplay-captures/route-preview.mp4"
@@ -81,5 +83,6 @@ jobs:
           path: |
             godot-capture.log
             station-render-test.log
+            character-render-test.log
             ${{ runner.temp }}/gameplay-captures/*.png
             ${{ runner.temp }}/gameplay-captures/route-preview.mp4
