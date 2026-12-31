@@ -20,7 +20,7 @@ func _run() -> void:
 	var distance: float = game._distance
 	game._gesture.enqueue("right")
 	game._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
-	require(game._paused and game._pause_panel.visible and not game._pause_button.visible, "Android pause presents explicit resume")
+	require(game._paused and game._ui_flow.shell.current_screen()=="pause" and game._ui_flow.shell.is_visible_in_tree() and not game._pause_panel.is_visible_in_tree() and not game._ui_flow.hud.is_visible_in_tree(), "Android pause presents explicit resume")
 	for tick in range(120):
 		game._physics_process(1.0/60.0)
 	require(game._distance == distance and game._motor.lane == 1, "paused world and queued gesture canceled")

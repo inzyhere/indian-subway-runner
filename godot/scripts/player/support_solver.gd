@@ -5,8 +5,9 @@ extends RefCounted
 ## h0/h1 are heights at entry/exit; an object may only support at the end
 ## if its footprint still contains the runner. Ground ID=0 is always present.
 ## Optional continuous_from:int only for authored equal-height seam links.
-const G := 32.0 # Existing game's virtual gravity.
-const LAUNCH := 9.6
+const Motor = preload("res://scripts/player/runner_motor.gd")
+const G := Motor.GRAVITY
+const LAUNCH := Motor.LAUNCH
 const EPS := 0.0001
 var y := 0.0
 var vy := 0.0
@@ -33,7 +34,7 @@ func step(dt:float,samples:Array,jump:bool=false,fast_fall:bool=false)->void:
 		grounded=false
 		support_id=-1
 	if fast_fall and not grounded:
-		v0=minf(v0,-8.0)
+		v0=minf(v0,Motor.SLAM_MIN_VY)
 	# An existing support can move smoothly. A newly entered higher
 	# surface cannot acquire support merely because X/Z overlap.
 	if grounded:
@@ -58,7 +59,8 @@ func step(dt:float,samples:Array,jump:bool=false,fast_fall:bool=false)->void:
 		grounded=false
 		support_id=-1
 		v0=0.0
-	var end_y:=y0+v0*dt-0.5*G*dt*dt
+	var gravity := G * (Motor.SLAM_MULTIPLIER if fast_fall else 1.0)
+	var end_y:=y0+v0*dt-0.5*gravity*dt*dt
 	var best_t:=2.0
 	var best_id:=-1
 	var best_height:=0.0
@@ -74,10 +76,10 @@ func step(dt:float,samples:Array,jump:bool=false,fast_fall:bool=false)->void:
 		var h1:=float(s.h1)
 		var ta:=a*dt
 		var tb:=b*dt
-		var ga:=y0+v0*ta-0.5*G*ta*ta-h0
-		var gb:=y0+v0*tb-0.5*G*tb*tb-h1
+		var ga:=y0+v0*ta-0.5*gravity*ta*ta-h0
+		var gb:=y0+v0*tb-0.5*gravity*tb*tb-h1
 		var surface_v:=(h1-h0)/maxf(tb-ta,EPS)
-		if ga < -EPS or gb > EPS or v0-G*tb-surface_v>0.0:
+		if ga < -EPS or gb > EPS or v0-gravity*tb-surface_v>0.0:
 			continue
 		var lo:=a
 		var hi:=b
@@ -86,19 +88,19 @@ func step(dt:float,samples:Array,jump:bool=false,fast_fall:bool=false)->void:
 			var mid:=(lo+hi)*0.5
 			var t:=mid*dt
 			var h:=lerpf(h0,h1,(mid-a)/(b-a))
-			var gap:=y0+v0*t-0.5*G*t*t-h
+			var gap:=y0+v0*t-0.5*gravity*t*t-h
 			if gap>0.0:
 				lo=mid
 			else:
 				hi=mid
 		var hit_t:=hi*dt
-		if v0-G*hit_t-surface_v>EPS:
+		if v0-gravity*hit_t-surface_v>EPS:
 			continue
 		if hi<best_t-EPS or (absf(hi-best_t)<=EPS and h1>best_height):
 			best_t=hi
 			best_id=int(s.id)
 			best_height=h1
-			best_impact=maxf(0.0,surface_v-(v0-G*hit_t))
+			best_impact=maxf(0.0,surface_v-(v0-gravity*hit_t))
 	if best_id>=0:
 		y=best_height
 		floor_y=y
@@ -108,7 +110,7 @@ func step(dt:float,samples:Array,jump:bool=false,fast_fall:bool=false)->void:
 		landing_speed=best_impact
 	else:
 		y=end_y
-		vy=v0-G*dt
+		vy=v0-gravity*dt
 		grounded=false
 		support_id=-1
 

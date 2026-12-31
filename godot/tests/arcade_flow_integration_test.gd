@@ -24,14 +24,14 @@ func _run() -> void:
 	game.progress_persistence_enabled=false
 	root.add_child(game)
 	game.set_physics_process(false)
-	require(game._story_panel.visible and game._music.playing and game._music.stream is AudioStreamOggVorbis,"home has genuine repeating background music")
+	require(game._ui_flow.shell.is_visible_in_tree() and game._ui_flow.shell.current_screen()=="home" and not game._story_panel.is_visible_in_tree() and game._music.playing and game._music.stream is AudioStreamOggVorbis,"home has genuine repeating background music")
 	require(game._music.stream.loop and game._field_audio._station.playing,"music and field ambience loop in home")
 	game._progress_data["coins_total"]=400
 	game._progress_data["coins_wallet"]=400
 	game._refresh_progress_status()
 	await frame("home")
 	game._open_arcade("characters")
-	require(game._arcade_menu.current=="characters" and not game._story_panel.visible and game._music.playing,"characters overlay preserves music")
+	require(game._arcade_menu.current=="characters" and game._arcade_menu.is_visible_in_tree() and not game._ui_flow.shell.is_visible_in_tree() and game._music.playing,"characters overlay preserves music")
 	await frame("characters")
 	var enter := InputEventKey.new()
 	enter.keycode=KEY_ENTER
@@ -44,13 +44,15 @@ func _run() -> void:
 	require(game._progress_data["coins_wallet"]==300 and game._progress_data["selected_outfit"]=="metro","real outfit purchase uses earned wallet")
 	game._arcade_menu.purchase_requested.emit("metro")
 	require(game._progress_data["coins_wallet"]==300,"duplicate tap cannot double-debit")
+	game._open_arcade("characters")
+	await frame("characters_metro")
 	game._open_arcade("records")
 	await frame("records")
 	game._go_home()
 	await frame("home_return")
-	require(game._story_panel.visible and not game._arcade_menu.visible and game._music.playing,"smooth return home preserves loop")
+	require(game._ui_flow.shell.current_screen()=="home" and game._ui_flow.shell.is_visible_in_tree() and not game._arcade_menu.visible and game._music.playing,"smooth return home preserves loop")
 	game._open_home_settings()
-	require(game._pause_panel.visible and not game._pause_home_button.visible,"home settings no in-run quit action")
+	require(game._ui_flow.shell.current_screen()=="settings" and game._ui_flow.shell.is_visible_in_tree() and not game._pause_panel.is_visible_in_tree() and not game._pause_home_button.visible,"home settings no in-run quit action")
 	await frame("settings")
 	game._set_audio_setting("music",false)
 	require(not game._music.playing,"music setting respects user's mute")
@@ -71,7 +73,7 @@ func _run() -> void:
 	game._distance=197
 	game._coin_count=12
 	game._end_run()
-	require(game._arcade_menu.current=="results" and game._music.playing,"results show real game completion and continuous music")
+	require(game._ui_flow.shell.current_screen()=="results" and game._ui_flow.shell.is_visible_in_tree() and not game._arcade_menu.visible and game._music.playing,"results show real game completion and continuous music")
 	await frame("results")
 	game._go_home()
 	await frame("end_home")

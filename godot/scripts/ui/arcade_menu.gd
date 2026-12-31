@@ -1,16 +1,15 @@
 extends Control
-## Offline character/outfit selection, coin store, records and results.
-## Overlay navigation is separate from the fixed-tick chase motor.
-const Style = preload("res://scripts/ui/arcade_theme.gd")
+## Warm catalogue viewport; only the selected actor is visible/processing.
+## Economies and purchases remain owned by the game/store, never this menu.
+const Style = preload("res://scripts/ui/arcade_shell_theme.gd")
+const Icons = preload("res://scripts/ui/arcade_theme.gd")
 const Store = preload("res://scripts/save/progress_store.gd")
 const Finish = preload("res://scripts/world/character_finish.gd")
-const MODEL = preload("res://assets/models/makehuman/runner.glb")
-const OUTFITS := [
-	{"id":"classic","name":"Inzy · Classic","desc":"The classic commuter jacket","color":Color("#c45232")},
-	{"id":"metro","name":"Metro blue","desc":"Cool blue railway style","color":Color("#407fbd")},
-	{"id":"monsoon","name":"Monsoon green","desc":"Fresh green casuals","color":Color("#499572")},
-	{"id":"sunset","name":"Golden hour","desc":"Mustard evening look","color":Color("#cf983b")}
-]
+const SkinCatalog = preload("res://scripts/world/skin_catalog.gd")
+const SkinManager = preload("res://scripts/world/skin_manager.gd")
+
+const MAGNET_COSTS := [250,500,1000,2000,4000]
+
 signal close_requested
 signal screen_requested(screen: String)
 signal purchase_requested(id: String)
@@ -18,6 +17,8 @@ signal selection_requested(id: String)
 signal retry_requested
 signal home_requested
 signal clicked
+signal magnet_upgrade_requested
+signal token_redeem_requested(id: String)
 
 var current := ""
 var _state: Dictionary = {}
@@ -27,73 +28,82 @@ var _title: Label
 var _wallet: Label
 var _notice: Label
 var _body: VBoxContainer
+var _safe: MarginContainer
 var _preview_card: PanelContainer
 var _preview: SubViewportContainer
 var _preview_world: SubViewport
 var _preview_actor: Node3D
+var _preview_actors: Dictionary = {}
+var _preview_animators: Dictionary = {}
+var _preview_library: AnimationLibrary
 var _preview_name: Label
 var _motion: Tween
 var _closing := false
+var _preview_touch := -1
 
 func configure() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.025,0.08,0.10,0.93)
+	backdrop.name = "StageScrim"
+	backdrop.color = Color(0.07,0.15,0.22,0.57)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left","right","top","bottom"]:
-		margin.add_theme_constant_override("margin_"+side,22)
-	add_child(margin)
+	_safe = MarginContainer.new()
+	_safe.name = "SafeArea"
+	_safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_safe)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation",12)
-	margin.add_child(column)
+	column.add_theme_constant_override("separation",Style.u(8))
+	_safe.add_child(column)
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation",10)
+	header.add_theme_constant_override("separation",Style.u(6))
 	column.add_child(header)
-	var back := Style.button("", "arrow-left",Style.TEAL,Vector2(65,64))
+	var back := Style.button("",false,"arrow-left")
+	back.custom_minimum_size = Style.v(50,48)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	back.tooltip_text = "Back"
 	back.pressed.connect(func(): clicked.emit();close_requested.emit())
 	header.add_child(back)
-	_title = Style.label("CHARACTERS",31,Style.GOLD)
+	_title = Style.label("CHARACTERS",21,Style.PAPER)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_title.add_theme_color_override("font_outline_color",Style.INK)
+	_title.add_theme_constant_override("outline_size",Style.u(2))
 	header.add_child(_title)
-	var coin_panel := PanelContainer.new()
-	coin_panel.add_theme_stylebox_override("panel",Style.panel(Style.INK,Style.GOLD,15,10,2))
+	var coin_panel := Style.panel("WalletPill",Style.GOLD,15,8)
 	header.add_child(coin_panel)
 	var coin_row := HBoxContainer.new()
 	coin_panel.add_child(coin_row)
 	var coin := TextureRect.new()
-	coin.texture = Style.icon("coin")
-	coin.custom_minimum_size = Vector2(28,28)
+	coin.texture = Icons.icon("coin")
+	coin.custom_minimum_size = Style.v(24,24)
 	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	coin.modulate = Style.GOLD
+	coin.modulate = Style.INK
 	coin_row.add_child(coin)
-	_wallet = Style.label("0",24,Style.GOLD)
+	_wallet = Style.label("0",16)
 	coin_row.add_child(_wallet)
-	# One scrollable page, regardless of phone aspect or font sizing.
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scroll)
 	_body = VBoxContainer.new()
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_theme_constant_override("separation",12)
+	_body.add_theme_constant_override("separation",Style.u(8))
 	scroll.add_child(_body)
-	_notice = Style.label("",19,Style.GOLD)
+	_notice = Style.label("",15,Style.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_notice.add_theme_color_override("font_outline_color",Style.INK)
+	_notice.add_theme_constant_override("outline_size",Style.u(2))
 	column.add_child(_notice)
 	var nav := HBoxContainer.new()
-	nav.add_theme_constant_override("separation",8)
+	nav.add_theme_constant_override("separation",Style.u(5))
 	column.add_child(nav)
-	for row in [["Home","home","home"],["Characters","users","characters"],["Store","shopping-cart","store"]]:
-		var button := Style.button(String(row[0]),String(row[1]),Style.TEAL)
+	for row in [["Home","home","home"],["Characters","users","characters"],["Shop","shopping-cart","store"]]:
+		var button := Style.button(String(row[0]),false,String(row[1]))
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var destination := String(row[2])
 		button.pressed.connect(func():
 			clicked.emit()
@@ -102,10 +112,19 @@ func configure() -> void:
 			else:
 				screen_requested.emit(destination))
 		nav.add_child(button)
+	# Import/instantiate each authorized skin before run. No allocation on selecting a model.
+	_warm_preview()
+	_clear()
+	resized.connect(_layout_safe_area)
+	_layout_safe_area()
 	hide()
 
+func _layout_safe_area() -> void:
+	if is_instance_valid(_safe):
+		Style.apply_safe_area(self,_safe)
+
 func show_screen(screen: String, data: Dictionary, results: Dictionary = {}) -> void:
-	if screen not in ["characters","store","records","results"]:
+	if screen not in ["characters","store","records","results","missions"]:
 		return
 	var was_visible := visible
 	var new_page := current != screen or not visible
@@ -117,13 +136,12 @@ func show_screen(screen: String, data: Dictionary, results: Dictionary = {}) -> 
 	_notice.text = ""
 	if new_page:
 		_preview_id = String(data.get("selected_outfit","classic"))
-	_render()
+		_render()
 	show()
 	if new_page:
 		if _motion != null:
 			_motion.kill()
-		_motion = create_tween()
-		_motion.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_motion = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		if was_visible:
 			modulate.a = 1.0
 			_body.modulate.a = 0.15
@@ -153,26 +171,35 @@ func hide_screen(immediate: bool = false) -> void:
 		_closing = false
 		_clear()
 		return
-	_motion = create_tween()
-	_motion.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_motion = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_motion.tween_property(self,"modulate:a",0.0,0.16)
 	_motion.tween_callback(func():
 		hide()
 		_closing = false
 		_clear())
 
+func _park_preview() -> void:
+	_preview_touch = -1
+	_preview_card.hide()
+	_preview_world.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	for id in _preview_actors:
+		var actor := _preview_actors[id] as Node3D
+		actor.hide()
+		actor.process_mode = Node.PROCESS_MODE_DISABLED
+		var animator := _preview_animators.get(id) as AnimationPlayer
+		if animator != null:
+			animator.pause()
+	_preview_actor = null
+
 func _clear() -> void:
-	var preserve_preview := current=="characters" and is_instance_valid(_preview_card)
+	# Preserve the catalogue, not its rendering load. The viewport is disabled on every other screen.
 	for child in _body.get_children():
+		if child == _preview_card:
+			continue
 		_body.remove_child(child)
-		if not preserve_preview or child!=_preview_card:
-			child.queue_free()
-	if not preserve_preview:
-		_preview_card = null
-		_preview = null
-		_preview_world = null
-		_preview_actor = null
-		_preview_name = null
+		child.queue_free()
+	if is_instance_valid(_preview_card) and current != "characters":
+		_park_preview()
 
 func _render() -> void:
 	_clear()
@@ -181,12 +208,15 @@ func _render() -> void:
 			_title.text = "CHARACTERS"
 			_add_text("Choose Inzy's look. No gameplay advantage.")
 			_build_preview()
-			for row in OUTFITS:
+			for row in SkinCatalog.rows():
 				_outfit_card(row,false)
 		"store":
-			_title.text = "COIN STORE"
-			_add_text("Spend coins you earned during runs. No real money.")
-			for row in OUTFITS:
+			_title.text = "COIN SHOP"
+			_add_text("Spend coins and tokens earned in runs. No real money.")
+			_stat_card("star","Skin tokens",str(int(_state.get("skin_tokens",0))))
+			_stat_card("next","Headstarts",str(int(_state.get("headstarts",0))))
+			_magnet_card()
+			for row in SkinCatalog.rows():
 				_outfit_card(row,true)
 		"records":
 			_title.text = "YOUR RECORDS"
@@ -194,24 +224,31 @@ func _render() -> void:
 			_stat_card("podium","BEST SCORE",str(int(_state.get("best_score",0))))
 			_stat_card("coin","LIFETIME COINS",str(int(_state.get("coins_total",0))))
 			_stat_card("reload","RUNS",str(int(_state.get("runs",0))))
+		"missions":
+			_title.text = "MISSIONS"
+			_add_text("Permanent milestones. Keep improving your records.")
+			_mission_card("Run 1,000 m",int(_state.get("best_distance_m",0)),1000)
+			_mission_card("Score 5,000",int(_state.get("best_score",0)),5000)
+			_mission_card("Collect 1,000 lifetime coins",int(_state.get("coins_total",0)),1000)
 		"results":
+			# Legacy callers stay compatible; new game shell owns live result modal.
 			_title.text = "RUN COMPLETE"
 			_add_text("The ticket collector caught up. Try another run!")
 			_stat_card("podium","SCORE",str(int(_result.get("score",0))))
 			_stat_card("flag","DISTANCE","%d m" % int(_result.get("distance",0)))
 			_stat_card("coin","COINS COLLECTED","+%d" % int(_result.get("coins",0)))
-			var retry := Style.button("PLAY AGAIN","reload",Style.GOLD,Vector2(0,90))
+			var retry := Style.button("PLAY AGAIN",true,"reload")
 			retry.pressed.connect(func(): clicked.emit();retry_requested.emit())
 			_body.add_child(retry)
 
 func _add_text(content: String) -> void:
-	var label := Style.label(content,22)
+	var card := _card()
+	var label := Style.label(content,15)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body.add_child(label)
+	card.add_child(label)
 
 func _card() -> PanelContainer:
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel",Style.panel(Color("#20454b"),Color("#34747a"),19,13,3))
+	var card := Style.panel("Card",Style.PAPER,16,12)
 	_body.add_child(card)
 	return card
 
@@ -220,17 +257,48 @@ func _stat_card(icon_id: String, caption: String, value: String) -> void:
 	var row := HBoxContainer.new()
 	card.add_child(row)
 	var icon_node := TextureRect.new()
-	icon_node.texture = Style.icon(icon_id)
-	icon_node.custom_minimum_size = Vector2(54,54)
+	icon_node.texture = Icons.icon(icon_id)
+	icon_node.custom_minimum_size = Style.v(32,32)
 	icon_node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon_node.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon_node.modulate = Style.GOLD
+	icon_node.modulate = Style.INK
 	row.add_child(icon_node)
-	var label := Style.label(caption,20)
+	var label := Style.label(caption,14)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(label)
-	row.add_child(Style.label(value,34,Style.GOLD))
+	row.add_child(Style.label(value,21,Style.INK))
+
+func _mission_card(title: String,value: int,target: int) -> void:
+	var card := _card()
+	var col := VBoxContainer.new()
+	card.add_child(col)
+	col.add_child(Style.label(title,17))
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size.y = Style.u(10)
+	bar.max_value = float(target)
+	bar.value = clampi(value,0,target)
+	bar.show_percentage = false
+	bar.add_theme_stylebox_override("background",Style.box(Color("#D8E4EC"),5,0))
+	bar.add_theme_stylebox_override("fill",Style.box(Style.SKY,5,0))
+	col.add_child(bar)
+	col.add_child(Style.label("COMPLETE" if value>=target else "%d / %d" % [maxi(value,0),target],14,Style.MUTED))
+
+func _magnet_card() -> void:
+	var card := _card()
+	var col := VBoxContainer.new()
+	card.add_child(col)
+	var level := clampi(int(_state.get("magnet_level",0)),0,MAGNET_COSTS.size())
+	col.add_child(Style.label("COIN MAGNET • LEVEL %d" % level,19))
+	col.add_child(Style.label("Duration: %ds" % (10+2*level),15,Style.MUTED))
+	if level >= MAGNET_COSTS.size():
+		col.add_child(Style.label("MAX LEVEL",15,Style.MUTED))
+		return
+	var price: int = MAGNET_COSTS[level]
+	var button := Style.button("UPGRADE  ₹ %d" % price,true,"next")
+	button.disabled = int(_state.get("coins_wallet",0))<price
+	button.pressed.connect(func(): clicked.emit();magnet_upgrade_requested.emit())
+	col.add_child(button)
 
 func _outfit_card(row: Dictionary, buying: bool) -> void:
 	var id := String(row["id"])
@@ -239,30 +307,34 @@ func _outfit_card(row: Dictionary, buying: bool) -> void:
 	var price := int(Store.OUTFIT_COSTS[id])
 	var card := _card()
 	var content := HBoxContainer.new()
-	content.add_theme_constant_override("separation",12)
+	content.add_theme_constant_override("separation",Style.u(8))
 	card.add_child(content)
 	var swatch := PanelContainer.new()
-	swatch.custom_minimum_size = Vector2(72,72)
-	swatch.add_theme_stylebox_override("panel",Style.panel(row["color"],row["color"].lightened(0.35),15,10,2))
+	swatch.custom_minimum_size = Style.v(45,52)
+	swatch.add_theme_stylebox_override("panel",Style.box(row["color"],13,8))
 	content.add_child(swatch)
 	var avatar := TextureRect.new()
-	avatar.texture = Style.icon("user" if owned else "lock")
+	avatar.texture = Icons.icon("user" if owned else "lock")
 	avatar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	avatar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	avatar.modulate = Style.PAPER
 	swatch.add_child(avatar)
 	var details := VBoxContainer.new()
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_child(details)
-	var name_label := Style.label(String(row["name"]),25)
+	var name_label := Style.label(String(row["name"]),17)
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.add_child(name_label)
-	var desc := Style.label(String(row["desc"]),17,Color("#c9e4df"))
+	var desc := Style.label(String(row.get("desc","")),13,Style.MUTED)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.add_child(desc)
-	var action_text := "SELECTED" if selected else ("SELECT" if owned else ("BUY %d" % price if buying else "PREVIEW"))
+	var actions := VBoxContainer.new()
+	actions.size_flags_horizontal = Control.SIZE_SHRINK_END
+	content.add_child(actions)
+	var action_text := "SELECTED" if selected else ("SELECT" if owned else ("₹ %d" % price if buying else "PREVIEW"))
 	var action_icon := "check" if selected else ("user" if owned else ("coin" if buying else "lock"))
-	var action := Style.button(action_text,action_icon,Style.GOLD,Vector2(145,64))
-	action.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var action := Style.button(action_text,true,action_icon)
+	action.custom_minimum_size.x = Style.u(90)
 	action.disabled = selected or (buying and not owned and int(_state.get("coins_wallet",0)) < price)
 	action.pressed.connect(func():
 		clicked.emit()
@@ -275,39 +347,65 @@ func _outfit_card(row: Dictionary, buying: bool) -> void:
 		else:
 			_preview_id = id
 			_apply_preview()
-			_notice.text = "%s • unlock for %d coins in Store" % [String(row["name"]),price])
-	content.add_child(action)
+			_notice.text = "%s • unlock for %d coins in Shop" % [String(row["name"]),price])
+	actions.add_child(action)
+	if buying and not owned and int(_state.get("skin_tokens",0))>0:
+		var token := Style.button("1 TOKEN",false,"star")
+		token.pressed.connect(func(): clicked.emit();token_redeem_requested.emit(id))
+		actions.add_child(token)
 
-func _build_preview() -> void:
-	if is_instance_valid(_preview_card):
-		_body.add_child(_preview_card)
-		_apply_preview()
-		return
+func _warm_preview() -> void:
 	var panel := _card()
 	_preview_card = panel
 	var box := VBoxContainer.new()
 	panel.add_child(box)
-	_preview_name = Style.label("",24,Style.GOLD)
-	_preview_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_preview_name = Style.label("",19,Style.INK,HORIZONTAL_ALIGNMENT_CENTER)
 	box.add_child(_preview_name)
 	_preview = SubViewportContainer.new()
-	_preview.custom_minimum_size = Vector2(0,300)
+	_preview.name = "Turntable"
+	_preview.custom_minimum_size = Style.v(0,210)
 	_preview.stretch = true
-	_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_preview.stretch_shrink = 2
+	_preview.mouse_filter = Control.MOUSE_FILTER_STOP
+	_preview.gui_input.connect(_on_preview_input)
 	box.add_child(_preview)
 	_preview_world = SubViewport.new()
-	_preview_world.size = Vector2i(420,300)
+	_preview_world.size = Vector2i(320,160)
 	_preview_world.transparent_bg = true
 	_preview_world.own_world_3d = true
-	_preview_world.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	_preview_world.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_preview.add_child(_preview_world)
-	_preview_actor = MODEL.instantiate() as Node3D
-	_preview_world.add_child(_preview_actor)
-	_preview_actor.rotation.y = -0.25
-	var animator := _preview_actor.find_child("AnimationPlayer",true,false) as AnimationPlayer
-	if animator != null and animator.has_animation("idle"):
-		animator.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
-		animator.play("idle")
+	for row in SkinCatalog.rows():
+		var id := String(row["id"])
+		var scene: PackedScene = SkinCatalog.model(id)
+		if scene==null:
+			continue
+		var actor := scene.instantiate() as Node3D
+		_preview_world.add_child(actor)
+		actor.rotation.y = -0.25
+		Finish.apply_outfit(actor,id,SkinCatalog.material_role(id))
+		actor.hide()
+		actor.process_mode = Node.PROCESS_MODE_DISABLED
+		_preview_actors[id] = actor
+		var animator := SkinManager.animator(actor)
+		if animator != null:
+			_preview_animators[id] = animator
+			var lib := animator.get_animation_library(&"") if animator.has_animation_library(&"") else null
+			if SkinManager.compatible_library(lib,lib):
+				if _preview_library==null:
+					_preview_library=lib
+				elif SkinManager.compatible_library(_preview_library,lib):
+					animator.remove_animation_library(&"")
+					if animator.add_animation_library(&"",_preview_library)!=OK:
+						push_error("Menu preview could not bind the shared animation library: "+id)
+				SkinManager.configure_loops(animator)
+			elif animator.has_animation("idle"):
+				animator.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
+	camera_for_preview()
+	box.add_child(Style.label("Swipe to rotate",13,Style.MUTED,HORIZONTAL_ALIGNMENT_CENTER))
+	_park_preview()
+
+func camera_for_preview() -> void:
 	var camera := Camera3D.new()
 	camera.position = Vector3(2.1,1.15,3.5)
 	camera.fov = 35.0
@@ -316,6 +414,7 @@ func _build_preview() -> void:
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-32,-24,0)
 	light.light_energy = 0.9
+	light.shadow_enabled = false
 	_preview_world.add_child(light)
 	var fill := WorldEnvironment.new()
 	fill.environment = Environment.new()
@@ -323,19 +422,50 @@ func _build_preview() -> void:
 	fill.environment.ambient_light_color = Color(0.60,0.81,0.96)
 	fill.environment.ambient_light_energy = 0.62
 	_preview_world.add_child(fill)
+
+func _build_preview() -> void:
+	_preview_card.show()
+	_body.move_child(_preview_card,mini(1,_body.get_child_count()-1))
+	_preview_world.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	_apply_preview()
 
 func _apply_preview() -> void:
-	if is_instance_valid(_preview_actor):
-		Finish.apply_outfit(_preview_actor,_preview_id)
-		# Tiny smooth showroom turn, never modifies the live runner motor.
-		var turn := _preview_actor.create_tween()
-		turn.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		turn.tween_property(_preview_actor,"rotation:y",-0.12,0.22)
-	if is_instance_valid(_preview_name):
-		for row in OUTFITS:
-			if row["id"]==_preview_id:
-				_preview_name.text = String(row["name"])
+	var next := _preview_actors.get(_preview_id) as Node3D
+	if not is_instance_valid(next):
+		next = _preview_actors.get("classic") as Node3D
+	if _preview_actor != next:
+		for id in _preview_actors:
+			var actor := _preview_actors[id] as Node3D
+			var active := actor==next
+			actor.visible = active
+			actor.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+			var animator := _preview_animators.get(id) as AnimationPlayer
+			if animator != null:
+				if active and animator.has_animation("idle"):
+					animator.play("idle")
+				else:
+					animator.pause()
+		_preview_actor = next
+	for row in SkinCatalog.rows():
+		if row["id"]==_preview_id:
+			_preview_name.text = String(row["name"])
+			break
+
+func _on_preview_input(event: InputEvent) -> void:
+	if not is_instance_valid(_preview_actor) or current!="characters":
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed and _preview_touch<0:
+			_preview_touch = event.index
+		elif not event.pressed and _preview_touch==event.index:
+			_preview_touch = -1
+		_preview.accept_event()
+	elif event is InputEventScreenDrag and event.index==_preview_touch:
+		_preview_actor.rotate_y(-event.relative.x*0.009)
+		_preview.accept_event()
+	elif event is InputEventMouseMotion and _preview_touch<0 and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		_preview_actor.rotate_y(-event.relative.x*0.009)
+		_preview.accept_event()
 
 func _exit_tree() -> void:
 	if _motion != null:

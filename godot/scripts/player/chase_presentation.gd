@@ -35,5 +35,5 @@ func update(x: float,y: float,floor_height: float,slide: int,air: int,vx: float,
 	if float(past["floor"])>0.0:
 		separation *= 0.5
 	follow_x = lerpf(follow_x,float(past["x"])+separation,1.0-exp(-dt*16.0))
-	camera_x = lerpf(camera_x,x*0.70,1.0-exp(-dt*13.0))
+	camera_x = lerpf(camera_x,x*0.45,1.0-exp(-dt*14.0))
 	return {"x":follow_x,"z":follow_z,"y":past["y"],"floor":past["floor"],"slide":past["slide"],"air":past["air"],"vx":past["vx"],"camera_x":camera_x}

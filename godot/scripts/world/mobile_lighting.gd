@@ -6,7 +6,7 @@ static func apply(sun: DirectionalLight3D, world: WorldEnvironment, probe: Refle
 	sun.light_color = Color(1.0, 0.92, 0.80)
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 42.0
+	sun.directional_shadow_max_distance = 40.0
 	sun.directional_shadow_split_1 = 0.22
 	sun.directional_shadow_blend_splits = false
 	sun.directional_shadow_fade_start = 0.82

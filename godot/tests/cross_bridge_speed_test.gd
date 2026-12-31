@@ -10,7 +10,7 @@ func _run()->void:
 	root.add_child(game)
 	game.set_process(false)
 	game.set_physics_process(false)
-	for speed:float in [15.0,20.0,28.0,34.0]:
+	for speed:float in [15.0,18.0,24.0,30.0,36.0]:
 		game._reset_run(true,42)
 		game._speed=speed
 		game._distance=100-Roof.COURSE_HALF-2
@@ -35,7 +35,7 @@ func _run()->void:
 	# Independent ordinary route remains available under the arcade deck.
 	game._reset_run(true,42)
 	game._motor.lane=2
-	game._motor.x=2.5
+	game._motor.x=2.6
 	game._speed=28.0
 	game._distance=100-Roof.COURSE_HALF-2
 	game._spawn_wave({"center":100.0,"safe_lane":1,"blocked_lane":0,"kind":"low","reward":"","roof":true})
@@ -49,7 +49,7 @@ func _run()->void:
 			(item["node"] as Node3D).position.z+=game._tick_displacement
 		game._check_collisions()
 	assert(game._gap==before and game._roof_floor==0,"safe alternate ground path")
-	print("cross_bridge_speed_test failures=0 speeds=4 ground_alternate=true")
+	print("cross_bridge_speed_test failures=0 speeds=5 ground_alternate=true")
 	game.queue_free()
 	await process_frame
 	quit()

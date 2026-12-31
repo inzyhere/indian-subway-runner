@@ -18,17 +18,36 @@ func _run() -> void:
 	menu.show_screen("characters",data)
 	await process_frame
 	require(menu.visible and menu.current=="characters" and menu._preview_actor!=null,"actual character preview in Characters")
-	var prior := menu._preview_actor.get_instance_id()
+	var classic := menu._preview_actor.get_instance_id()
+	var warmed := {}
+	for id in menu._preview_actors:
+		warmed[id] = menu._preview_actors[id].get_instance_id()
+		require(menu._preview_animators[id].get_animation_library(&"")==menu._preview_library,"preview reuses validated animation library")
 	menu._preview_id="metro"
 	menu._apply_preview()
 	require(menu._preview_name.text=="Metro blue","locked outfit preview selected")
+	var prior := menu._preview_actor.get_instance_id()
+	require(prior!=classic and prior==warmed["metro"],"locked preview selects already-warmed GLB actor")
+	var yaw: float = menu._preview_actor.rotation.y
+	var drag := InputEventMouseMotion.new()
+	drag.button_mask=MOUSE_BUTTON_MASK_LEFT
+	drag.relative=Vector2(40,0)
+	menu._on_preview_input(drag)
+	require(not is_equal_approx(yaw,menu._preview_actor.rotation.y),"manual turntable swipe rotates active skin")
 	var next := Store.purchase_candidate(data,"metro")
 	menu.refresh(next,"Unlocked and equipped!")
 	require(menu._preview_actor.get_instance_id()==prior,"refresh reuses same character rig instead of rebuilding")
 	require(menu._wallet.text=="300" and next["selected_outfit"]=="metro","purchase state displays actual wallet")
 	menu.show_screen("store",next)
 	await process_frame
-	require(menu.current=="store" and menu._preview_actor==null,"store releases heavy avatar preview")
+	require(menu.current=="store" and menu._preview_actor==null,"store parks heavy avatar preview")
+	require(menu._preview_world.render_target_update_mode==SubViewport.UPDATE_DISABLED,"store stops preview rendering")
+	for id in warmed:
+		require(menu._preview_actors[id].get_instance_id()==warmed[id] and not menu._preview_actors[id].visible,"store retains hidden warmed rig")
+	menu.show_screen("characters",next)
+	require(menu._preview_actor.get_instance_id()==prior,"revisiting characters never re-instantiates GLB")
+	menu.show_screen("missions",next)
+	require(menu.current=="missions","mission milestones route")
 	menu.show_screen("records",next)
 	require(menu.current=="records","records screen")
 	menu.show_screen("results",next,{"score":123,"distance":88,"coins":9})

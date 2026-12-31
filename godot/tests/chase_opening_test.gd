@@ -6,7 +6,7 @@ func require(ok: bool, detail: String) -> void:
 		failures+=1
 		printerr("FAIL: ",detail)
 func _initialize() -> void:
-	var game_camera := Vector3(0,3.85,6.6)
+	var game_camera := Vector3(0,6.2,8.5)
 	var prev: Dictionary = Opening.sample(0,game_camera)
 	require(prev["player"]["velocity"].length()<0.001 and prev["detective"]["velocity"].length()<0.001,"both actors begin stationary")
 	var max_accel := 0.0
@@ -37,6 +37,9 @@ func _initialize() -> void:
 	require(cop.z>runner.z+0.8,"detective actually trails, not teleported ahead")
 	var rebased_camera := Opening.rebase_vector(prev["camera"],runner)
 	require(rebased_camera.distance_to(game_camera)<0.001,"camera reaches interactive transform with no cut")
+	var end_target: Vector3=Opening.rebase_vector(prev["target"],runner)
+	var pitch:=rad_to_deg(atan2((end_target-rebased_camera).y,-(end_target-rebased_camera).z))
+	require(absf(pitch+22.0)<.01,"opening hands off at exact high chase pitch")
 	var rebased_cop := Opening.rebase_vector(cop,runner)
 	require((cop-runner).distance_to(rebased_cop)<0.001,"recenter preserves relative chase distance")
 	require(absf(float(prev["player"]["speed"])-Opening.ENTRY_SPEED)<0.001,"entry inherits real run velocity")

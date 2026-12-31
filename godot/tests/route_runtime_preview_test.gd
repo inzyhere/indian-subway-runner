@@ -15,7 +15,7 @@ func _run()->void:
 	game.set_process(false)
 	game._capture_witness_enabled=true
 	game._begin_chase(421337)
-	require(game._camera_base.y < 4.0, "camera stays below measured 4.325m contact wires")
+	require(absf(game._camera_base.y-6.2)<0.01 and absf(game._camera_base.z-8.5)<0.01, "requested high-angle chase camera")
 	require(game._camera.near >= 0.25, "near clip avoids tiny wire/fixture intersections")
 	var trains_seen := 0
 	var max_train_id := -1
@@ -44,13 +44,14 @@ func _run()->void:
 	require(game._distance>=500.0,"30 simulated seconds covered actual route")
 	require(game._gap>=8.0,"capture did not lose chase gap")
 	require(trains_seen>=2 and metro_seen and express_seen,"both measured real rail cars generated in game")
+	require(game._capture_roof_transfer,"actual adjacent coach roof landing")
 	require(game._capture_seen_roof and game._capture_roof_ticks > 25,"real runner spends time on actual train roof")
 	require(game._coin_count>0,"witness collects safe trail")
 	require(engine_seen and consist_seen,"both new rolling stock classes")
 	require(game._bridge_phase==4 and game._bridge_ticks>5,"actual bridge ascent and return to roof")
 	require(game._bridge_coins>0 and game._roof_coins>0,"actual bridge and train roof currency collected")
 	print("TRAVERSAL_TEST phase=",game._bridge_phase," ticks=",game._bridge_ticks," coins=",game._bridge_coins," roof=",game._roof_coins)
-	game._motor.x = 2.5
+	game._motor.x = 2.6
 	game._motor.lane = 2
 	for tick in range(20):
 		game._update_player(1.0/60.0)

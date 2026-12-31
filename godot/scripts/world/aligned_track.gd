@@ -5,7 +5,7 @@ const Trim=preload("res://scripts/world/trim_atlas.gd")
 const SLEEPERS=preload("res://assets/models/modular20/WeatheredSleepers.glb")
 static var _variants:Array[Mesh]=[]
 
-const LANES := [-2.5, 0.0, 2.5]
+const LANES := [-2.6, 0.0, 2.6]
 # Measured wheel tread outer radius extends to +/-0.8m in source,
 # and the car is uniformly scaled by .68. Rail-head centres therefore
 # follow the scaled wheel treads, not the previous shared four rails.

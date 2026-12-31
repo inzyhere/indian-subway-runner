@@ -9,6 +9,9 @@ const RunnerJuice = preload("res://scripts/player/runner_juice.gd")
 const FieldAudio = preload("res://scripts/audio/field_audio.gd")
 const ArcadeMenu = preload("res://scripts/ui/arcade_menu.gd")
 const ArcadeStyle = preload("res://scripts/ui/arcade_theme.gd")
+const ArcadeGameBridge = preload("res://scripts/ui/arcade_game_bridge.gd")
+const SkinCatalog = preload("res://scripts/world/skin_catalog.gd")
+const SkinManager = preload("res://scripts/world/skin_manager.gd")
 const StoryVoice = preload("res://scripts/audio/story_voice.gd")
 const OpeningMotion = preload("res://scripts/player/chase_opening.gd")
 const Pursuit = preload("res://scripts/player/chase_presentation.gd")
@@ -21,6 +24,7 @@ const HazardProfiles = preload("res://scripts/world/hazard_profiles.gd")
 const RailFinish = preload("res://scripts/world/rail_finish.gd")
 const RailConsist = preload("res://scripts/world/rail_consist.gd")
 const RoofCourse = preload("res://scripts/world/roof_course.gd")
+const ArcadeCoach = preload("res://scripts/world/arcade_coach.gd")
 const RoutePlanner = preload("res://scripts/world/route_planner.gd")
 const AlignedTrack = preload("res://scripts/world/aligned_track.gd")
 const CharacterFinish = preload("res://scripts/world/character_finish.gd")
@@ -34,11 +38,11 @@ const Territory = preload("res://scripts/world/indian_territory.gd")
 const ProgressStore = preload("res://scripts/save/progress_store.gd")
 const PlatformCrowd = preload("res://scripts/world/platform_crowd.gd")
 
-const LANES = [-2.5, 0.0, 2.5]
+const LANES = RunnerMotor.LANES
 const TRACK_LENGTH := Territory.CHUNK_LENGTH
 const TRACK_COUNT := 13
-const START_SPEED := 15.0
-const MAX_SPEED := 28.0
+const START_SPEED := 18.0
+const MAX_SPEED := 36.0
 const PLAYER_Y := 0.11
 const CHARACTER_SCALE := 0.93
 const CHARACTER_HEIGHT := 1.85
@@ -51,7 +55,7 @@ const CHAPTERS = [
 	{"title": "NIGHT YARD", "line": "PA: Railway yard ahead.", "hint": "Use shields and boosts when the yard tightens."},
 	{"title": "BRIDGE JUNCTION", "line": "PA: Caution. Bridge ahead.", "hint": "Stay sharp. The gap is closing fast."}
 ]
-const POWERUP_TYPES = ["shield", "magnet", "boost"]
+const POWERUP_TYPES = ["shield", "magnet", "boost", "gift"]
 const MODEL_PLAYER = preload("res://assets/models/makehuman/runner.glb")
 const MODEL_PURSUER = preload("res://assets/models/makehuman/detective.glb")
 const MODEL_TRAIN := HazardProfiles.TRAIN_MODEL
@@ -66,7 +70,8 @@ const MODEL_PROPS_KIT := "res://assets/models/SM_Props_RailwayKit.glb"
 const POWERUP_MODELS = {
 	"shield": "res://assets/models/SM_Powerup_Shield.glb",
 	"magnet": "res://assets/models/SM_Powerup_Magnet.glb",
-	"boost": "res://assets/models/SM_Powerup_Boost.glb"
+	"boost": "res://assets/models/SM_Powerup_Boost.glb",
+	"gift": "res://assets/models/SM_Powerup_MysteryGift.glb"
 }
 const FALLBACK_MODELS = {
 	"player": "res://assets/models/SM_Characters_Runner_001.obj",
@@ -84,6 +89,12 @@ var _player_shadow: MeshInstance3D
 var _pursuer_shadow: MeshInstance3D
 var _player: Node3D
 var _player_body: Node3D
+var _skin_manager := SkinManager.new()
+var _skin_bindings: Dictionary = {}
+var _ui_flow := ArcadeGameBridge.new()
+var _run_new_best := false
+var _headstart_timer := 0.0
+var _stumble_timer := 0.0
 var _player_anim: AnimationPlayer
 var _runner_skeleton: Skeleton3D
 var _runner_foot_left := -1
@@ -95,7 +106,7 @@ var _inzy_expression
 var _pursuer: Node3D
 var _pursuer_anim: AnimationPlayer
 var _camera: Camera3D
-var _camera_base := Vector3(0.0, 3.65, 5.9)
+var _camera_base := Vector3(0.0, 6.2, 8.5)
 var _dynamic: Node3D
 var _gameplay_pool := GameplayPool.new()
 var _art_chunks: Node3D
@@ -122,7 +133,16 @@ var _voice_caption: Label
 var presentation_audio_enabled := true
 var progress_persistence_enabled := true
 var _progress = ProgressStore.new()
-var _progress_data := ProgressStore.defaults()
+var _progress_data: Dictionary = _progress.data
+var _progress_run_id := 0
+var _pending_run_save: Dictionary = {}
+var _use_headstart_next_run := false
+var _gift_count := 0
+var _magnet_duration := 10.0
+var _magnet_visual: Node3D
+var _magnet_glow_material: StandardMaterial3D
+var _coin_pitch_streak := 0
+var _coin_pitch_left := 0.0
 var _pause_button: Button
 var _pause_panel: PanelContainer
 var _pause_music: CheckButton
@@ -213,6 +233,10 @@ var _capture_index := 0
 var _capture_times: Array[float] = [0.85, 1.25, 1.65, 2.1, 2.6, 3.35, 3.55, 4.0, 5.0, 6.0, 7.0, 10.0, 17.0, 20.0, 30.0, 39.0]
 var _capture_witness_enabled := false
 var _capture_waves: Array[Dictionary] = []
+var _capture_parkour_phase:=0
+var _capture_parkour_from:int=-1
+var _capture_parkour_to:int=-1
+var _capture_roof_transfer:=false
 var _capture_demo_jump := false
 var _capture_demo_slide := false
 var _capture_seen_metro := false
@@ -247,12 +271,16 @@ func _ready() -> void:
 	if "--capture-gameplay" in OS.get_cmdline_user_args():
 		progress_persistence_enabled = false
 		_capture_original_audio = "--capture-original-audio" in OS.get_cmdline_user_args()
-	if progress_persistence_enabled:
-		_progress_data = _progress.load_progress()
+	_progress.memory_only = not progress_persistence_enabled
+	_progress.load_progress()
+	_progress_data = _progress.data
 	randomize()
 	_rng.seed = randi()
 	_view_rng.seed = 8219
 	_build_world()
+	if not is_instance_valid(_player_body):
+		push_error("Cannot initialize arcade actor catalogue.")
+		return
 	_build_hud()
 	_reset_run(false,421337 if "--capture-gameplay" in OS.get_cmdline_user_args() else -1)
 	_show_story(1)
@@ -263,6 +291,7 @@ func _ready() -> void:
 		await _warm_mobile_visuals()
 
 func _process(delta: float) -> void:
+	_ui_flow.sync()
 	if OS.has_feature("android") and _mobile_rendering and _running and not _paused and _mobile_quality.observe(delta):
 		get_viewport().scaling_3d_scale=_mobile_quality.scale
 		_sun.directional_shadow_max_distance=_mobile_quality.shadow_distance
@@ -312,9 +341,7 @@ func _physics_process(delta: float) -> void:
 			_capture_demo_slide = true
 			_slide()
 		_capture_bridge_drive()
-		while not _capture_waves.is_empty() and _distance >= float(_capture_waves[0]["switch_after_m"]):
-			var cue: Dictionary = _capture_waves.pop_front()
-			_move_lane(int(cue["safe_lane"]) - _motor.lane)
+		_capture_route_drive()
 	for action in _gesture.drain():
 		match action:
 			"left": _move_lane(-1)
@@ -325,14 +352,19 @@ func _physics_process(delta: float) -> void:
 	_previous_slide_ticks = _motor.slide_ticks
 	_invulnerability = max(0.0, _invulnerability - dt)
 	_magnet_timer = max(0.0, _magnet_timer - dt)
+	_coin_pitch_left = maxf(0.0, _coin_pitch_left - dt)
+	if _coin_pitch_left <= 0.0:
+		_coin_pitch_streak = 0
 	_boost_timer = max(0.0, _boost_timer - dt)
 	_camera_shake = max(0.0, _camera_shake - dt)
 	if _status_timer > 0.0:
 		_status_timer -= dt
 		if _status_timer <= 0.0:
 			_status_label.text = ""
-	if _boost_timer > 0.0:
-		_speed = min(MAX_SPEED + 6.0, _speed + dt * 1.4)
+	if _headstart_timer > 0.0:
+		_speed=move_toward(_speed,30.0,dt*9.0)
+	elif _boost_timer > 0.0:
+		_speed = min(MAX_SPEED, _speed + dt * 1.4)
 	else:
 		if _speed > MAX_SPEED:
 			_speed = max(MAX_SPEED, _speed - dt * 1.2)
@@ -340,7 +372,9 @@ func _physics_process(delta: float) -> void:
 			_speed = minf(START_SPEED,_speed+dt*OpeningMotion.LAUNCH_ACCEL)
 		else:
 			_speed = move_toward(_speed, score_speed_target(_score), dt * 0.52)
-	_score += dt * _speed
+	_score += dt * _speed * float(_score_multiplier())
+	_headstart_timer=maxf(0.0,_headstart_timer-dt)
+	_stumble_timer=maxf(0.0,_stumble_timer-dt)
 	_distance += dt * _speed
 	if _pa_pending and _distance >= 60.0:
 		# A higher priority approaching-train warning may reject the PA.
@@ -351,6 +385,7 @@ func _physics_process(delta: float) -> void:
 	if _distance >= _next_chapter_score:
 		_advance_chapter()
 	_update_player(dt)
+	_sync_magnet_visual()
 	_tick_displacement = _speed * dt
 	_update_world(dt)
 	_check_collisions()
@@ -360,12 +395,14 @@ func _physics_process(delta: float) -> void:
 
 func _configure_gestures() -> void:
 	_gesture.cancel_all()
+	_motor.cancel_pending_input()
 	var size := DisplayServer.window_get_size()
 	var short_edge := float(mini(size.x, size.y))
 	if short_edge <= 0.0:
 		short_edge = 720.0
 	_gesture.configure(short_edge, float(DisplayServer.screen_get_dpi()))
 	_apply_safe_area()
+	_ui_flow.refresh_safe_area()
 
 func _apply_safe_area() -> void:
 	if not is_instance_valid(_top_hud):
@@ -398,14 +435,23 @@ func _apply_safe_area() -> void:
 	_button_hud.offset_bottom = -14.0 - insets.w
 
 func _input(event: InputEvent) -> void:
-	# Route press/drag only after UI; always release an already-owned touch
-	# even if a Control consumes its final event.
+	# GUI owns the initial press unless it falls through to gameplay.
+	# Finish any gameplay-owned drag/release even when it crosses a HUD button.
 	if event is InputEventScreenTouch:
 		var e := event as InputEventScreenTouch
 		if e.canceled:
 			_gesture.cancel_all()
+			_motor.cancel_pending_input()
 		elif not e.pressed:
+			var owned: bool = e.index == _gesture.active or _gesture.ignored.has(e.index)
 			_gesture.release(e.index)
+			if owned:
+				get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag and _running and not _paused:
+		var e := event as InputEventScreenDrag
+		if e.index == _gesture.active or _gesture.ignored.has(e.index):
+			_gesture.drag(e.index,e.screen_relative)
+			get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
@@ -415,6 +461,7 @@ func _notification(what: int) -> void:
 			_field_audio.set_paused(true)
 		if _gesture != null:
 			_gesture.cancel_all()
+		_motor.cancel_pending_input()
 		if (_running or _opening_active) and is_instance_valid(_pause_panel):
 			_set_paused(true)
 	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED]:
@@ -426,6 +473,11 @@ func _notification(what: int) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := (event as InputEventKey).keycode
+		if _ui_flow.shell!=null and _ui_flow.shell.visible and not _ui_flow.can_leave():
+			return
+		if _ui_flow._mode=="gifts":
+			if key==KEY_ESCAPE: _go_home()
+			return
 		if is_instance_valid(_arcade_menu) and _arcade_menu.visible:
 			if key==KEY_ESCAPE: _close_arcade()
 			return
@@ -455,9 +507,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_gesture.cancel_all()
 		elif e.pressed:
 			_gesture.press(e.index)
-	elif event is InputEventScreenDrag:
-		var e := event as InputEventScreenDrag
-		_gesture.drag(e.index, e.screen_relative)
+			get_viewport().set_input_as_handled()
 
 func _warm_mobile_visuals() -> void:
 	# Draw representative prebuilt materials in the real viewport during the
@@ -488,6 +538,14 @@ func _warm_mobile_visuals() -> void:
 		await RenderingServer.frame_post_draw
 		sample.hide()
 		sample.position=old
+	# Warm each actual garment shader/material and rig once, before the chase.
+	var selected:=String(_progress_data.get("selected_outfit","classic"))
+	for id in SkinCatalog.ids():
+		if _activate_game_skin(id):
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+	_activate_game_skin(selected)
+	_show_story(1)
 	samples.queue_free()
 	layer.queue_free()
 	_warming_visuals=false
@@ -552,7 +610,7 @@ func _build_world() -> void:
 		environment.environment=_environment
 		_sun.rotation_degrees=Vector3(-42,-51,0)
 		_sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-		_sun.directional_shadow_max_distance=42.0
+		_sun.directional_shadow_max_distance=40.0
 		_sun.directional_shadow_split_1=0.22
 		_sun.directional_shadow_blend_splits=false
 		_sun.shadow_bias=0.03
@@ -636,24 +694,34 @@ func _build_world() -> void:
 	_player.name = "Player"
 	_player.position = Vector3(0.0, PLAYER_Y, 0.0)
 	add_child(_player)
-	_player_body = MODEL_PLAYER.instantiate() as Node3D
-	_player_body.scale = Vector3.ONE * CHARACTER_SCALE
-	_player_body.rotation.y = PI
-	_player.add_child(_player_body)
-	CharacterFinish.apply_outfit(_player_body,String(_progress_data.get("selected_outfit","classic")))
-	_player_anim = _find_animation_player(_player_body)
-	_configure_character_clips(_player_anim)
-	var rigs := _player_body.find_children("*", "Skeleton3D", true, false)
-	if not rigs.is_empty():
-		_runner_skeleton=rigs[0] as Skeleton3D
-		_runner_foot_left=_runner_skeleton.find_bone("Sole.L")
-		_runner_foot_right=_runner_skeleton.find_bone("Sole.R")
-		_inzy_expression = preload("res://scripts/player/inzy_expression.gd").new()
-		rigs[0].add_child(_inzy_expression)
-		_stance_modifier=preload("res://scripts/player/stance_modifier.gd").new()
-		rigs[0].add_child(_stance_modifier)
-		_stance_modifier.configure()
-		_runner_skeleton.skeleton_updated.connect(_flush_visual_foot)
+	if not _skin_manager.prewarm(_player,CHARACTER_SCALE):
+		push_error("Skin catalogue failed to prewarm")
+		return
+	for skin in SkinCatalog.rows():
+		var id:=String(skin["id"])
+		var actor:Node3D=_skin_manager.actor(id)
+		assert(actor!=null)
+		var animator:=_find_animation_player(actor)
+		_configure_character_clips(animator)
+		var rigs:=actor.find_children("*","Skeleton3D",true,false)
+		assert(not rigs.is_empty())
+		var rig:=rigs[0] as Skeleton3D
+		var expression=preload("res://scripts/player/inzy_expression.gd").new()
+		rig.add_child(expression)
+		var modifier=preload("res://scripts/player/stance_modifier.gd").new()
+		rig.add_child(modifier)
+		modifier.configure()
+		rig.skeleton_updated.connect(_flush_visual_foot)
+		_skin_bindings[id]={"actor":actor,"anim":animator,"rig":rig,"expression":expression,"stance":modifier,"left":rig.find_bone("Sole.L"),"right":rig.find_bone("Sole.R")}
+	if not _activate_game_skin(String(_progress_data.get("selected_outfit","classic"))):
+		push_error("Invalid saved skin selection")
+		return
+	_magnet_visual = _create_powerup("magnet")
+	_magnet_visual.name = "CarriedCoinMagnet"
+	_magnet_visual.scale = Vector3.ONE * 0.62
+	_magnet_visual.rotation_degrees = Vector3(8.0,15.0,-20.0)
+	_player.add_child(_magnet_visual)
+	_magnet_visual.hide()
 
 	_pursuer = MODEL_PURSUER.instantiate() as Node3D
 	_pursuer.scale = Vector3.ONE * CHARACTER_SCALE
@@ -672,7 +740,7 @@ func _build_world() -> void:
 	_camera = Camera3D.new()
 	_camera.name = "Camera"
 	_camera.position = _camera_base
-	_camera.fov = 61.0
+	_camera.fov = 62.0
 	_camera.near = 0.25
 	_camera.cull_mask = _camera.cull_mask & ~4
 	add_child(_camera)
@@ -1009,8 +1077,56 @@ func _build_hud() -> void:
 	_arcade_menu.purchase_requested.connect(_buy_outfit)
 	_arcade_menu.selection_requested.connect(_select_outfit)
 	_arcade_menu.clicked.connect(func(): _field_audio.action("ui"))
+	_ui_flow.configure(self,_hud,root,_arcade_menu)
 
 	_refresh_progress_status()
+
+func _begin_progress_run() -> bool:
+	if not _retry_pending_save():
+		_status_label.text = "Previous run still saving. Try again."
+		return false
+	var use_headstart := _use_headstart_next_run
+	_progress_run_id = _progress.begin_run(use_headstart,{"music":_progress_data["music"],"effects":_progress_data["effects"]})
+	if _progress_run_id <= 0:
+		_status_label.text = "Cannot start: progress save unavailable."
+		return false
+	_use_headstart_next_run=false
+	_progress_data=_progress.data
+	_refresh_progress_status()
+	return true
+
+func _save_finished_run() -> bool:
+	if _pending_run_save.is_empty():
+		if _progress_run_id <= 0:
+			return false
+		_pending_run_save={"score":int(_score),"distance":_distance,"coins":_coin_count,"gifts":_gift_count,"id":_progress_run_id,"settings":{"music":_progress_data["music"],"effects":_progress_data["effects"]}}
+	return _retry_pending_save()
+
+func _retry_pending_save() -> bool:
+	if _pending_run_save.is_empty():
+		return true
+	var run := _pending_run_save
+	if not _progress.finish_run(int(run["score"]),float(run["distance"]),int(run["coins"]),int(run["gifts"]),int(run["id"]),run["settings"]):
+		return false
+	_pending_run_save.clear()
+	_progress_run_id=0
+	_progress_data=_progress.data
+	return true
+
+func _open_mystery_box() -> Dictionary:
+	if not _retry_pending_save():
+		return {}
+	var reveal: Dictionary = _progress.open_box()
+	_progress_data=_progress.data
+	_refresh_progress_status()
+	return reveal
+
+func _acknowledge_mystery_box() -> bool:
+	if not _progress.acknowledge_box():
+		return false
+	_progress_data=_progress.data
+	_refresh_progress_status()
+	return true
 
 func _refresh_progress_status() -> void:
 	if is_instance_valid(_wallet_label):
@@ -1018,6 +1134,9 @@ func _refresh_progress_status() -> void:
 	if is_instance_valid(_best_label):
 		_best_label.text = "BEST %d  •  %d m" % [int(_progress_data["best_score"]), int(_progress_data["best_distance_m"])]
 	if is_instance_valid(_progress_status):
+		if not _pending_run_save.is_empty():
+			_progress_status.text="Run save pending. Retry before the next run."
+			return
 		match _progress.recovery:
 			"newer_save": _progress_status.text = "Progress uses a newer game version. Existing save protected."
 			"both_unreadable": _progress_status.text = "Save could not be read. Existing files protected."
@@ -1027,9 +1146,11 @@ func _refresh_progress_status() -> void:
 func _set_audio_setting(key: String, enabled: bool) -> void:
 	var updated := _progress_data.duplicate(true)
 	updated[key] = enabled
-	if progress_persistence_enabled and not _progress.commit(updated):
+	if not _progress.commit(updated):
 		_progress_status.text = "Setting applied for this session; save unavailable."
-	_progress_data = updated
+		_progress_data = updated
+	else:
+		_progress_data = _progress.data
 	if key == "music":
 		_sync_music()
 	if key == "effects":
@@ -1041,7 +1162,7 @@ func _set_audio_setting(key: String, enabled: bool) -> void:
 			_stop_train_horns()
 
 func _open_arcade(screen: String) -> void:
-	if _running or _opening_active or _paused or _home_settings:
+	if not _ui_flow.can_leave() or _running or _opening_active or _paused or _home_settings:
 		return
 	_gesture.cancel_all()
 	_story_panel.visible = false
@@ -1051,24 +1172,36 @@ func _open_arcade(screen: String) -> void:
 	_bottom_hud.visible = false
 	_button_hud.visible = false
 	_arcade_menu.show_screen(screen,_progress_data)
+	_ui_flow.sync()
 
 func _close_arcade() -> void:
 	_go_home()
 
 func _go_home() -> void:
+	if not _ui_flow.can_leave():
+		return
 	_gesture.cancel_all()
+	_motor.cancel_pending_input()
+	_skin_manager.set_running(false)
 	if _running:
 		# Intentional end-run is not a collision or caught dialogue.
 		_running = false
-		if progress_persistence_enabled and _progress.record_finished_run(int(_score),int(_distance),_coin_count,_progress_data):
-			_progress_data = _progress.data.duplicate(true)
+		_run_new_best=int(_score)>int(_progress_data["best_score"])
+		if not _save_finished_run():
+			_paused=false
+			_gap=0.0
+			_refresh_progress_status()
+			_ui_flow.reset_projection()
+			_ui_flow.sync()
+			return
 	var needs_reset := _score>0.0 or _gap<=0.0 or _opening_active or _paused
 	if needs_reset:
 		_reset_run(false)
 	_home_settings = false
 	_pause_panel.visible = false
 	if is_instance_valid(_arcade_menu) and _arcade_menu.visible:
-		_arcade_menu.hide_screen()
+		_arcade_menu.hide_screen(true)
+	_ui_flow.reset_projection()
 	_top_hud.visible = false
 	_gap_hud.visible = false
 	_bottom_hud.visible = false
@@ -1076,28 +1209,39 @@ func _go_home() -> void:
 	_show_story(1)
 
 func _buy_outfit(id: String) -> void:
+	if _running or _opening_active or not _skin_bindings.has(id):
+		return
+	if not _retry_pending_save():
+		_arcade_menu.refresh(_progress_data,"Finish saving your previous run first.")
+		return
 	var next := ProgressStore.purchase_candidate(_progress_data,id)
 	if next.is_empty():
 		_arcade_menu.refresh(_progress_data,"Already owned or not enough earned coins.")
 		return
-	if progress_persistence_enabled and not _progress.commit(next):
+	if not _progress.commit(next):
 		_arcade_menu.refresh(_progress_data,"Could not save purchase. No coins deducted.")
 		return
-	_progress_data = next
-	CharacterFinish.apply_outfit(_player_body,id)
+	_progress_data = _progress.data
+	if not _activate_game_skin(id):
+		push_error("Selected skin not prewarmed")
+		return
 	_refresh_progress_status()
 	_arcade_menu.refresh(_progress_data,"Unlocked and equipped!")
 
 func _select_outfit(id: String) -> void:
+	if _running or _opening_active or not _skin_bindings.has(id):
+		return
 	var next := ProgressStore.select_candidate(_progress_data,id)
 	if next.is_empty():
 		_arcade_menu.refresh(_progress_data,"Unlock this look in the Store first.")
 		return
-	if progress_persistence_enabled and not _progress.commit(next):
+	if not _progress.commit(next):
 		_arcade_menu.refresh(_progress_data,"Could not save selection.")
 		return
-	_progress_data = next
-	CharacterFinish.apply_outfit(_player_body,id)
+	_progress_data = _progress.data
+	if not _activate_game_skin(id):
+		push_error("Selected skin not prewarmed")
+		return
 	_refresh_progress_status()
 	_arcade_menu.refresh(_progress_data,"Equipped!")
 
@@ -1110,12 +1254,14 @@ func _open_home_settings() -> void:
 	_pause_resume.text = "BACK"
 	_pause_home_button.visible = false
 	_pause_panel.visible = true
+	_ui_flow.sync()
 
 func _close_menu() -> void:
 	if _home_settings:
 		_home_settings = false
 		_pause_panel.visible = false
 		_story_panel.visible = true
+		_ui_flow.sync()
 		return
 	_set_paused(false)
 
@@ -1124,6 +1270,7 @@ func _set_paused(value: bool) -> void:
 		return
 	_paused = value
 	_gesture.cancel_all()
+	_motor.cancel_pending_input()
 	_pause_panel.visible = value
 	_pause_title.text = "CHASE PAUSED"
 	_pause_resume.text = "RESUME"
@@ -1150,6 +1297,7 @@ func _set_paused(value: bool) -> void:
 			if is_instance_valid(sound):
 				sound.stream_paused = value
 	_sync_music()
+	_ui_flow.sync()
 
 func _panel_style(bg: Color, border: Color, border_width: int = 2, radius: int = 10, margin: int = 12) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -1239,6 +1387,66 @@ func _build_character(path: String, color: Color) -> Node3D:
 		body.material_override = _make_material(color)
 		root.add_child(body)
 	return root
+
+func _activate_game_skin(id:String)->bool:
+	if not _skin_bindings.has(id):
+		return false
+	var actor:Node3D=_skin_manager.activate(id)
+	if actor==null:
+		return false
+	var entry:Dictionary=_skin_bindings[id]
+	_player_body=actor
+	_player_anim=entry["anim"]
+	_runner_skeleton=entry["rig"]
+	_runner_foot_left=int(entry["left"])
+	_runner_foot_right=int(entry["right"])
+	_inzy_expression=entry["expression"]
+	_stance_modifier=entry["stance"]
+	_player_body.scale=Vector3.ONE*CHARACTER_SCALE
+	_player_body.rotation=Vector3(0.0,PI,0.0)
+	_play_animation(_player_anim,"idle",1.0)
+	return true
+
+func _upgrade_magnet_from_store()->void:
+	if _running or _opening_active or not _retry_pending_save():
+		return
+	var level:=int(_progress_data.get("magnet_level",0))
+	if level>=5 or not _progress.upgrade_magnet(ArcadeMenu.MAGNET_COSTS[level]):
+		_arcade_menu.refresh(_progress_data,"Upgrade unavailable. No coins deducted.")
+		return
+	_progress_data=_progress.data
+	_refresh_progress_status()
+	_arcade_menu.refresh(_progress_data,"Magnet upgraded to %d seconds."%(10+2*(level+1)))
+
+func _redeem_skin_from_store(id:String)->void:
+	if _running or _opening_active or not _skin_bindings.has(id) or not _retry_pending_save():
+		return
+	if not _progress.redeem_skin_token(id):
+		_arcade_menu.refresh(_progress_data,"Token redemption unavailable.")
+		return
+	_progress_data=_progress.data
+	if not _activate_game_skin(id):
+		push_error("Purchased model not cached")
+		return
+	_refresh_progress_status()
+	_arcade_menu.refresh(_progress_data,"Unlocked with a skin token!")
+
+func _score_multiplier()->int:
+	return 2 if _boost_timer>0.0 or _headstart_timer>0.0 else 1
+
+func _start_headstart()->void:
+	if _running or _opening_active or not _ui_flow.can_leave() or int(_progress_data.get("headstarts",0))<=0:
+		return
+	_use_headstart_next_run=true
+	_begin_chase()
+	if _running and bool(_progress_data.get("active_headstart",false)):
+		# The first macro starts after the certified introductory corridor.
+		# Suppress only the optional tutorial obstacles for this earned boost.
+		_tutorial_spawned=true
+		_headstart_timer=1.5
+		_announce("HEADSTART!",1.5)
+	_use_headstart_next_run=false
+	_ui_flow.sync()
 
 func _instance_model(path: String) -> Node3D:
 	var packed := load(path) as PackedScene
@@ -1356,6 +1564,8 @@ func _capture_frame(index: int) -> void:
 	print("captured gameplay frame: ", path)
 
 func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio: bool = false) -> void:
+	if auto_start and not _begin_progress_run():
+		return
 	_frame_budget.reset()
 	_mobile_quality.reset()
 	_juice.reset()
@@ -1394,6 +1604,10 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_gesture.cancel_all()
 	_entity_id = 0
 	_capture_waves.clear()
+	_capture_parkour_phase=0
+	_capture_parkour_from=-1
+	_capture_parkour_to=-1
+	_capture_roof_transfer=false
 	_paused = false
 	_pause_panel.visible = false
 	_music.stream_paused = _app_backgrounded
@@ -1420,7 +1634,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_bridge_coins = 0
 	_roof_coins = 0
 	_camera_lift = 0.0
-	_camera.fov = 61.0
+	_camera.fov = 62.0
 	_capture_seen_roof = false
 	_capture_roof_ticks = 0
 	_coins.clear()
@@ -1443,6 +1657,14 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_invulnerability = 0.0
 	_shield_charges = 0
 	_magnet_timer = 0.0
+	_headstart_timer = 0.0
+	_stumble_timer = 0.0
+	_run_new_best = false
+	_magnet_duration = 10.0 + 2.0 * float(_progress_data.get("magnet_level",0))
+	_gift_count = 0
+	_coin_pitch_streak = 0
+	_coin_pitch_left = 0.0
+	_sync_magnet_visual()
 	_boost_timer = 0.0
 	_camera_shake = 0.0
 	_status_timer = 4.0 if auto_start else 0.0
@@ -1467,6 +1689,8 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_update_hud()
 
 	_running = auto_start
+	_skin_manager.set_running(auto_start)
+	_ui_flow.reset_projection()
 	_home_title.visible = not auto_start
 	_top_hud.visible = auto_start
 	_gap_hud.visible = auto_start
@@ -1479,12 +1703,13 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	if auto_start:
 		_story_panel.visible = false
 	_sync_music()
+	_ui_flow.sync()
 
 func _on_start_pressed() -> void:
-	if _running or _opening_active or _home_settings:
+	if not _ui_flow.can_leave() or _running or _opening_active or _home_settings:
 		return
 	if _gap <= 0.0:
-		_start_story_intro()
+		_begin_chase()
 		return
 	_field_audio.action("ui")
 	if _story_panel.visible:
@@ -1493,14 +1718,16 @@ func _on_start_pressed() -> void:
 	_show_story(_chapter)
 
 func _begin_chase(seed_override: int = -1) -> void:
-	if _warming_visuals:
+	if not _ui_flow.can_leave() or _warming_visuals:
 		return
 	_field_audio.action("ui")
 	_reset_run(true, seed_override)
-	_story_voice.play_event("case_intro")
+	if _running:
+		_story_voice.play_event("case_intro")
+	_ui_flow.sync()
 
 func _start_story_intro(seed_override: int = -1) -> void:
-	if _running or _opening_active or _home_settings:
+	if _warming_visuals or not _ui_flow.can_leave() or _running or _opening_active or _home_settings:
 		return
 	if is_instance_valid(_arcade_menu):
 		_arcade_menu.hide_screen(true)
@@ -1512,8 +1739,13 @@ func _start_story_intro(seed_override: int = -1) -> void:
 		_run_seed = seed_override
 		_route.reset(_run_seed)
 		_territory.reseed(_run_seed)
+	if not _begin_progress_run():
+		_show_story(1)
+		return
 	_opening_seed = _run_seed
 	_opening_active = true
+	_skin_manager.set_running(true)
+	_ui_flow.sync()
 	_field_audio.set_active(true)
 	_field_audio.set_menu_ambience(false)
 	_opening_reaction_played = false
@@ -1632,6 +1864,7 @@ func _show_story(chapter: int) -> void:
 	_story_button.text = "PLAY" if _score <= 0.0 else "CONTINUE"
 	_story_panel.visible = true
 	_start_button.visible = false
+	_ui_flow.sync()
 
 func _chapter_entry(chapter: int) -> Dictionary:
 	var index := (chapter - 1) % CHAPTERS.size()
@@ -1659,18 +1892,22 @@ func _advance_chapter() -> void:
 func _end_run() -> void:
 	if not _running:
 		return
+	_run_new_best=int(_score)>int(_progress_data["best_score"])
 	_running = false
+	_skin_manager.set_running(false)
+	_headstart_timer=0.0
 	_paused = false
 	_pause_panel.visible = false
 	_pause_button.visible = false
 	_gesture.cancel_all()
-	# Finish event is guarded by _running; retries cannot credit it twice.
-	var saved := true
-	if progress_persistence_enabled:
-		if _progress.record_finished_run(int(_score), int(_distance), _coin_count, _progress_data):
-			_progress_data = _progress.data.duplicate(true)
-		else:
-			saved = false
+	# Run receipt is durable. A failed write retains the exact snapshot for retry.
+	var saved := _save_finished_run()
+	for i in range(_coins.size()-1,-1,-1):
+		if bool(_coins[i].get("collected",false)):
+			_gameplay_pool.release(_coins[i]["node"] as Node3D)
+			_coins.remove_at(i)
+	_magnet_timer = 0.0
+	_sync_magnet_visual()
 	_refresh_progress_status()
 	_play_animation(_player_anim, "idle", 1.0)
 	_play_animation(_pursuer_anim, "idle", 1.0)
@@ -1688,7 +1925,9 @@ func _end_run() -> void:
 	_start_button.visible = true
 	_button_hud.visible = false
 	if is_instance_valid(_arcade_menu):
-		_arcade_menu.show_screen("results",_progress_data,{"score":int(_score),"distance":int(_distance),"coins":_coin_count})
+		_arcade_menu.hide_screen(true)
+	_ui_flow.reset_projection()
+	_ui_flow.sync()
 
 func _move_lane(direction: int) -> void:
 	if _running:
@@ -1698,16 +1937,39 @@ func _move_lane(direction: int) -> void:
 			_field_audio.cloth()
 
 func _jump() -> void:
-	if _running and _motor.jump():
-		_field_audio.action("jump",_roof_floor>0.05)
-		_field_audio.cloth()
+	if _running:
+		_motor.request_jump()
 
 func _slide() -> void:
-	if _running and _motor.slide():
-		# A midair down-swipe changes descent; the gravel scrape waits for contact.
-		if _motor.slide_ticks > 0:
-			_field_audio.action("roll",_roof_floor>0.05)
-		_field_audio.cloth()
+	if _running:
+		_motor.request_slide()
+
+# Hold the last low roll tick only while the standing volume would hit
+# an overhead beam that a crouched runner passes. This is the same
+# geometry/motion space used by swept collision admission.
+func _roll_clearance_blocked(delta: float) -> bool:
+	if _motor.slide_ticks != 1:
+		return false
+	var feet_y: float = _support_solver.y
+	var next_x: float = _motor.predicted_x(delta)
+	for entry in _obstacles:
+		if String(entry["kind"]) != "high":
+			continue
+		var node := entry["node"] as Node3D
+		var advance := _speed * delta * float(entry.get("approach_ratio", 1.0))
+		var p0 := Vector3(_motor.x - node.position.x, feet_y, -node.position.z)
+		var p1 := Vector3(next_x - node.position.x, feet_y, -node.position.z - advance)
+		for shape in HazardProfiles.volumes("high"):
+			var part_offset := Vector3(float(shape["x"]), 0.0, 0.0)
+			var a := p0 - part_offset
+			var b := p1 - part_offset
+			var w := float(shape["width"])
+			var d := float(shape["depth"])
+			var bottom := float(shape["bottom"])
+			var top := float(shape["top"])
+			if Contacts.solid(a,b,w,d,bottom,top,CHARACTER_HEIGHT)<INF and Contacts.solid(a,b,w,d,bottom,top,SLIDE_HEIGHT)==INF:
+				return true
+	return false
 
 static func score_speed_target(score: float) -> float:
 	return START_SPEED+minf(MAX_SPEED-START_SPEED,maxf(0.0,score)/200.0)
@@ -1721,13 +1983,23 @@ func _update_player(delta: float) -> void:
 	# If several fixed ticks precede a render, consume the previous pose's
 	# actual plant once instead of losing it to a later physics tick.
 	_flush_visual_foot()
+	# Process buffered vertical intent only against authoritative support.
+	# Previous sweep samples were captured before the new pose.
+	var action: String = _motor.consume_pending(_support_solver.grounded,delta)
+	if action == "jump":
+		_field_audio.action("jump",_roof_floor>0.05)
+		_field_audio.cloth()
+	elif action == "slide":
+		_field_audio.action("roll",_roof_floor>0.05)
+		_field_audio.cloth()
 	var landing_from_fast_fall: bool = _motor.fast_fall_slide
 	var jump_requested: bool = _support_solver.grounded and _motor.vy>0.0
 	var previous_x:float=_motor.x
-	_motor.step_lateral(delta)
+	_motor.step_lateral(delta,_roll_clearance_blocked(delta))
 	_update_roof_support(delta,previous_x,jump_requested,landing_from_fast_fall)
 	if landing_from_fast_fall and _motor.slide_ticks == RunnerMotor.SLIDE_TICKS:
 		_field_audio.action("roll",_roof_floor>0.05)
+		_field_audio.cloth()
 	_field_audio.exertion(delta,_speed)
 	_lane = _motor.lane
 	_jump_y = _motor.y
@@ -1742,7 +2014,7 @@ func _update_player(delta: float) -> void:
 	# Velocity drives visual bank and yaw only; collision still uses the motor.
 	var impact: float = _support_solver.landing_speed
 	_juice.tick(delta,_motor.vx,_speed,_motor.y<=0.0,sliding,impact)
-	var grounded_run: bool = not sliding and _support_solver.grounded
+	var grounded_run: bool = not sliding and _support_solver.grounded and _stumble_timer<=0.0
 	var sprint_pitch := lerpf(0.045,0.105,smoothstep(3.8,MAX_SPEED,_speed)) if grounded_run else 0.0
 	_player_body.rotation.x = lerpf(_player_body.rotation.x,sprint_pitch,1.0-exp(-delta*12.0))
 	_pursuer.rotation.x = lerpf(_pursuer.rotation.x,0.0,1.0-exp(-delta*12.0))
@@ -1751,7 +2023,7 @@ func _update_player(delta: float) -> void:
 	_pursuer.rotation.z = lerpf(_pursuer.rotation.z,clampf(float(cue["vx"])*0.020,-0.20,0.20),1.0-exp(-delta*17.0))
 
 	if sliding:
-		_pose_action("roll", float(RunnerMotor.SLIDE_TICKS - _motor.slide_ticks) * RunnerMotor.STEP)
+		_pose_action("roll", RunnerMotor.roll_pose_time(_motor.slide_ticks))
 		if _player_anim.assigned_animation == "roll" and _motor.slide_ticks < 24 and _motor.slide_ticks > 10:
 			_capture_roll_seen = true
 			if _capture_requested and not _capture_roll_frame and _motor.slide_ticks == 19:
@@ -1762,10 +2034,12 @@ func _update_player(delta: float) -> void:
 		if _capture_requested and not _capture_jump_frame and _motor.air_ticks == 18:
 			_capture_jump_frame = true
 			_capture_frame(98)
+	elif _stumble_timer>0.0 and _player_anim.has_animation("stumble"):
+		_pose_action("stumble",clampf(0.35-_stumble_timer,0.0,0.35))
 	else:
 		_play_animation(_player_anim, "run", _game_run_rate(_speed))
 	if int(cue["slide"])>0:
-		_pose_actor_action(_pursuer_anim,"slide",float(RunnerMotor.SLIDE_TICKS-int(cue["slide"]))*RunnerMotor.STEP)
+		_pose_actor_action(_pursuer_anim,"slide",RunnerMotor.roll_pose_time(int(cue["slide"])))
 		_capture_pursuer_action = true
 	elif int(cue["air"])>0:
 		_pose_actor_action(_pursuer_anim,"jump",float(cue["air"])*RunnerMotor.STEP)
@@ -1782,10 +2056,15 @@ func _update_player(delta: float) -> void:
 		_stance_modifier.feed(_support_solver.grounded,phase,maxf(.128,_roof_floor),grounded_run,_juice.bank,-_juice.bank*.5)
 	_field_audio.sync_anim(_player_anim, not _support_solver.grounded, _roof_floor > 0.05)
 	_camera.fov = lerpf(_camera.fov,_juice.target_fov(_speed),1.0-exp(-delta*2.8))
-	_camera_lift = lerpf(_camera_lift, minf(4.0,_roof_floor + minf(_motor.y,1.5)*0.35), minf(1.0,delta*10.0))
-	_camera.position = _camera_base + Vector3(float(cue["camera_x"]) + 0.95*clampf(_roof_floor/RoofCourse.HEIGHT,0.0,1.0), _camera_lift, 0.0)
+	# Follow the last true support softly across lane gaps and roof jumps;
+	# falling away from a high roof must not leave camera stranded at 3.2m.
+	var supported_y: float = _support_solver.floor_y
+	var air_delta: float = _support_solver.y - supported_y
+	var lift_goal := supported_y + (0.20 * minf(air_delta,1.5) if air_delta >= 0.0 else 0.75 * air_delta)
+	_camera_lift = lerpf(_camera_lift, maxf(0.0,lift_goal), 1.0-exp(-delta*7.5))
+	_camera.position = _camera_base + Vector3(float(cue["camera_x"]), _camera_lift, 0.0)
 	_camera.position+=_juice.camera_offset(_speed,grounded_run,clampf(_camera_shake/0.35,0.0,1.0))
-	_camera.look_at(Vector3(_player.position.x * 0.85, 0.6 + _camera_lift, -5.5), Vector3.UP)
+	_camera.rotation_degrees = Vector3(-22.0, 0.0, 0.0)
 
 func _on_foot_plant(half:int,on_roof:bool,_landing:bool)->void:
 	if not _running or _paused or on_roof or not _support_solver.grounded:
@@ -1814,21 +2093,59 @@ func _capture_bridge_drive() -> void:
 	if _bridge_phase >= 4:
 		return
 	for row in _roof_courses:
+		if String(row.get("mode","bridge"))!="bridge":
+			continue
 		var offset := _distance-float(row["center"])
-		if _bridge_phase == 0 and _roof_kind == "roof" and _motor.y < 0.01 and offset >= -RoofCourse.BRIDGE_HALF-_speed*0.34 and offset < -RoofCourse.BRIDGE_HALF:
+		if _bridge_phase == 0 and _roof_kind == "roof" and _motor.y < 0.01 and offset >= -RoofCourse.BRIDGE_HALF-_speed*0.50 and offset < -RoofCourse.BRIDGE_HALF:
 			_jump()
 			_bridge_phase=1
 		elif _bridge_phase==1 and _roof_kind=="bridge" and _motor.y<0.01:
 			_bridge_phase=2
 			if _capture_requested:
 				_capture_frame(101)
-		elif _bridge_phase==2 and _roof_kind=="bridge" and offset>=lerpf(1.2,-1.1,clampf((_speed-24.0)/10.0,0.0,1.0)) and _motor.y<0.01:
+		elif _bridge_phase==2 and _roof_kind=="bridge" and offset>=minf(1.2,22.0-_speed*0.72) and _motor.y<0.01:
 			_jump()
 			_bridge_phase=3
 		elif _bridge_phase==3 and _roof_kind=="roof" and _motor.y<0.01:
 			_bridge_phase=4
 			if _capture_requested:
 				_capture_frame(102)
+
+# Capture-only scripted inputs, all through the actual runner motor. The
+# first coach macro demonstrates the optional adjacent roof path; subsequent
+# patterns use their conservative ground witness. No player teleport.
+func _capture_route_drive()->void:
+	if _capture_parkour_phase==1 and _support_solver.grounded and _roof_kind=="roof" and _support_solver.support_id!=_capture_parkour_from and _motor.lane==_capture_parkour_to and absf(_motor.x-float(LANES[_capture_parkour_to]))<0.2 and absf(_roof_floor-ArcadeCoach.HEIGHT)<0.02:
+		_capture_parkour_phase=2
+		_capture_roof_transfer=true
+		print("COACH_ROOF_TRANSFER lane=",_motor.lane," y=",_roof_floor," distance=",_distance," support=",_support_solver.support_id)
+		if _capture_requested:
+			_capture_frame(103)
+	while not _capture_waves.is_empty():
+		var cue:Dictionary=_capture_waves[0]
+		var action:=String(cue["action"])
+		var at:=float(cue["at"])
+		if action=="jump":
+			at-=_speed*RoutePlanner.JUMP_VELOCITY/RoutePlanner.GRAVITY
+		elif action=="roll":
+			at-=_speed*0.28
+		if _distance<at:
+			break
+		_capture_waves.pop_front()
+		match action:
+			"switch":
+				_move_lane(int(cue["lane"])-_motor.lane)
+			"jump":
+				_jump()
+			"roll":
+				_slide()
+			"roof_jump":
+				if _support_solver.grounded and _roof_kind=="roof" and absf(_roof_floor-ArcadeCoach.HEIGHT)<0.02:
+					_capture_parkour_from=_support_solver.support_id
+					_capture_parkour_to=int(cue["lane"])
+					_capture_parkour_phase=1
+				_jump()
+				_move_lane(int(cue["lane"])-_motor.lane)
 
 # Clip a swept virtual coordinate to a closed interval. x/z share t in [0,1].
 static func _support_interval(a:float,b:float,low:float,high:float)->Vector2:
@@ -1839,6 +2156,47 @@ static func _support_interval(a:float,b:float,low:float,high:float)->Vector2:
 	var t1:float=(high-a)/d
 	return Vector2(maxf(0,minf(t0,t1)),minf(1,maxf(t0,t1)))
 
+# Each entry gives exact virtual displacement. For old intro fixtures ratio
+# remains supported; procedural oncoming coaches use world speed +12..18m/s.
+func _entry_motion(entry:Dictionary,old_distance:float,new_distance:float,dt:float)->float:
+	var scroll:=maxf(0.0,new_distance-old_distance)
+	var movement:=scroll*float(entry.get("approach_ratio",1.0))
+	var extra:=float(entry.get("move_speed",0.0))
+	if extra>0.0 and scroll>0.000001:
+		var activation:=float(entry.get("activation",0.0))
+		var active_fraction:=clampf((new_distance-maxf(old_distance,activation))/scroll,0.0,1.0)
+		movement+=extra*dt*active_fraction
+	return movement
+
+func _coach_sample(row:Dictionary,old_distance:float,dt:float,previous_x:float)->Dictionary:
+	var mode:=String(row["mode"])
+	var ramp:=mode=="ramp_coach"
+	var center:=float(row["center"])
+	var old_offset:=old_distance-center
+	var offset:=_distance-center
+	if mode=="moving_coach":
+		var node:=row["node"] as Node3D
+		old_offset=node.position.z
+		offset=old_offset+_entry_motion(row,old_distance,_distance,dt)
+		center=_distance-offset
+	var lane_x:=float(LANES[int(row["lane"])])
+	var low:float=-ArcadeCoach.HALF-(ArcadeCoach.RAMP_RUN if ramp else 0.0)
+	var high:float=ArcadeCoach.HALF+(ArcadeCoach.COUPLER_GAP if bool(row.get("link_next",false)) else 0.0)
+	var z_window:=_support_interval(old_offset,offset,low,high)
+	var x_window:=_support_interval(previous_x,_motor.x,lane_x-ArcadeCoach.SUPPORT_HALF_WIDTH,lane_x+ArcadeCoach.SUPPORT_HALF_WIDTH)
+	var enter:=maxf(z_window.x,x_window.x)
+	var leave:=minf(z_window.y,x_window.y)
+	if enter>leave or leave<0.0 or enter>1.0:
+		return {}
+	var h0:=ArcadeCoach.height_at(lerpf(old_offset,offset,enter),ramp)
+	var h1:=ArcadeCoach.height_at(lerpf(old_offset,offset,leave),ramp)
+	var sample:Dictionary={"id":int(row["support_id"]),"h0":h0,"h1":h1,"enter":enter,"exit":leave,"kind":"roof","center":center}
+	if ramp and old_offset<=low and offset>=low and h0<=0.04 and x_window.x<=z_window.x+0.00001:
+		sample["continuous_from"]=0
+	elif row.has("link_prev_id") and _support_solver.grounded and int(row["link_prev_id"])==_support_solver.support_id and absf(h0-ArcadeCoach.HEIGHT)<0.0001 and old_offset<=-ArcadeCoach.HALF+0.001:
+		sample["continuous_from"]=int(row["link_prev_id"])
+	return sample
+
 func _update_roof_support(dt:float=RunnerMotor.STEP,previous_x:float=0.0,jump_requested:bool=false,fast_fall:bool=false) -> void:
 	var old_distance:float=_support_distance
 	# Reset or editor/test seek isn't game travel; don't sweep through skipped space.
@@ -1847,6 +2205,11 @@ func _update_roof_support(dt:float=RunnerMotor.STEP,previous_x:float=0.0,jump_re
 	_support_distance=_distance
 	var samples:Array=[{"id":0,"h0":0.0,"h1":0.0,"enter":0.0,"exit":1.0,"kind":"","center":-10000.0}]
 	for row in _roof_courses:
+		if String(row.get("mode","bridge"))!="bridge":
+			var coach_sample:=_coach_sample(row,old_distance,dt,previous_x)
+			if not coach_sample.is_empty():
+				samples.append(coach_sample)
+			continue
 		var center:=float(row["center"])
 		var old_offset:=old_distance-center
 		var offset:=_distance-center
@@ -1909,25 +2272,37 @@ func _update_roof_support(dt:float=RunnerMotor.STEP,previous_x:float=0.0,jump_re
 		_motor.air_ticks+=1
 
 func _pursuer_roof_height() -> float:
-	if _roof_floor <= 0.0:
+	if _roof_floor<=0.0:
 		return 0.0
 	for row in _roof_courses:
-		if is_equal_approx(float(row["center"]),_roof_center):
-			return RoofCourse.height_at(_distance-float(row["center"])-_pursuer.position.z)
+		var mode:=String(row.get("mode","bridge"))
+		if mode=="bridge":
+			if is_equal_approx(float(row["center"]),_roof_center):
+				return RoofCourse.height_at(_distance-float(row["center"])-_pursuer.position.z)
+			continue
+		var offset:=_distance-float(row["center"])-_pursuer.position.z
+		if mode=="moving_coach":
+			offset=(row["node"] as Node3D).position.z-_pursuer.position.z
+		if absf(_pursuer.position.x-float(LANES[int(row["lane"])]))<=ArcadeCoach.SUPPORT_HALF_WIDTH and offset>=-ArcadeCoach.HALF-(ArcadeCoach.RAMP_RUN if mode=="ramp_coach" else 0.0) and offset<=ArcadeCoach.HALF:
+			return ArcadeCoach.height_at(offset,mode=="ramp_coach")
 	return 0.0
 
 func _update_wire_visibility() -> void:
 	for segment in _track_segments:
-		var in_arcade := false
+		var in_arcade:=false
 		for row in _roof_courses:
-			if absf(segment.position.z - (_distance-float(row["center"]))) <= TRACK_LENGTH*0.5 + RoofCourse.COURSE_HALF:
-				in_arcade = true
+			var mode:=String(row.get("mode","bridge"))
+			var center_z:=_distance-float(row["center"])
+			var extent:=RoofCourse.COURSE_HALF if mode=="bridge" else ArcadeCoach.HALF+(ArcadeCoach.RAMP_RUN if mode=="ramp_coach" else 0.0)
+			if mode=="moving_coach":
+				center_z=(row["node"] as Node3D).position.z
+			if absf(segment.position.z-center_z)<=TRACK_LENGTH*0.5+extent:
+				in_arcade=true
 				break
-		var wires := segment.find_child("AlignedContactWires",true,false) as Node3D
-		if wires != null:
-			# This is camera presentation only; no track collision changes.
-			var near_view := absf(segment.position.z-_camera.position.z)<TRACK_LENGTH*0.5+3.0
-			wires.visible = not in_arcade and not near_view
+		var wires:=segment.find_child("AlignedContactWires",true,false) as Node3D
+		if wires!=null:
+			var near_view:=absf(segment.position.z-_camera.position.z)<TRACK_LENGTH*0.5+3.0
+			wires.visible=not in_arcade and not near_view
 
 func _update_world(delta: float) -> void:
 	var recycled: Array[Node3D]=[]
@@ -1946,35 +2321,29 @@ func _update_world(delta: float) -> void:
 		_story_voice.play_event("vendor_chai")
 
 	for i in range(_obstacles.size() - 1, -1, -1):
-		var node := _obstacles[i]["node"] as Node3D
-		node.position.z += _speed * delta * float(_obstacles[i].get("approach_ratio",1.0))
-		if not bool(_obstacles[i].get("roof",false)) and not bool(_obstacles[i].get("parked",false)):
-			_check_train_warning(_obstacles[i])
-		if node.position.z > float(_obstacles[i]["half_length"]) + 16.0:
+		var entry:Dictionary=_obstacles[i]
+		var node:=entry["node"] as Node3D
+		entry["previous_z"]=node.position.z
+		node.position.z+=_entry_motion(entry,_distance-_speed*delta,_distance,delta)
+		if not bool(entry.get("roof",false)) and not bool(entry.get("parked",false)):
+			_check_train_warning(entry)
+		if node.position.z>float(entry["half_length"])+16.0:
+			# Remove support metadata before the pooled node may be reused.
+			for r in range(_roof_courses.size()-1,-1,-1):
+				if _roof_courses[r].get("node")==node:
+					_roof_courses.remove_at(r)
 			_gameplay_pool.release(node)
 			_obstacles.remove_at(i)
 
 	for i in range(_roof_courses.size()-1,-1,-1):
-		if _distance-float(_roof_courses[i]["center"]) > RoofCourse.COURSE_HALF+20.0:
+		if String(_roof_courses[i].get("mode","bridge"))=="bridge" and _distance-float(_roof_courses[i]["center"])>RoofCourse.COURSE_HALF+20.0:
 			_roof_courses.remove_at(i)
-	for i in range(_coins.size() - 1, -1, -1):
-		var node := _coins[i]["node"] as Node3D
-		node.position.z += _speed * delta
-		var visual:=node.get_child(0) as Node3D
-		if visual!=null:
-			var base_r:Vector3=visual.get_meta("coin_base_rotation",Vector3.ZERO)
-			var base_p:Vector3=visual.get_meta("coin_base_position",Vector3.ZERO)
-			var phase:=_distance*.19+float(node.get_meta("coin_phase",0.0))
-			visual.rotation=base_r+Vector3(deg_to_rad(8.0)*cos(phase),deg_to_rad(38.0)*sin(phase),0)
-			visual.position=base_p+Vector3(0,.035*sin(phase*.7),0)
-		if node.position.z > 18.0:
-			_gameplay_pool.release(node)
-			_coins.remove_at(i)
+	_update_coin_motion(delta)
 
 	for i in range(_powerups.size() - 1, -1, -1):
 		var node := _powerups[i]["node"] as Node3D
 		node.position.z += _speed * delta
-		node.rotation_degrees.z += delta * 120.0
+		node.rotation_degrees.y += delta * 120.0
 		if node.position.z > 18.0:
 			_gameplay_pool.release(node)
 			_powerups.remove_at(i)
@@ -1983,10 +2352,10 @@ func _update_world(delta: float) -> void:
 		_spawn_opening_course(_distance)
 
 	# Distance coordinates make route/pickups independent of frame rate or boost.
-	var wave: Dictionary = _route.pop_ready(_distance)
+	var wave: Dictionary = _route.pop_ready(_distance,_speed)
 	while not wave.is_empty():
 		_spawn_wave(wave)
-		wave = _route.pop_ready(_distance)
+		wave = _route.pop_ready(_distance,_speed)
 
 func _spawn_opening_course(origin_z: float) -> void:
 	_tutorial_spawned = true
@@ -2005,7 +2374,73 @@ func _obstacle_pool_key(kind:String,roof:bool,seq:int)->String:
 	if kind=="consist":
 		key+="_a" if seq%2==0 else "_b"
 	return key
-func _spawn_wave(wave: Dictionary) -> void:
+func _spawn_wave(wave:Dictionary)->void:
+	if not wave.has("hazards"):
+		_spawn_legacy_wave(wave)
+		return
+	var counts:Dictionary={}
+	var seq:=_entity_id
+	for h in wave["hazards"]:
+		var kind:=String(h["kind"])
+		var bridge:=kind=="bridge_consist"
+		_count_request(counts,_obstacle_pool_key("consist" if bridge else kind,bridge,seq))
+		seq+=1
+	for q in wave["pickups"]:
+		var kind:=String(q["kind"])
+		_count_request(counts,"coin" if kind=="coin" else "power_"+kind)
+	if not _gameplay_pool.can_reserve(counts):
+		# The planner's macro is indivisible. Never publish a partial course
+		# or create a replacement mid-run. Diagnostics and tests gate this.
+		push_error("Arcade macro capacity exhausted: "+String(wave["name"]))
+		if _running:
+			_end_run()
+		return
+	var new_supports:Array[Dictionary]=[]
+	for h in wave["hazards"]:
+		var kind:=String(h["kind"])
+		var bridge:=kind=="bridge_consist"
+		var lane:=int(h["lane"])
+		var center:=float(h["at"])
+		_spawn_obstacle(lane,"consist" if bridge else kind,_distance-center,1.0,bridge)
+		var entry:Dictionary=_obstacles.back()
+		entry["move_speed"]=float(h["move_speed"])
+		entry["activation"]=float(h["activation"])
+		if _capture_witness_enabled and entry["move_speed"]>0.0:
+			_capture_seen_moving_train=true
+		if bridge:
+			_roof_courses.append({"center":center,"lane":lane,"support_id":2*int(entry["id"]),"mode":"bridge","node":entry["node"]})
+		elif kind in ["coach","ramp_coach","moving_coach"]:
+			entry["parked"]=kind!="moving_coach"
+			var row:Dictionary={"center":center,"lane":lane,"support_id":2*int(entry["id"]),"mode":kind,"node":entry["node"],"move_speed":entry["move_speed"],"activation":entry["activation"],"link_next":bool(h.get("link_next",false)),"link_prev_at":float(h.get("link_prev_at",-10000.0))}
+			var joint:Node3D=(entry["node"] as Node3D).get_node("CoachArt/CoachJoint")
+			joint.visible=bool(row["link_next"])
+			_roof_courses.append(row)
+			new_supports.append(row)
+	for row in new_supports:
+		for prev in new_supports:
+			if int(prev["lane"])==int(row["lane"]) and bool(prev["link_next"]) and absf(float(prev["center"])-float(row["link_prev_at"]))<0.001:
+				row["link_prev_id"]=int(prev["support_id"])
+	for q in wave["pickups"]:
+		var x:=float(q["x"])
+		var lane:=clampi(roundi(x/2.6)+1,0,2)
+		var z:=_distance-float(q["at"])
+		var kind:=String(q["kind"])
+		if kind=="coin":
+			_spawn_coin(lane,z,maxf(0.0,float(q["y"])-0.95),String(q["surface"]),x)
+		else:
+			_spawn_powerup(lane,z,kind,maxf(0.0,float(q["y"])-0.85))
+	if _capture_witness_enabled:
+		if int(wave["index"])==0 and wave.has("parkour"):
+			var path:Dictionary=wave["parkour"]
+			_capture_waves.append({"action":"roof_jump","lane":int(path["to_lane"]),"at":float(path["launch"])})
+			_capture_waves.append({"action":"switch","lane":1,"at":float(path["exit_after"])})
+			_capture_waves.append({"action":"switch","lane":int(path["exit_lane"]),"at":float(path["exit_after"])+4.0})
+		else:
+			for command in wave["witness"]:
+				_capture_waves.append(command)
+		print("ARCADE_WAVE name=",wave["name"]," start=",wave["start"]," beat=",wave["beat"]," hazards=",wave["hazards"].size())
+
+func _spawn_legacy_wave(wave: Dictionary) -> void:
 	# Verify the entire wave can be prepared before publishing any node. The
 	# synchronous tick has no other pool consumers until all members commit.
 	var counts:Dictionary={}
@@ -2027,8 +2462,6 @@ func _spawn_wave(wave: Dictionary) -> void:
 		# safe lane remains clear. Stress tests require zero rejected waves.
 		push_warning("Wave omitted: reserved capacity unavailable.")
 		return
-	if _capture_witness_enabled:
-		_capture_waves.append(wave.duplicate(true))
 	var center := float(wave["center"])
 	var safe_lane := int(wave["safe_lane"])
 	var ratio := float(wave.get("approach_ratio",1.0))
@@ -2057,6 +2490,19 @@ func _next_entity_id() -> int:
 
 func _create_obstacle(kind: String, coach_path: String, roof: bool) -> Node3D:
 	var node := Node3D.new()
+
+	if kind in ["coach","ramp_coach","moving_coach"]:
+		var coach:=ArcadeCoach.build(coach_path,kind=="ramp_coach")
+		if coach==null:
+			node.free()
+			push_error("Required arcade coach art missing: "+coach_path)
+			return null
+		node.add_child(coach)
+		RailFinish.apply(coach.get_node("NormalizedImport"))
+		for item in coach.find_children("*","GeometryInstance3D",true,false):
+			(item as GeometryInstance3D).layers=2
+		_prepare_train_audio(node)
+		return node
 
 	var color := Color(0.95, 0.45, 0.10, 1.0)
 	var glb_path := MODEL_LOW_BARRIER
@@ -2107,6 +2553,10 @@ func _create_obstacle(kind: String, coach_path: String, roof: bool) -> Node3D:
 	node.add_child(visual)
 	if not HazardProfiles.is_train(kind):
 		_decorate_warning_barrier(visual,kind)
+		if kind=="low":
+			visual.scale.y*=1.1/0.82
+		elif kind=="high":
+			visual.scale.y*=1.2/1.145
 
 	if roof:
 		RoofCourse.build_deck(node)
@@ -2119,22 +2569,27 @@ func _create_obstacle(kind: String, coach_path: String, roof: bool) -> Node3D:
 	return node
 
 func _warm_gameplay_pool() -> void:
-	# Conservative concurrent horizon: introductory cars + multiple future waves.
+	# Full macros plus lookahead/behind envelopes; all render/audio resources
+	# stay allocated through restarts and never instantiate during gameplay.
 	for kind in ["low","high","train","metro","engine"]:
-		var count:=8 if kind=="train" else 4
+		var count:=16 if kind in ["low","high"] else (8 if kind=="train" else 4)
 		for i in range(count):
 			_register_pooled("obstacle_"+kind,_create_obstacle(kind,HazardProfiles.COACH_MODEL,false))
 	for i in range(2):
-		var suffix: String = ["a","b"][i]
-		var coach: String = [HazardProfiles.COACH_MODEL,HazardProfiles.LHB_MODEL][i]
-		for copy in range(3):
-			_register_pooled("obstacle_consist_"+suffix,_create_obstacle("consist",coach,false))
+		var suffix:String=["a","b"][i]
+		var coach:String=[HazardProfiles.COACH_MODEL,HazardProfiles.LHB_MODEL][i]
 		for copy in range(2):
+			_register_pooled("obstacle_consist_"+suffix,_create_obstacle("consist",coach,false))
 			_register_pooled("roof_consist_"+suffix,_create_obstacle("consist",coach,true))
-	for i in range(64):
+	for kind in ["coach","ramp_coach","moving_coach"]:
+		var count:=16 if kind=="coach" else (6 if kind=="ramp_coach" else 4)
+		for i in range(count):
+			var coach:String=HazardProfiles.COACH_MODEL if i%2==0 else HazardProfiles.LHB_MODEL
+			_register_pooled("obstacle_"+kind,_create_obstacle(kind,coach,false))
+	for i in range(256):
 		_register_pooled("coin",_create_coin())
 	for kind in POWERUP_TYPES:
-		for i in range(4):
+		for i in range(12):
 			_register_pooled("power_"+kind,_create_powerup(kind))
 	print("GAMEPLAY_POOL warmed=",_gameplay_pool.capacity())
 
@@ -2166,6 +2621,8 @@ func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 
 	if node==null:
 		return
 	node.position=Vector3(LANES[lane],0,z)
+	if kind in ["coach","ramp_coach","moving_coach"]:
+		(node.get_node("CoachArt/CoachJoint") as Node3D).hide()
 	if roof:
 		(node.get_node("ArcadeBridge") as Node3D).position.x=-float(LANES[lane])
 	if _capture_witness_enabled and kind=="metro":
@@ -2229,11 +2686,12 @@ func _create_coin() -> Node3D:
 
 	return node
 
-func _spawn_coin(lane: int,z: float,elevation: float=0.0,surface: String="ground")->void:
+func _spawn_coin(lane: int,z: float,elevation: float=0.0,surface: String="ground",x_override: float=NAN)->void:
 	var node:=_gameplay_pool.reserve("coin")
 	if node==null:
 		return
-	node.position=Vector3(LANES[lane],0.95+elevation,z)
+	node.position=Vector3(LANES[lane] if is_nan(x_override) else x_override,0.95+elevation,z)
+	node.scale=Vector3.ONE
 	node.rotation=Vector3.ZERO
 	node.set_meta("pickup_elevation",elevation)
 	node.set_meta("pickup_surface",surface)
@@ -2246,7 +2704,7 @@ func _spawn_coin(lane: int,z: float,elevation: float=0.0,surface: String="ground
 		visual.rotation=visual.get_meta("coin_base_rotation")
 		visual.position=visual.get_meta("coin_base_position")
 	_gameplay_pool.commit(node)
-	_coins.append({"id":_next_entity_id(),"node":node,"lane":lane})
+	_coins.append({"id":_next_entity_id(),"node":node,"lane":lane,"previous_position":node.position-Vector3(0,0,_tick_displacement),"flying":false,"flight_time":0.0,"pop_left":0.0,"collected":false})
 
 func _create_powerup(kind:String) -> Node3D:
 	var node := Node3D.new()
@@ -2255,10 +2713,22 @@ func _create_powerup(kind:String) -> Node3D:
 	var model := _instance_model(String(POWERUP_MODELS[kind]))
 	if model != null:
 		model.scale = Vector3(0.9, 0.9, 0.9)
+		if kind=="magnet":
+			var glow:=model.find_child("MagnetGlow",true,false) as MeshInstance3D
+			if glow!=null:
+				if _magnet_glow_material==null:
+					_magnet_glow_material=StandardMaterial3D.new()
+					_magnet_glow_material.albedo_color=Color(1.0,0.22,0.31)
+					_magnet_glow_material.roughness=0.6
+					_magnet_glow_material.emission_enabled=true
+					_magnet_glow_material.emission=Color(1.0,0.12,0.20)
+					_magnet_glow_material.emission_energy_multiplier=0.35
+				glow.material_override=_magnet_glow_material
 		node.add_child(model)
 	else:
 		var visual := MeshInstance3D.new()
-		var loaded = load(String(FALLBACK_MODELS[kind]))
+		var fallback_path := String(FALLBACK_MODELS.get(kind,""))
+		var loaded = load(fallback_path) if not fallback_path.is_empty() else null
 		var mesh := loaded as Mesh
 		if mesh != null:
 			visual.mesh = mesh
@@ -2274,6 +2744,14 @@ func _create_powerup(kind:String) -> Node3D:
 	return node
 
 func _spawn_powerup(lane:int,z:float,kind:String,elevation:float=0.0)->void:
+	if kind == "gift":
+		# Pending boxes + already collected + objects ahead must remain bounded.
+		var projected := _gift_count + int(_progress_data["pending_boxes"].size())
+		for item: Dictionary in _powerups:
+			if item["kind"] == "gift":
+				projected += 1
+		if projected >= ProgressStore.MAX_BOXES:
+			return
 	var node:=_gameplay_pool.reserve("power_"+kind)
 	if node==null:
 		return
@@ -2288,6 +2766,8 @@ func _powerup_color(kind: String) -> Color:
 		return Color(0.20, 0.85, 1.0, 1.0)
 	if kind == "magnet":
 		return Color(1.0, 0.35, 0.55, 1.0)
+	if kind == "gift":
+		return Color(0.04,0.75,0.63)
 	return Color(0.95, 0.75, 0.15, 1.0)
 
 func _relative_feet(node: Node3D, previous: bool, approach_ratio: float = 1.0) -> Vector3:
@@ -2297,7 +2777,7 @@ func _relative_feet(node: Node3D, previous: bool, approach_ratio: float = 1.0) -
 # At ticks 5–32 the measured low pose lies below the 1.145m beam.
 # Swept contacts require both endpoints low; transition remains standing height.
 static func _low_slide_pose(remaining: int) -> bool:
-	return remaining >= 6 and remaining <= 33
+	return RunnerMotor.is_low_slide(remaining)
 
 func _check_collisions() -> void:
 	var events: Array[Dictionary] = []
@@ -2308,8 +2788,13 @@ func _check_collisions() -> void:
 			continue
 		var kind := String(entry["kind"])
 		var time := INF
-		var p0 := _relative_feet(node, true, float(entry.get("approach_ratio",1.0)))
-		var p1 := _relative_feet(node, false)
+		var previous_z:=float(entry.get("previous_z",node.position.z-_tick_displacement*float(entry.get("approach_ratio",1.0))))
+		var p0:=_previous_feet-Vector3(node.position.x,0,previous_z)
+		var p1:=_relative_feet(node,false)
+		if kind=="ramp_coach" and p1.z>=ArcadeCoach.HALF and p1.z<=ArcadeCoach.HALF+ArcadeCoach.RAMP_RUN:
+			var ramp_height:=ArcadeCoach.height_at(-p1.z,true)
+			if ramp_height>0.30 and absf(p1.x)<ArcadeCoach.SUPPORT_HALF_WIDTH+0.31 and p1.y<ramp_height-0.10:
+				time=0.0
 		if bool(entry.get("roof",false)):
 			var surface := RoofCourse.height_at(p1.z)
 			if surface > 0.30 and absf(p1.x) < 1.2 and p1.y < surface-0.10:
@@ -2319,19 +2804,28 @@ func _check_collisions() -> void:
 			time=minf(time,Contacts.solid(p0-Vector3(cross_x,0,0),p1-Vector3(cross_x,0,0),RoofCourse.BRIDGE_SPAN_HALF,RoofCourse.BRIDGE_HALF,RoofCourse.BRIDGE_HEIGHT-RoofCourse.BRIDGE_THICKNESS,RoofCourse.BRIDGE_HEIGHT-0.08,height))
 		for shape in HazardProfiles.volumes(kind):
 			var offset := Vector3(float(shape["x"]), 0.0, 0.0)
-			time = minf(time, Contacts.solid(p0 - offset, p1 - offset, float(shape["width"]), float(shape["depth"]), float(shape["bottom"]), float(shape["top"]), height))
+			if kind=="ramp_coach":
+				# The actual front roof plane is flush with the ramp. Expanding
+				# its forward face by capsule depth would punish a valid climb.
+				time=minf(time,Contacts.interval(p0-offset,p1-offset,Vector3(-float(shape["width"])-.31,float(shape["bottom"])-height,-float(shape["depth"])-.29),Vector3(float(shape["width"])+.31,float(shape["top"]),float(shape["depth"]))))
+			else:
+				time=minf(time,Contacts.solid(p0-offset,p1-offset,float(shape["width"]),float(shape["depth"]),float(shape["bottom"]),float(shape["top"]),height))
 		if time < INF:
 			events.append({"t": time, "rank": 0, "id": entry["id"], "entry": entry})
 		elif node.position.z > float(entry["half_length"]) + 0.29:
 			events.append({"t": 1.0, "rank": 3, "id": entry["id"], "entry": entry})
 	for entry in _coins:
+		if bool(entry.get("collected",false)):
+			continue
 		var node := entry["node"] as Node3D
-		var p0 := _relative_feet(node,true)
-		var p1 := _relative_feet(node,false)
-		var magnet := _magnet_timer > 0.0 and p1.length() < 6.0
+		# The coin itself moves during magnetic attraction, so both actual
+		# endpoints include its vertical and lateral displacement.
+		var previous: Vector3 = entry.get("previous_position",node.position-Vector3(0,0,_tick_displacement))
+		var p0 := _previous_feet - (previous-Vector3.UP*0.95)
+		var p1 := Vector3(_motor.x,_motor.y+_roof_floor,0.0) - (node.position-Vector3.UP*0.95)
 		var time := Contacts.interval(p0,p1,Vector3(-0.65,-0.9,-0.62),Vector3(.65,1.28,.62))
-		if time < INF or magnet:
-			events.append({"t": time if time < INF else 1.0, "rank": 1, "id": entry["id"], "entry": entry})
+		if time < INF:
+			events.append({"t":time,"rank":1,"id":entry["id"],"entry":entry})
 	for entry in _powerups:
 		var node := entry["node"] as Node3D
 		var time := Contacts.interval(_relative_feet(node,true),_relative_feet(node,false),Vector3(-.78,-.8,-.76),Vector3(.78,1.55,.76))
@@ -2351,7 +2845,12 @@ func _check_collisions() -> void:
 			0:
 				if not bool(e["hit"]):
 					e["hit"] = true
-					_hit_obstacle()
+					if String(e["kind"])=="moving_coach" and _shield_charges<=0:
+						_field_audio.action("impact",_roof_floor>0.05)
+						_gap=0.0
+						_end_run()
+					else:
+						_hit_obstacle()
 			1:
 				var index := _coins.find(e)
 				if index >= 0:
@@ -2373,29 +2872,100 @@ func _check_collisions() -> void:
 					_score += 25.0
 
 func _collect_coin(index: int) -> void:
-	var node := _coins[index]["node"] as Node3D
+	var entry: Dictionary = _coins[index]
+	if bool(entry.get("collected",false)):
+		return
+	var node := entry["node"] as Node3D
 	if node.get_meta("pickup_surface","ground")=="bridge":
 		_bridge_coins+=1
 	elif node.get_meta("pickup_surface","ground")=="roof":
 		_roof_coins+=1
 	_coin_count += 1
-	_score += 10.0
-	_field_audio.coin()
-	_gameplay_pool.release(node)
-	_coins.remove_at(index)
+	_score += 10.0 * float(_score_multiplier())
+	_coin_pitch_streak = mini(8,_coin_pitch_streak+1)
+	_coin_pitch_left = 0.30
+	_field_audio.coin(1.0+float(_coin_pitch_streak-1)*0.035)
+	if bool(entry.get("flying",false)):
+		# Retain pooled node briefly, but remove it from pickup eligibility.
+		entry["collected"]=true
+		entry["pop_left"]=0.15
+		node.position=Vector3(_motor.x,_motor.y+_roof_floor+0.95,0)
+		node.scale=Vector3.ONE*1.18
+	else:
+		_gameplay_pool.release(node)
+		_coins.remove_at(index)
 
 func _apply_powerup(kind: String) -> void:
-	if kind == "shield":
-		_shield_charges = min(2, _shield_charges + 1)
-		_announce("POWER-UP: SHIELD READY", 1.6)
-	elif kind == "magnet":
-		_magnet_timer = 9.0
-		_announce("POWER-UP: COIN MAGNET", 1.6)
-	else:
-		_boost_timer = 5.0
-		_announce("POWER-UP: SPRINT BOOST", 1.6)
-	_score += 10.0
+	match kind:
+		"shield":
+			_shield_charges = min(2, _shield_charges + 1)
+			_announce("POWER-UP: SHIELD READY", 1.6)
+		"magnet":
+			_magnet_duration = 10.0 + 2.0 * float(_progress_data.get("magnet_level",0))
+			_magnet_timer = _magnet_duration
+			_sync_magnet_visual()
+			_announce("POWER-UP: COIN MAGNET", 1.6)
+		"boost":
+			_boost_timer = 5.0
+			_announce("POWER-UP: SPRINT BOOST", 1.6)
+		"gift":
+			if _gift_count + int(_progress_data["pending_boxes"].size()) >= ProgressStore.MAX_BOXES:
+				return
+			_gift_count += 1
+			_announce("MYSTERY GIFT • OPEN AFTER RUN", 1.6)
+		_:
+			return
+	_score += 10.0 * float(_score_multiplier())
 	_field_audio.action("reward")
+
+func _sync_magnet_visual() -> void:
+	if not is_instance_valid(_magnet_visual):
+		return
+	_magnet_visual.visible=_magnet_timer>0.0
+	if _magnet_visual.visible and is_instance_valid(_player_body):
+		_magnet_visual.position=_player_body.transform*Vector3(0.36,1.1,-0.28)
+
+func _update_coin_motion(delta: float) -> void:
+	var target := Vector3(_motor.x,_motor.y+_roof_floor+0.95,0.0)
+	var scroll := _speed*delta
+	var attraction := 1.0-exp(-12.0*delta)
+	for i in range(_coins.size()-1,-1,-1):
+		var entry: Dictionary = _coins[i]
+		var node := entry["node"] as Node3D
+		entry["previous_position"]=node.position
+		if bool(entry.get("collected",false)):
+			entry["pop_left"]=float(entry["pop_left"])-delta
+			if float(entry["pop_left"])<=0.0:
+				_gameplay_pool.release(node)
+				_coins.remove_at(i)
+			else:
+				node.position=target
+				node.scale=Vector3.ONE*(1.18*float(entry["pop_left"])/0.15)
+			continue
+		node.position.z+=scroll
+		if _magnet_timer>0.0 and target.distance_squared_to(node.position)<=196.0:
+			entry["flying"]=true
+		if bool(entry.get("flying",false)):
+			entry["flight_time"]=float(entry["flight_time"])+delta
+			# Cancel the base +Z scrolling bias in this exponential response.
+			# Without this compensation the coin asymptotically stalls behind
+			# the moving player at top speed, never contacting the pickup.
+			var compensated:=target-Vector3(0,0,scroll*(1.0-attraction)/maxf(attraction,0.0001))
+			node.position=node.position.lerp(compensated,attraction)
+			node.scale=Vector3.ONE*lerpf(1.0,1.18,minf(float(entry["flight_time"])*3.0,1.0))
+			if float(entry["flight_time"])>2.0:
+				entry["flying"]=false
+				entry["flight_time"]=0.0
+		var visual:=node.get_child(0) as Node3D
+		if visual!=null:
+			var base_r:Vector3=visual.get_meta("coin_base_rotation",Vector3.ZERO)
+			var base_p:Vector3=visual.get_meta("coin_base_position",Vector3.ZERO)
+			var phase:=_distance*.19+float(node.get_meta("coin_phase",0.0))
+			visual.rotation=base_r+Vector3(deg_to_rad(8.0)*cos(phase),deg_to_rad(38.0)*sin(phase),0)
+			visual.position=base_p+Vector3(0,.035*sin(phase*.7),0)
+		if node.position.z>18.0 and not bool(entry.get("flying",false)):
+			_gameplay_pool.release(node)
+			_coins.remove_at(i)
 
 func _hit_obstacle() -> void:
 	if _invulnerability > 0.0:
@@ -2408,6 +2978,7 @@ func _hit_obstacle() -> void:
 		_field_audio.action("reward")
 		return
 	_gap -= 3.0
+	_stumble_timer=0.35
 	_score = max(0.0, _score - 40.0)
 	_field_audio.action("impact",_roof_floor>0.05)
 	_announce("TC gained ground!", 1.2)
@@ -2439,6 +3010,7 @@ func _update_hud() -> void:
 		power_text = "none"
 	_power_label.text = power_text.to_upper()
 	_power_label.get_parent().visible = not parts.is_empty()
+	_ui_flow.sync()
 
 func _effects_enabled() -> bool:
 	return presentation_audio_enabled and bool(_progress_data["effects"])
@@ -2465,7 +3037,7 @@ func _check_train_warning(entry: Dictionary) -> void:
 	horn.position=Vector3(0,1.6,float(entry["half_length"]))
 	entry["horn_node"]=horn
 	horn.play()
-	if float(entry.get("approach_ratio",1.0))>1.0:
+	if float(entry.get("move_speed",0.0))>0.0 or float(entry.get("approach_ratio",1.0))>1.0:
 		var wheels:=train.get_node("RecordedRollingTrain") as AudioStreamPlayer3D
 		entry["wheel_node"]=wheels
 		wheels.play()

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=4 format=3]
+[ext_resource type="Script" path="res://scripts/world/character_skin_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/makehuman/runner-sunset-mobile.glb" id="2"]
+
+[ext_resource type="Texture2D" path="res://assets/skins/portraits/sunset.webp" id="3"]
+
+[resource]
+script = ExtResource("1")
+skin_id = "sunset"
+display_name = "Sunset stripes"
+description = "Burgundy striped shirt with jeans"
+unlock_cost = 500
+is_unlocked = false
+mesh_scene = ExtResource("2")
+accent_color = Color(0.76, 0.37, 0.27, 1)
+portrait_icon = ExtResource("3")
+token_cost = 1

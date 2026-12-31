@@ -17,8 +17,8 @@ func _run() -> void:
 	await process_frame
 	game.set_process(false)
 	game.set_physics_process(false)
-	require(game._story_panel.visible, "home shows story")
-	require(game.MODEL_PLAYER.resource_path.ends_with("/makehuman/runner.glb"), "runner is the fleeing youth")
+	require(game._ui_flow.shell.current_screen()=="home" and game._ui_flow.shell.is_visible_in_tree() and not game._story_panel.is_visible_in_tree(), "home shows live story world with floating modern title")
+	require(game._skin_manager.actor("classic")==game._player_body, "actual prewarmed Inzy model")
 	require(game.MODEL_PURSUER.resource_path.ends_with("/makehuman/detective.glb"), "ticket collector chases from behind")
 	var before_camera: Vector3 = game._camera.position
 	var before_runner: Vector3 = game._player.position
@@ -66,11 +66,11 @@ func _run() -> void:
 	require(not game._pa_pending and game._voice_caption.text.begins_with("घोषणा:"), "deferred genuine PA triggers after warning")
 	game._gap = 0.0
 	game._end_run()
-	require(not game._running and game._start_button.visible, "caught state exposes retry")
+	require(not game._running and game._ui_flow.shell.current_screen()=="results" and game._ui_flow.shell.is_visible_in_tree(), "caught state exposes retry")
 	require(game._voice_caption.text.begins_with("टीसी ने"), "catch preempts platform speech")
 	game._chapter = 5
 	game._on_start_pressed()
-	require(game._opening_active and game._chapter == 1 and game._distance == 0.0, "retry resets run and chapter")
+	require(game._running and not game._opening_active and game._chapter == 1 and game._distance == 0.0, "instant retry resets run and chapter without replaying full opening")
 	require(game._gap == 8.0, "retry restores starting gap")
 	game._story_voice.reset()
 	game._music.stop()

@@ -96,7 +96,7 @@ static func build(segment: Node3D, variant: int) -> void:
 				foliage.append(_row(Vector3(x+dx,h+0.15,z+rng.randf_range(-0.65,0.65)),Vector3(2.0,2.1,2.3),Color(0.20,0.38,0.15).lightened(rng.randf_range(0.0,0.19))))
 	# Real-world visual detail: rail clips and baseplates; they remain within
 	# the existing sleeper/rail envelope and are purely decorative.
-	for lane in [-2.5,0.0,2.5]:
+	for lane in [-2.6,0.0,2.6]:
 		for i in range(27):
 			var z := -10.0+(float(i)+0.5)*20.0/27.0
 			for side in [-1.0,1.0]:
