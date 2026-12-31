@@ -4,9 +4,12 @@ const VERSION := 3
 const MAX_COUNT := 1000000000
 const MAX_BOXES := 128
 const MAX_BYTES := 128 * 1024
-const OUTFIT_COSTS := {"classic":0,"metro":100,"monsoon":250,"sunset":500,"aarav":0,"meera":0,"anaya":0}
+const OUTFIT_COSTS := {"classic":0,"metro":100,"monsoon":250,"sunset":500,"aarav":0,"meera":0,"anaya":0,"kabir":800,"kavya":1200}
 const FREE_ROSTER:Array[String]=["aarav","meera","anaya"]
 const MAX_COUNTER := MAX_COUNT
+# Additive preferences: existing v3 envelopes without them remain readable.
+const PREFERENCE_DEFAULTS := {"voices":true,"music_volume":100,"effects_volume":100,"voice_volume":100,"graphics_quality":"medium","subtitles":"off","haptics":true,"story_seen":false}
+
 var directory: String
 var data: Dictionary
 var generation: int = 0
@@ -28,7 +31,8 @@ static func defaults() -> Dictionary:
 		"owned_outfits": ["classic","aarav","meera","anaya"], "selected_outfit": "classic",
 		"magnet_level": 0, "pending_boxes": [], "last_reveal": {},
 		"seed": rng.randi(), "next_box_id": 1, "next_run_id": 1,
-		"active_run": 0, "last_finished_run": 0, "active_headstart": false, "music": true, "effects": true
+		"active_run": 0, "last_finished_run": 0, "active_headstart": false, "music": true, "effects": true,
+		"voices":true,"music_volume":100,"effects_volume":100,"voice_volume":100,"graphics_quality":"medium","subtitles":"off","haptics":true,"story_seen":false
 	}
 
 static func _whole(n: Variant, maximum: int = MAX_COUNT) -> bool:
@@ -54,9 +58,20 @@ static func _valid_box(value: Variant) -> bool:
 		"skin_tokens", "headstarts": return int(amount) == 1
 		_: return false
 
+static func valid_preference(key:String,value:Variant)->bool:
+	match key:
+		"music","effects","voices","haptics","story_seen": return value is bool
+		"music_volume","effects_volume","voice_volume": return _whole(value,100)
+		"graphics_quality": return value is String and value in ["low","medium","high"]
+		"subtitles": return value is String and value in ["off","english","hindi"]
+		_: return false
+
 static func _valid_payload(value: Variant) -> bool:
 	if not value is Dictionary:
 		return false
+	for key: String in PREFERENCE_DEFAULTS:
+		if value.has(key) and not valid_preference(key,value[key]):
+			return false
 	for key: String in ["best_score", "best_distance_m", "runs", "coins_total", "coins_wallet", "skin_tokens", "headstarts", "next_box_id", "next_run_id", "active_run", "last_finished_run"]:
 		if not _whole(value.get(key)):
 			return false
@@ -98,6 +113,12 @@ static func _valid_payload(value: Variant) -> bool:
 ## JSON decodes numbers as float; validate first, then normalize counters.
 static func _normalize_payload(value: Dictionary) -> Dictionary:
 	var result := value.duplicate(true)
+	for key:String in PREFERENCE_DEFAULTS:
+		if not result.has(key):
+			# Preserve the user's old combined voice/SFX choice on migration.
+			result[key]=result.get("effects",true) if key=="voices" else PREFERENCE_DEFAULTS[key]
+	for key:String in ["music_volume","effects_volume","voice_volume"]:
+		result[key]=int(result[key])
 	# Additive free base roster for validated old saves; preserve paid IDs.
 	for id in FREE_ROSTER:
 		if not result["owned_outfits"].has(id) and result["owned_outfits"].size()<256:
@@ -252,9 +273,8 @@ func begin_run(use_headstart: bool = false, settings: Dictionary = {}) -> int:
 		return 0
 	var next := data.duplicate(true)
 	var id := int(next["next_run_id"])
-	for key: String in ["music","effects"]:
-		if settings.get(key) is bool:
-			next[key] = settings[key]
+	for key:String in settings:
+		if valid_preference(key,settings[key]): next[key]=settings[key]
 	next["active_run"] = id
 	next["active_headstart"] = use_headstart
 	if use_headstart:
@@ -302,9 +322,8 @@ func _finished_candidate(score: int, distance: float, coins: int, gifts: int, se
 	if int(data["next_box_id"]) + gifts > MAX_COUNT or data["pending_boxes"].size() + gifts > MAX_BOXES:
 		return {}
 	var next := data.duplicate(true)
-	for key: String in ["music", "effects"]:
-		if settings.get(key) is bool:
-			next[key] = settings[key]
+	for key:String in settings:
+		if valid_preference(key,settings[key]): next[key]=settings[key]
 	next["best_score"] = maxi(int(next["best_score"]), clampi(score, 0, MAX_COUNT))
 	next["best_distance_m"] = maxi(int(next["best_distance_m"]), int(clampf(distance, 0.0, float(MAX_COUNT))))
 	next["runs"] = mini(MAX_COUNT, int(next["runs"]) + 1)
@@ -412,6 +431,18 @@ func consume_headstart() -> bool:
 	next["headstarts"] = int(next["headstarts"]) - 1
 	next["active_headstart"] = true
 	return commit(next)
+
+func set_preference(key:String,value:Variant)->bool:
+	if not valid_preference(key,value):
+		return false
+	if data.get(key)==value:
+		return true
+	var next:=data.duplicate(true)
+	next[key]=value
+	return commit(next)
+
+func mark_story_seen()->bool:
+	return set_preference("story_seen",true)
 
 func set_audio_settings(music: bool, effects: bool) -> bool:
 	if data["music"] == music and data["effects"] == effects:

@@ -19,6 +19,22 @@ const CUES := {
 }
 # Only documented, genuine field recordings. No synthesized speech, no
 # unreviewed files, and no caption presented as a transcript of another voice.
+const ENGLISH_CAPTIONS := {
+	"case_intro":"The phone owner looks surprised.",
+	"platform_seven":"Station announcement",
+	"express_coach":"The phone owner is behind.",
+	"next_station":"Chai Chowk station",
+	"night_yard":"Railway yard ahead.",
+	"bridge_ahead":"Bridge ahead.",
+	"gained_ground":"The phone owner is getting closer.",
+	"caught":"The phone has been recovered.",
+	"incoming_train":"Train approaching!",
+	"vendor_chai":"Tea vendor nearby."
+}
+func caption_text(language:String,text:String)->String:
+	if text.is_empty() or language=="off": return ""
+	return String(ENGLISH_CAPTIONS.get(active_id,"")) if language=="english" else text
+
 const REAL_ROOT := "res://assets/audio/environment/real/"
 const REAL_CUES := {"platform_seven": "station_pa"}
 const VOICE_GAIN := -6.0

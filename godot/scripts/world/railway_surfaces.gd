@@ -13,8 +13,10 @@ static func surface(key: String) -> StandardMaterial3D:
 	var tint:=Color.WHITE
 	match key:
 		"ballast":
-			uv=Vector3(1.55,1.55,1)
-			strength=0.78
+			# Authored top face covers 8.4 × 20 m with 4.2 × 4 UV.
+			# Equal physical texel density (about 0.72 m per map repeat).
+			uv=Vector3(2.8,7.0,1)
+			strength=0.92
 		"concrete","platform":
 			texture_key="concrete"
 			uv=Vector3(1.15,1.15,1)

@@ -4,6 +4,7 @@ const HUD = preload("res://scenes/ui/arcade_hud.tscn")
 const MENU = preload("res://scenes/ui/arcade_shell.tscn")
 var failures := 0
 var audio_events: Array[Dictionary] = []
+var preferences:Dictionary={}
 var calls := {"pause":0, "start":0, "characters":0, "shop":0, "missions":0, "open":0, "ack":0, "play_again":0, "resume":0, "headstart":0, "settings":0, "records":0, "gifts":0, "home":0, "retry_save":0, "audio":0}
 
 func _initialize() -> void:
@@ -41,6 +42,7 @@ func _run_test() -> void:
 	menu.audio_setting_changed.connect(func(key,enabled):
 		audio_events.append({"key":key,"enabled":enabled})
 		count("audio"))
+	menu.preference_changed.connect(func(key,value): preferences[key]=value)
 	await process_frame
 	await process_frame
 	var top: HBoxContainer = hud.get_node("SafeArea/TopRow")
@@ -102,13 +104,24 @@ func _run_test() -> void:
 	var open: Button = body.get_node("OpenBox")
 	var ack: Button = body.get_node("AcknowledgeReward")
 	var go_home: Button = body.get_node("ReturnHome")
-	var music: CheckButton = body.get_node("AudioSettings/Music")
+	var music: CheckButton = body.get_node("SettingsScroll/AudioSettings/Music")
 	check(music.button_pressed and not go_home.visible,"Home settings controls")
-	var sfx: CheckButton=body.get_node("AudioSettings/Effects")
+	var sfx: CheckButton=body.get_node("SettingsScroll/AudioSettings/Effects")
 	music.button_pressed = false
 	check(calls.audio==1 and not sfx.button_pressed and audio_events.back()=={"key":"music","enabled":false},"Independent BGM preference")
 	sfx.button_pressed = true
 	check(calls.audio==2 and not music.button_pressed and audio_events.back()=={"key":"effects","enabled":true},"Independent SFX preference")
+	var controls:Dictionary=menu._preference_controls
+	menu.refresh_preferences({"voices":true,"music_volume":40,"graphics_quality":"low","subtitles":"off","haptics":true})
+	check(controls["music_volume"].value==40 and controls["graphics_quality"].selected==0,"new settings reflect saved preferences")
+	controls["voices"].button_pressed=false
+	controls["music_volume"].value=60
+	controls["music_volume"].drag_ended.emit(true)
+	controls["graphics_quality"].item_selected.emit(2)
+	controls["subtitles"].item_selected.emit(1)
+	controls["haptics"].button_pressed=false
+	check(preferences=={"voices":false,"music_volume":60,"graphics_quality":"high","subtitles":"english","haptics":false},"new settings emit validated typed requests")
+	check(body.get_node("SettingsScroll") is ScrollContainer,"settings scroll rather than overflowing")
 	action.pressed.emit()
 	check(calls.resume==1,"Settings Back signal")
 	menu.show_pause(true,true)
@@ -117,8 +130,8 @@ func _run_test() -> void:
 	check(calls.settings==2,"Pause Settings uses authoritative navigation")
 	menu.show_settings(false,true,"",true)
 	check(action.text=="BACK TO PAUSE","Settings explicit paused return choice")
-	body.get_node("AudioSettings/Credits").pressed.emit()
-	check(menu.current_screen()=="credits" and body.get_node("CreditsBody").visible and not body.get_node("AudioSettings").visible,"Credits is its own screen")
+	body.get_node("SettingsScroll/AudioSettings/Credits").pressed.emit()
+	check(menu.current_screen()=="credits" and body.get_node("CreditsBody").visible and not body.get_node("SettingsScroll/AudioSettings").visible,"Credits is its own screen")
 	check(menu.handle_back() and menu.current_screen()=="settings" and calls.resume==1,"Credits Back returns to Settings without resume")
 	check(not music.button_pressed and sfx.button_pressed,"Credits preserves toggle state")
 	check(menu.handle_back() and calls.resume==2,"Settings Back requests authoritative paused return")

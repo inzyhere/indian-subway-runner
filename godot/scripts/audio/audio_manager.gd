@@ -32,6 +32,7 @@ var _configured := false
 var _stopped := false
 var _music_enabled := true
 var _sfx_enabled := true
+var _voice_enabled := true
 var _paused := false
 var _backgrounded := false
 var _clock := 0.0
@@ -49,7 +50,7 @@ var recovery_events := 0
 static func ensure_bus_layout() -> void:
 	# The resource is loaded at project startup. Tests/embedded tools can call
 	# this idempotent fallback; it does not destroy existing buses/effects.
-	for pair: Array in [["BGM","Master"],["SFX","Master"],["Ambient","SFX"],["Voice","SFX"],["Foley","SFX"],["UI","SFX"]]:
+	for pair: Array in [["BGM","Master"],["SFX","Master"],["Ambient","SFX"],["Voice","Master"],["Foley","SFX"],["UI","SFX"]]:
 		var bus_name: String = pair[0]
 		var index := AudioServer.get_bus_index(bus_name)
 		if index < 0:
@@ -114,14 +115,18 @@ func _new_spatial(label: String,stream: AudioStream,route: StringName,radius: fl
 	add_child(voice)
 	return voice
 
-func apply_settings(music_enabled: bool,sfx_enabled: bool) -> void:
+func apply_settings(music_enabled: bool,sfx_enabled: bool,voice_enabled: Variant=null,music_volume: int=100,effects_volume: int=100,voice_volume: int=100) -> void:
 	if not _configured or _stopped:
 		return
 	_music_enabled=music_enabled
 	_sfx_enabled=sfx_enabled
+	# Two-argument callers preserve the historical combined-control contract.
+	_voice_enabled=(sfx_enabled if voice_enabled==null else bool(voice_enabled)) and voice_volume>0
+	for pair:Array in [["BGM",music_volume],["SFX",effects_volume],["Voice",voice_volume]]:
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(pair[0]),linear_to_db(maxf(0.0001,float(clampi(pair[1],0,100))/100.0)))
 	_sync_bus_mutes()
 	_field.set_enabled(sfx_enabled)
-	_story.set_audio_enabled(sfx_enabled)
+	_story.set_audio_enabled(_voice_enabled)
 	if not sfx_enabled:
 		_stop_spatial()
 		_duck_seconds=0.0
@@ -159,6 +164,7 @@ func _sync_bus_mutes() -> void:
 	# its playback and the audio server has not mixed the first frame yet.
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"BGM"),not _music_enabled or _backgrounded)
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"SFX"),not _sfx_enabled or _paused or _backgrounded)
+	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Voice"),not _voice_enabled or _paused or _backgrounded)
 
 func _sync_music() -> void:
 	if not is_instance_valid(_music):
@@ -178,8 +184,8 @@ func request_duck(seconds: float=1.2) -> void:
 		_duck_seconds=maxf(_duck_seconds,clampf(seconds,0.0,15.0))
 
 func _on_cue(_id: String,audible: bool) -> void:
-	if audible:
-		request_duck(0.25)
+	if audible and _voice_enabled and not _paused and not _backgrounded:
+		_duck_seconds=maxf(_duck_seconds,0.25)
 
 func play_caught() -> void:
 	if not _configured or _stopped or not _sfx_enabled or _paused or _backgrounded:
@@ -216,7 +222,7 @@ func advance(dt: float,pursuit: bool,magnet_active: bool,traffic_rows: Array=[],
 	if not _backgrounded:
 		var target:=RUN_MUSIC_DB if pursuit and not _paused else HOME_MUSIC_DB
 		_base_db=move_toward(_base_db,target,dt*5.0)
-		var actively_ducked: bool = not freeze and _sfx_enabled and (_duck_seconds>0.0 or _story.audible_cue_active())
+		var actively_ducked: bool = not freeze and ((_sfx_enabled and _duck_seconds>0.0) or (_voice_enabled and _story.audible_cue_active()))
 		_duck_db=move_toward(_duck_db,DUCK_DB if actively_ducked else 0.0,dt*(45.0 if actively_ducked else 8.0))
 		if is_instance_valid(_music):
 			_music.volume_db=_base_db-_duck_db
@@ -346,6 +352,9 @@ func shutdown() -> void:
 		_story.cue_started.disconnect(_on_cue)
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"BGM"),false)
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"SFX"),false)
+	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Voice"),false)
+	for route:String in ["BGM","SFX","Voice"]:
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(route),0.0)
 
 func _exit_tree() -> void:
 	shutdown()

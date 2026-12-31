@@ -304,6 +304,7 @@ func _ready() -> void:
 	_rng.seed = randi()
 	_view_rng.seed = 8219
 	_build_world()
+	_apply_graphics_preferences()
 	if not is_instance_valid(_player_body) or not is_instance_valid(_pursuer) or not is_instance_valid(_camera):
 		# Diagnosable title instead of running with invalid rig or null camera.
 		var layer:=CanvasLayer.new()
@@ -575,6 +576,30 @@ func _warm_mobile_visuals() -> void:
 	cover.mouse_filter=Control.MOUSE_FILTER_STOP
 	layer.add_child(cover)
 	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var progress:=ProgressBar.new()
+	progress.name="ActualWarmupProgress"
+	progress.show_percentage=false
+	progress.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	layer.add_child(progress)
+	progress.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	progress.offset_left=42
+	progress.offset_right=-42
+	progress.offset_top=-85
+	progress.offset_bottom=-69
+	progress.max_value=1+_gameplay_pool.representatives().size()+SkinCatalog.ids().size()+SkinCatalog.ids("owner").size()
+	progress.value=0
+	var caption:=Label.new()
+	caption.name="LoadingLabel"
+	caption.text="Preparing the railway…"
+	caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	caption.add_theme_color_override("font_color",Color.WHITE)
+	caption.add_theme_color_override("font_outline_color",Color.BLACK)
+	caption.add_theme_constant_override("outline_size",6)
+	caption.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	layer.add_child(caption)
+	caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	caption.offset_top=-128
+	caption.offset_bottom=-92
 	var trim:=preload("res://scripts/world/trim_atlas.gd")
 	var samples:=Node3D.new()
 	add_child(samples)
@@ -582,6 +607,7 @@ func _warm_mobile_visuals() -> void:
 		trim.place(samples,"WarmMaterial%d"%i,Vector3((i-1)*.7,1.2,-3),Vector3(.65,.65,.65),["trim_arch","trim_stalls","prop_atlas"][i],0)
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
+	progress.value+=1
 	for sample in _gameplay_pool.representatives():
 		var old:=sample.position
 		sample.position=Vector3(0,0,-6)
@@ -590,18 +616,22 @@ func _warm_mobile_visuals() -> void:
 		await RenderingServer.frame_post_draw
 		sample.hide()
 		sample.position=old
+		progress.value+=1
+	caption.text="Preparing characters…"
 	# Warm each actual garment shader/material and rig once, before the chase.
 	var selected:=String(_progress_data.get("selected_outfit","classic"))
 	for id in SkinCatalog.ids():
 		if _activate_game_skin(id):
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw
+		progress.value+=1
 	_activate_game_skin(selected)
 	var old_owner:=_selected_owner
 	for id in SkinCatalog.ids("owner"):
 		if _activate_owner(id):
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw
+		progress.value+=1
 	_activate_owner(old_owner)
 	_show_story(1)
 	samples.queue_free()
@@ -847,12 +877,12 @@ func _build_world() -> void:
 	_field_audio.set_enabled(_effects_enabled())
 	_story_voice.caption_requested.connect(_show_voice_caption)
 	_story_voice.cue_started.connect(_on_story_cue_started)
-	_story_voice.set_audio_enabled(_effects_enabled())
+	_story_voice.set_audio_enabled(_voices_enabled())
 	_audio=AudioManager.new()
 	_audio.name="AudioManager"
 	add_child(_audio)
 	_audio.configure(_music,_field_audio,_story_voice,_night_ambience,_player,_sfx)
-	_audio.apply_settings(presentation_audio_enabled and bool(_progress_data["music"]),_effects_enabled())
+	_apply_audio_preferences()
 
 func _build_hud() -> void:
 	_hud = CanvasLayer.new()
@@ -1147,12 +1177,18 @@ func _build_hud() -> void:
 
 	_refresh_progress_status()
 
+func _current_preferences()->Dictionary:
+	var result:Dictionary={}
+	for key:String in ["music","effects"]+ProgressStore.PREFERENCE_DEFAULTS.keys():
+		if _progress_data.has(key): result[key]=_progress_data[key]
+	return result
+
 func _begin_progress_run() -> bool:
 	if not _retry_pending_save():
 		_status_label.text = "Previous run still saving. Try again."
 		return false
 	var use_headstart := _use_headstart_next_run
-	_progress_run_id = _progress.begin_run(use_headstart,{"music":_progress_data["music"],"effects":_progress_data["effects"]})
+	_progress_run_id = _progress.begin_run(use_headstart,_current_preferences())
 	if _progress_run_id <= 0:
 		_status_label.text = "Cannot start: progress save unavailable."
 		return false
@@ -1165,7 +1201,7 @@ func _save_finished_run() -> bool:
 	if _pending_run_save.is_empty():
 		if _progress_run_id <= 0:
 			return false
-		_pending_run_save={"score":int(_score),"distance":_distance,"coins":_coin_count,"gifts":_gift_count,"id":_progress_run_id,"settings":{"music":_progress_data["music"],"effects":_progress_data["effects"]}}
+		_pending_run_save={"score":int(_score),"distance":_distance,"coins":_coin_count,"gifts":_gift_count,"id":_progress_run_id,"settings":_current_preferences()}
 	return _retry_pending_save()
 
 func _retry_pending_save() -> bool:
@@ -1209,6 +1245,33 @@ func _refresh_progress_status() -> void:
 			"backup_recovered": _progress_status.text = "Recovered progress from backup."
 			_: _progress_status.text = ""
 
+func _apply_audio_preferences()->void:
+	if is_instance_valid(_audio):
+		_audio.apply_settings(presentation_audio_enabled and bool(_progress_data["music"]),_effects_enabled(),_voices_enabled(),int(_progress_data.get("music_volume",100)),int(_progress_data.get("effects_volume",100)),int(_progress_data.get("voice_volume",100)))
+
+func _apply_graphics_preferences()->void:
+	var preset:=String(_progress_data.get("graphics_quality","medium"))
+	_mobile_quality.set_preset(preset)
+	_crowd.visual_limit=4 if preset=="low" else (8 if preset=="high" else 6)
+	_crowd.update(0.0)
+	if is_instance_valid(_juice): _juice.set_quality(preset)
+	if _mobile_rendering and is_instance_valid(_sun):
+		get_viewport().scaling_3d_scale=_mobile_quality.scale
+		_sun.directional_shadow_max_distance=_mobile_quality.shadow_distance
+		if DisplayServer.get_name()!="headless": RenderingServer.directional_shadow_atlas_set_size(1024 if preset=="low" else 2048,true)
+
+func _set_preference(key:String,value:Variant)->void:
+	if not _progress.valid_preference(key,value): return
+	var updated:=_progress_data.duplicate(true)
+	updated[key]=value
+	if _progress.commit(updated): _progress_data=_progress.data
+	else:
+		_progress_data=updated
+		_progress_status.text="Setting applied for this session; save unavailable."
+	_apply_audio_preferences()
+	if key=="graphics_quality": _apply_graphics_preferences()
+	if key=="subtitles": _ui_flow.set_caption("")
+
 func _set_audio_setting(key: String, enabled: bool) -> void:
 	var updated := _progress_data.duplicate(true)
 	updated[key] = enabled
@@ -1218,11 +1281,11 @@ func _set_audio_setting(key: String, enabled: bool) -> void:
 	else:
 		_progress_data = _progress.data
 	if is_instance_valid(_audio):
-		_audio.apply_settings(presentation_audio_enabled and bool(_progress_data["music"]),_effects_enabled())
+		_apply_audio_preferences()
 	if key == "music":
 		_sync_music()
 	if key == "effects":
-		_story_voice.set_audio_enabled(_effects_enabled())
+		_story_voice.set_audio_enabled(_voices_enabled())
 		_field_audio.set_enabled(_effects_enabled())
 		if not enabled:
 			_sfx.stop()
@@ -1734,7 +1797,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_music.stream_paused = _app_backgrounded
 	_sfx.stream_paused = false
 	_story_voice.set_audio_paused(false)
-	_story_voice.set_audio_enabled(_effects_enabled())
+	_story_voice.set_audio_enabled(_voices_enabled())
 	_night_ambience.stop()
 	_night_ambience.stream_paused = false
 	_night_ambience.volume_db = -50.0
@@ -2032,6 +2095,8 @@ func _chapter_entry(chapter: int) -> Dictionary:
 func _show_voice_caption(text: String, _duration: float) -> void:
 	if is_instance_valid(_voice_caption):
 		_voice_caption.text = text
+	if is_instance_valid(_story_voice):
+		_ui_flow.set_caption(_story_voice.caption_text(String(_progress_data.get("subtitles","off")),text))
 
 func _announce(text: String, duration: float) -> void:
 	_status_label.text = text
@@ -2052,11 +2117,16 @@ func _update_story_phone() -> void:
 	if is_instance_valid(_phone):
 		_phone.update_pose(_player_body,_pursuer,_runner_skeleton,_owner_rig)
 
+func _haptic_feedback(milliseconds:int)->void:
+	if OS.has_feature("android") and bool(_progress_data.get("haptics",true)):
+		Input.vibrate_handheld(milliseconds)
+
 func _begin_caught() -> void:
 	if not _running or _caught_active:
 		return
 	_running=false
 	_caught_active=true
+	_haptic_feedback(70)
 	_caught_elapsed=0.0
 	_caught_owner_start=_pursuer.position
 	_caught_runner_start=_player.position
@@ -3139,6 +3209,7 @@ func _apply_powerup(kind: String) -> void:
 			return
 	_score += 10.0 * float(_score_multiplier())
 	_field_audio.action("reward")
+	_haptic_feedback(25)
 
 func _sync_magnet_visual() -> void:
 	if not is_instance_valid(_magnet_visual):
@@ -3217,6 +3288,9 @@ func _update_hud() -> void:
 	_power_label.text = power_text.to_upper()
 	_power_label.get_parent().visible = not parts.is_empty()
 	_ui_flow.sync()
+
+func _voices_enabled()->bool:
+	return presentation_audio_enabled and bool(_progress_data.get("voices",_progress_data.get("effects",true))) and int(_progress_data.get("voice_volume",100))>0
 
 func _effects_enabled() -> bool:
 	return presentation_audio_enabled and bool(_progress_data["effects"])

@@ -11,6 +11,9 @@ var _busy:=PackedFloat32Array()
 var _cursor:=0
 var dust_events:=0
 var landing_events:=0
+func set_quality(preset:String)->void:
+	for emitter in _emitters:
+		emitter.amount=3 if preset=="low" else (8 if preset=="high" else 6)
 func configure(enable_particles:bool)->void:
 	if not enable_particles:
 		return

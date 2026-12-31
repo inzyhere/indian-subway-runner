@@ -16,6 +16,7 @@ signal settings_requested
 signal records_requested
 signal home_requested
 signal audio_setting_changed(key: String, enabled: bool)
+signal preference_changed(key: String,value: Variant)
 
 const Style = preload("res://scripts/ui/arcade_shell_theme.gd")
 const GiftVisual = preload("res://scripts/ui/gift_reveal_art.gd")
@@ -45,6 +46,8 @@ var _gifts_button: Button
 var _inventory: HBoxContainer
 var _home_button: Button
 var _settings_stack: VBoxContainer
+var _settings_scroll: ScrollContainer
+var _preference_controls: Dictionary={}
 var _music_toggle: CheckButton
 var _effects_toggle: CheckButton
 var _notice: Label
@@ -203,10 +206,17 @@ func _build_modal() -> void:
 	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(_notice)
 	_notice.hide()
+	_settings_scroll=ScrollContainer.new()
+	_settings_scroll.name="SettingsScroll"
+	_settings_scroll.custom_minimum_size=Style.v(250,300)
+	_settings_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	_settings_scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	body.add_child(_settings_scroll)
 	_settings_stack = VBoxContainer.new()
 	_settings_stack.name = "AudioSettings"
 	_settings_stack.add_theme_constant_override("separation",Style.u(6))
-	body.add_child(_settings_stack)
+	_settings_scroll.add_child(_settings_stack)
+	_settings_stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_music_toggle = CheckButton.new()
 	_music_toggle.name = "Music"
 	_music_toggle.text = "BGM • Music"
@@ -218,7 +228,7 @@ func _build_modal() -> void:
 	_settings_stack.add_child(_music_toggle)
 	_effects_toggle = CheckButton.new()
 	_effects_toggle.name = "Effects"
-	_effects_toggle.text = "SFX • Voice & ambience"
+	_effects_toggle.text = "Sound effects"
 	_effects_toggle.custom_minimum_size.y = Style.u(48)
 	_effects_toggle.add_theme_font_size_override("font_size", Style.u(16))
 	for theme_key in ["font_color","font_pressed_color","font_hover_color","font_hover_pressed_color","font_focus_color"]:
@@ -227,10 +237,18 @@ func _build_modal() -> void:
 	_settings_stack.add_child(_effects_toggle)
 	for toggle in [_music_toggle,_effects_toggle]:
 		toggle.add_theme_stylebox_override("focus",Style.box(Color.TRANSPARENT,10,0,Style.INK))
+	_add_volume("Music volume","music_volume")
+	_add_volume("Effects volume","effects_volume")
+	_add_toggle("Character voices","voices")
+	_add_volume("Voice volume","voice_volume")
+	_add_option("Graphics quality","graphics_quality",["Low","Medium","High"],["low","medium","high"])
+	_add_option("Subtitles","subtitles",["Off","English","Hindi"],["off","english","hindi"])
+	_add_toggle("Haptic feedback","haptics")
 	_credits_button = Style.button("CREDITS",false,"star",Style.SKY)
 	_credits_button.name = "Credits"
 	_credits_button.pressed.connect(_show_credits)
 	_settings_stack.add_child(_credits_button)
+	_settings_scroll.hide()
 	_settings_stack.hide()
 
 	_pause_settings = Style.button("SETTINGS",false,"cog",Style.SKY)
@@ -376,6 +394,7 @@ func show_results(distance: float, coins: int, new_best: bool, pending: int, sco
 	_summary.text = "Distance  %d m\nCoins  ₹ %d" % [roundi(maxf(distance, 0.0)), maxi(0, coins)]
 	if score >= 0:
 		_summary.text = "Score  %d\n" % score + _summary.text
+	_settings_scroll.hide()
 	_settings_stack.hide()
 	_pause_settings.hide()
 	_credits_stack.hide()
@@ -415,6 +434,53 @@ func set_save_failed(failed: bool) -> void:
 	if failed:
 		_focus(_action_button)
 
+func _add_volume(label:String,key:String)->void:
+	var row:=VBoxContainer.new()
+	row.add_child(Style.label(label,14,Style.INK))
+	var slider:=HSlider.new()
+	slider.name=key
+	slider.min_value=0
+	slider.max_value=100
+	slider.step=5
+	slider.custom_minimum_size.y=Style.u(40)
+	slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	slider.drag_ended.connect(func(changed:bool):
+		if changed: preference_changed.emit(key,int(slider.value)))
+	slider.gui_input.connect(func(event:InputEvent):
+		if event is InputEventKey and not event.pressed:
+			preference_changed.emit(key,int(slider.value)))
+	row.add_child(slider)
+	_settings_stack.add_child(row)
+	_preference_controls[key]=slider
+func _add_toggle(label:String,key:String)->void:
+	var control:=CheckButton.new()
+	control.name=key
+	control.text=label
+	control.custom_minimum_size.y=Style.u(48)
+	control.add_theme_color_override("font_color",Style.INK)
+	control.toggled.connect(func(enabled:bool): preference_changed.emit(key,enabled))
+	_settings_stack.add_child(control)
+	_preference_controls[key]=control
+func _add_option(label:String,key:String,names:Array,values:Array)->void:
+	_settings_stack.add_child(Style.label(label,14,Style.INK))
+	var control:=OptionButton.new()
+	control.name=key
+	control.custom_minimum_size.y=Style.u(48)
+	for value:String in names: control.add_item(value)
+	control.set_meta("values",values)
+	control.item_selected.connect(func(index:int): preference_changed.emit(key,values[index]))
+	_settings_stack.add_child(control)
+	_preference_controls[key]=control
+func refresh_preferences(values:Dictionary)->void:
+	for key:String in _preference_controls:
+		if not values.has(key): continue
+		var control:Control=_preference_controls[key]
+		if control is Slider: control.set_value_no_signal(float(values[key]))
+		elif control is CheckButton: control.set_pressed_no_signal(bool(values[key]))
+		elif control is OptionButton:
+			var index:int=control.get_meta("values").find(values[key])
+			if index>=0: control.select(index)
+
 func show_pause(music: bool = true,effects: bool = true,notice: String = "") -> void:
 	_show_settings_panel(false,music,effects,notice)
 
@@ -435,6 +501,7 @@ func _show_settings_panel(home_settings: bool,music: bool,effects: bool,notice: 
 	_new_best.hide()
 	_summary.text = "Your preferences." if home_settings else "Catch your breath."
 	_credits_stack.hide()
+	_settings_scroll.visible=home_settings
 	_settings_stack.visible = home_settings
 	_pause_settings.visible = not home_settings
 	_music_toggle.set_pressed_no_signal(music)
@@ -457,6 +524,7 @@ func _show_credits() -> void:
 	_screen = "credits"
 	_title.text = "CREDITS"
 	_summary.text = "The people and assets behind the game."
+	_settings_scroll.hide()
 	_settings_stack.hide()
 	_pause_settings.hide()
 	_credits_stack.show()

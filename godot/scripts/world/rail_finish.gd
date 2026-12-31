@@ -20,7 +20,7 @@ static func _material(original:BaseMaterial3D,group:String,has_vertex_color:bool
 	else:
 		var steel:=group.ends_with("_metal") or group.ends_with("_steel") or group.ends_with("_silver")
 		var texture_key: String="rail_steel" if steel else "coach_paint"
-		m=PBR.create(load(ROOT+texture_key+"_base.jpg") as Texture2D,load(ROOT+texture_key+"_orm.webp") as Texture2D,load(ROOT+texture_key+"_normal.webp") as Texture2D,Vector3.ONE,.30 if steel else .24)
+		m=PBR.create(load(ROOT+texture_key+"_base.jpg") as Texture2D,load(ROOT+texture_key+"_orm.webp") as Texture2D,load(ROOT+texture_key+"_normal.webp") as Texture2D,Vector3.ONE,.38 if steel else .62)
 		m.albedo_color=original.albedo_color if not has_vertex_color else Color(.92,.92,.92)
 		if steel:
 			# Satin car-body steel is not polished rail-head metal. Keep a
