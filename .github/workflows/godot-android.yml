@@ -42,7 +42,7 @@ jobs:
           "$SDKMANAGER" --install \
             "platform-tools" \
             "platforms;android-35" \
-            "build-tools;35.0.1" \
+            "build-tools;36.0.0" \
             "cmdline-tools;latest" \
             "ndk;28.1.13356709"
 
@@ -116,16 +116,41 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.1"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          APKANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          # The legacy aapt 35 badging parser rejects the SDK 36 template's feature attributes.
+          # Decode the manifest directly with current APK Analyzer; verify actual ZIP resources.
+          "$APKANALYZER" manifest print "$APK_PATH" > builds/AndroidManifest.xml
           {
             sha256sum "$APK_PATH"
             "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK_PATH"
-            "$BUILD_TOOLS/aapt" dump badging "$APK_PATH"
-            unzip -Z1 "$APK_PATH" | grep -Ei '(^lib/arm64-v8a/|mipmap|launcher|icon)' | head -80 || true
+            python3 - "$APK_PATH" builds/AndroidManifest.xml <<'PY'
+          import hashlib, sys, zipfile
+          import xml.etree.ElementTree as ET
+          apk, manifest = sys.argv[1:]
+          android = "{http://schemas.android.com/apk/res/android}"
+          root = ET.parse(manifest).getroot()
+          app = root.find("application")
+          assert root.get("package") == "com.inzyhere.indiansubwayrunner", root.attrib
+          assert root.get(android + "versionCode") == "6", root.attrib
+          assert app is not None and app.get(android + "icon"), "No manifest launcher icon"
+          assert app.get(android + "debuggable") == "true", "Not an internal debug build"
+          print("Package:", root.get("package"), "versionCode:", root.get(android + "versionCode"))
+          print("Launcher manifest icon:", app.get(android + "icon"))
+          with zipfile.ZipFile(apk) as z:
+              names = set(z.namelist())
+              assert "lib/arm64-v8a/libgodot_android.so" in names, "Missing ARM64 engine"
+              abis = sorted({n.split('/')[1] for n in names if n.startswith('lib/') and n.endswith('.so')})
+              assert abis == ['arm64-v8a'], abis
+              print("Native ABIs:", abis)
+              assert "res/mipmap-anydpi-v26/icon.xml" in names, "No adaptive icon resource"
+              for name in ("icon", "icon_foreground", "icon_background", "icon_monochrome"):
+                  path = f"res/mipmap-xxxhdpi-v4/{name}.webp"
+                  payload = z.read(path)
+                  assert payload[:4] == b"RIFF" and payload[8:12] == b"WEBP", path
+                  print(path, len(payload), hashlib.sha256(payload).hexdigest())
+          PY
           } | tee builds/AndroidBuildVerification.txt
-          grep -F "package: name='com.inzyhere.indiansubwayrunner' versionCode='6'" builds/AndroidBuildVerification.txt
-          grep -F "native-code: 'arm64-v8a'" builds/AndroidBuildVerification.txt
-          grep -F 'application-icon-' builds/AndroidBuildVerification.txt
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
