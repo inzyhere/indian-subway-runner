@@ -1,5 +1,7 @@
 extends Node3D
 
+const FrameBudget = preload("res://scripts/world/frame_budget.gd")
+const MobileLighting = preload("res://scripts/world/mobile_lighting.gd")
 const FieldAudio = preload("res://scripts/audio/field_audio.gd")
 const ArcadeMenu = preload("res://scripts/ui/arcade_menu.gd")
 const ArcadeStyle = preload("res://scripts/ui/arcade_theme.gd")
@@ -84,7 +86,11 @@ var _camera: Camera3D
 var _camera_base := Vector3(0.0, 3.65, 5.9)
 var _dynamic: Node3D
 var _environment: Environment
-var _sky_material: ProceduralSkyMaterial
+var _sky_material: Material
+var _mobile_probe: ReflectionProbe
+var _mobile_rendering := false
+var _frame_budget := FrameBudget.new()
+var _perf_next_report := 10.0
 var _sun: DirectionalLight3D
 var _music: AudioStreamPlayer
 var _sfx: AudioStreamPlayer
@@ -212,6 +218,9 @@ var _app_backgrounded := false
 var _capture_voice_events: Array[String] = []
 
 func _ready() -> void:
+	if OS.has_feature("android"):
+		Engine.max_fps=60
+	_frame_budget.enabled = "--perf-log" in OS.get_cmdline_user_args()
 	_smoke_shutdown = "--smoke-shutdown" in OS.get_cmdline_user_args()
 	if _smoke_shutdown:
 		progress_persistence_enabled = false
@@ -233,6 +242,11 @@ func _ready() -> void:
 	_configure_gestures()
 
 func _process(delta: float) -> void:
+	if _running and not _paused and _frame_budget.enabled:
+		_frame_budget.observe(delta)
+		if _frame_budget.elapsed >= _perf_next_report:
+			print(_frame_budget.report())
+			_perf_next_report+=10.0
 	if _smoke_shutdown:
 		_smoke_frames += 1
 		if _smoke_frames == 75:
@@ -429,32 +443,47 @@ func _build_world() -> void:
 	world.name = "World"
 	add_child(world)
 
+
 	var environment := WorldEnvironment.new()
-	_environment = Environment.new()
-	_environment.background_mode = Environment.BG_SKY
-	_sky_material = ProceduralSkyMaterial.new()
-	var sky := Sky.new()
-	sky.sky_material = _sky_material
-	_environment.sky = sky
-	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_environment.fog_enabled = true
-	_environment.fog_density = 0.0055
-	environment.environment = _environment
+	environment.name = "WorldEnvironment"
 	world.add_child(environment)
-
 	_sun = DirectionalLight3D.new()
-	_sun.rotation_degrees = Vector3(-42.0, -51.0, 0.0)
-	_sun.directional_shadow_max_distance = 60.0
-	_sun.shadow_blur = 1.3
-	_sun.shadow_enabled = true
+	_sun.name = "Sun"
 	world.add_child(_sun)
-	StationArt.apply_light(_environment, _sky_material, _sun, 0)
-
-	var fill := DirectionalLight3D.new()
-	fill.rotation_degrees = Vector3(-24.0, 152.0, 0.0)
-	fill.light_energy = 0.17
-	fill.light_color = Color(0.49, 0.72, 1.0)
-	world.add_child(fill)
+	var method := RenderingServer.get_current_rendering_method()
+	var driver := RenderingServer.get_current_rendering_driver_name()
+	print("MOBILE_RENDERER method=",method," driver=",driver)
+	_mobile_rendering = method == "mobile"
+	if _mobile_rendering:
+		_mobile_probe=ReflectionProbe.new()
+		_mobile_probe.name="FixedStationReflection"
+		_mobile_probe.position=Vector3(0,3,-12)
+		# The probe is parented to fixed world, never moving railway chunks.
+		world.add_child(_mobile_probe)
+		MobileLighting.apply(_sun,environment,_mobile_probe)
+		_environment=environment.environment
+		_sky_material=_environment.sky.sky_material
+	else:
+		# Explicit Compatibility fallback, not advertised as Vulkan.
+		_environment = Environment.new()
+		_environment.background_mode=Environment.BG_SKY
+		_sky_material=ProceduralSkyMaterial.new()
+		var sky := Sky.new()
+		sky.sky_material=_sky_material
+		sky.radiance_size=Sky.RADIANCE_SIZE_128
+		_environment.sky=sky
+		_environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+		_environment.fog_enabled=true
+		environment.environment=_environment
+		_sun.rotation_degrees=Vector3(-42,-51,0)
+		_sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		_sun.directional_shadow_max_distance=42.0
+		_sun.directional_shadow_split_1=0.22
+		_sun.directional_shadow_blend_splits=false
+		_sun.shadow_bias=0.03
+		_sun.shadow_normal_bias=1.0
+		_sun.shadow_enabled=true
+		StationArt.apply_light(_environment,_sky_material as ProceduralSkyMaterial,_sun,0)
 
 	var track_material := _make_material(Color(0.22, 0.25, 0.30, 1.0))
 	var rail_material := _make_material(Color(0.95, 0.62, 0.12, 1.0))
@@ -1212,6 +1241,8 @@ func _capture_frame(index: int) -> void:
 	print("captured gameplay frame: ", path)
 
 func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio: bool = false) -> void:
+	_frame_budget.reset()
+	_perf_next_report=10.0
 	if auto_start and is_instance_valid(_arcade_menu):
 		_arcade_menu.hide_screen(true)
 	_opening_active = false
@@ -1256,7 +1287,8 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_previous_slide_ticks = 0
 	_pa_pending = auto_start
 	_chapter = 1
-	StationArt.apply_light(_environment, _sky_material, _sun, 0)
+	if not _mobile_rendering:
+		StationArt.apply_light(_environment, _sky_material as ProceduralSkyMaterial, _sun, 0)
 	for child in _dynamic.get_children():
 		_dynamic.remove_child(child)
 		child.queue_free()
@@ -1495,7 +1527,8 @@ func _advance_chapter() -> void:
 	_chapter += 1
 	_next_chapter_score += CHAPTER_SCORE_STEP
 	var index := (_chapter - 1) % CHAPTERS.size()
-	StationArt.apply_light(_environment, _sky_material, _sun, index)
+	if not _mobile_rendering:
+		StationArt.apply_light(_environment, _sky_material as ProceduralSkyMaterial, _sun, index)
 	_field_audio.action("reward")
 	_announce("CHAPTER %d — %s" % [_chapter, String(_chapter_entry(_chapter)["title"])], 2.6)
 	var story_cues := ["platform_seven", "express_coach", "next_station", "night_yard", "bridge_ahead"]

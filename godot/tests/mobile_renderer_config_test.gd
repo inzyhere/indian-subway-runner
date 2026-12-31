@@ -1,0 +1,32 @@
+extends SceneTree
+const Lighting=preload("res://scripts/world/mobile_lighting.gd")
+const Budget=preload("res://scripts/world/frame_budget.gd")
+func _initialize()->void:
+	call_deferred("_run")
+func _run()->void:
+	assert(ProjectSettings.get_setting("rendering/renderer/rendering_method")=="mobile")
+	assert(ProjectSettings.get_setting("rendering/renderer/rendering_method.mobile")=="mobile")
+	assert(ProjectSettings.get_setting("rendering/anti_aliasing/quality/screen_space_aa")==1)
+	assert(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size.mobile")==2048)
+	assert(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile")==2)
+	var sun:=DirectionalLight3D.new()
+	var env:=WorldEnvironment.new()
+	var probe:=ReflectionProbe.new()
+	Lighting.apply(sun,env,probe)
+	assert(sun.directional_shadow_mode==DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS)
+	assert(is_equal_approx(sun.shadow_bias,0.03))
+	assert(sun.directional_shadow_max_distance==42.0)
+	assert(env.environment.sky.sky_material is PhysicalSkyMaterial)
+	assert(env.environment.tonemap_mode==Environment.TONE_MAPPER_ACES)
+	assert(env.environment.fog_sky_affect==0.0 and env.environment.fog_aerial_perspective==1.0)
+	assert(probe.update_mode==ReflectionProbe.UPDATE_ONCE and not probe.enable_shadows)
+	var b:=Budget.new()
+	b.enabled=true
+	for i in range(100):
+		b.observe(.016 if i<96 else .040)
+	assert(b.frames==100 and b.percentile(.95)==16 and b.percentile(.99)==40 and b.over_33==4)
+	sun.free()
+	env.free()
+	probe.free()
+	print("mobile_renderer_config_test failures=0")
+	quit()

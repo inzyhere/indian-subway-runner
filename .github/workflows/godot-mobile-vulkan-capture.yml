@@ -1,0 +1,126 @@
+name: Godot Mobile Vulkan Gameplay
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-mobile-vulkan-capture.yml"
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: 4.7.2-stable
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Xvfb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ffmpeg mesa-vulkan-drivers vulkan-tools
+          vulkaninfo --summary || true
+
+      - name: Download Godot
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
+          ln -sf "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot/godot"
+
+      - name: Import project
+        run: |
+          "$RUNNER_TEMP/godot/godot" --headless --path godot --editor --quit
+
+      - name: Verify renderer scenery, fine wires, camera framing, rigs and pause flow
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/gameplay-captures"
+          timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --windowed --resolution 480x1070 --audio-driver Dummy --rendering-method mobile --rendering-driver vulkan --script tests/arcade_flow_integration_test.gd -- --capture-ui-dir="$RUNNER_TEMP/gameplay-captures" 2>&1 | tee arcade-flow-render-test.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" arcade-flow-render-test.log; then exit 1; fi
+          timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method mobile --rendering-driver vulkan --script tests/visual_detail_test.gd 2>&1 | tee visual-detail-test.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" visual-detail-test.log; then exit 1; fi
+          timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method mobile --rendering-driver vulkan --script tests/station_geometry_test.gd 2>&1 | tee station-render-test.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" station-render-test.log; then exit 1; fi
+          timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method mobile --rendering-driver vulkan --script tests/character_rig_test.gd 2>&1 | tee character-render-test.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" character-render-test.log; then exit 1; fi
+          timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method mobile --rendering-driver vulkan --script tests/platform_crowd_test.gd 2>&1 | tee platform-crowd-render-test.log
+          if grep -q "SCRIPT ERROR\|Parse Error\|FAIL:" platform-crowd-render-test.log; then exit 1; fi
+          timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method mobile --rendering-driver vulkan --script tests/pause_progress_integration_test.gd 2>&1 | tee pause-render-test.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" pause-render-test.log; then exit 1; fi
+
+      - name: Capture gameplay
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/gameplay-captures"
+          timeout 1350 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" \
+            --path godot \
+            --verbose \
+            --audio-driver Dummy \
+            --windowed \
+            --resolution 360x640 \
+            --rendering-method mobile --rendering-driver vulkan \
+             \
+            --fixed-fps 30 \
+            --write-movie "$RUNNER_TEMP/gameplay-captures/route.avi" \
+            --quit-after 1200 \
+            -- \
+            --capture-gameplay \
+            --capture-original-audio \
+            --perf-log \
+            --capture-dir="$RUNNER_TEMP/gameplay-captures" 2>&1 | tee godot-capture.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:" godot-capture.log; then
+            echo "Godot gameplay capture reported errors" >&2
+            exit 1
+          fi
+          shopt -s nullglob
+          pngs=("$RUNNER_TEMP/gameplay-captures"/gameplay_*.png)
+          test "${#pngs[@]}" -ge 12
+          test -s "$RUNNER_TEMP/gameplay-captures/gameplay_100.png"
+          test -s "$RUNNER_TEMP/gameplay-captures/gameplay_98.png"
+          test -s "$RUNNER_TEMP/gameplay-captures/gameplay_99.png"
+          test -s "$RUNNER_TEMP/gameplay-captures/gameplay_102.png"
+          test -s "$RUNNER_TEMP/gameplay-captures/gameplay_103.png"
+          grep -E "CAPTURE_TRAVERSAL bridge_phase=4 bridge_ticks=[1-9][0-9]* roof_coins=[1-9][0-9]* bridge_coins=[1-9][0-9]*" godot-capture.log
+          grep -F "MOBILE_RENDERER method=mobile driver=vulkan" godot-capture.log
+          grep -F "FRAME_BUDGET " godot-capture.log
+          grep -F "CAPTURE_WITNESS running=true" godot-capture.log | grep -F "jump=true slide=true metro=true moving=true roof=true" | grep -F "low_clear=true high_clear=true pursuer_action=true roll=true"
+          grep -F "CAPTURE_INTRO completed" godot-capture.log
+          grep -F "CAPTURE_HANDOFF speed=3.8" godot-capture.log
+          grep -F "CAPTURE_SHUTDOWN drained" godot-capture.log
+          grep -E "CAPTURE_TERRITORY animals=true traffic=[1-9][0-9]* living_animals=6 road=true farmland=true jungle=true ghat=true randomized=[1-9][0-9]* mandir=true masjid=true" godot-capture.log
+          grep -E "CAPTURE_FIELD gravel=[1-9][0-9]* metal=[1-9][0-9]* landings=[1-9][0-9]* moving_train_audio=[1-9][0-9]* coin_audio=[1-9][0-9]* jump_audio=[1-9][0-9]* roll_audio=[1-9][0-9]* breath_audio=[1-9][0-9]* cloth_audio=[1-9][0-9]* real_music=true" godot-capture.log
+          grep -F "CAPTURE_VOICE id=platform_seven audio=true" godot-capture.log
+          grep -F "CAPTURE_VOICE id=case_intro audio=false" godot-capture.log
+          grep -F "CAPTURE_VOICE id=incoming_train audio=false" godot-capture.log
+          ffmpeg -v error -y -i "$RUNNER_TEMP/gameplay-captures/route.avi" \
+            -map 0:v:0 -map 0:a:0 -c:a aac -b:a 96k -c:v libx264 -preset fast -crf 24 -pix_fmt yuv420p \
+            "$RUNNER_TEMP/gameplay-captures/route-preview.mp4"
+          ffmpeg -hide_banner -i "$RUNNER_TEMP/gameplay-captures/route-preview.mp4" -vn -af volumedetect -f null - 2> "$RUNNER_TEMP/gameplay-captures/audio-levels.log"
+          grep -E 'mean_volume: -?[0-9.]+ dB' "$RUNNER_TEMP/gameplay-captures/audio-levels.log"
+          awk '/mean_volume:/ { if ($(NF-1) > -65) ok=1 } END {exit !ok}' "$RUNNER_TEMP/gameplay-captures/audio-levels.log"
+          duration="$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$RUNNER_TEMP/gameplay-captures/route-preview.mp4")"
+          awk -v seconds="$duration" 'BEGIN {exit !(seconds >= 39.5 && seconds <= 40.5)}'
+          rm "$RUNNER_TEMP/gameplay-captures/route.avi"
+
+      - name: Upload gameplay captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-mobile-vulkan-captures
+          path: |
+            godot-capture.log
+            arcade-flow-render-test.log
+            visual-detail-test.log
+            station-render-test.log
+            character-render-test.log
+            pause-render-test.log
+            platform-crowd-render-test.log
+            ${{ runner.temp }}/gameplay-captures/audio-levels.log
+            ${{ runner.temp }}/gameplay-captures/*.png
+            ${{ runner.temp }}/gameplay-captures/route-preview.mp4
