@@ -24,7 +24,7 @@ func _run() -> void:
 	game.set_physics_process(false)
 	game.set_process(false)
 	var crowd = game._crowd
-	require(crowd.actors.size() == 18, "eighteen fixed skinned actors, no dynamic crowd churn")
+	require(crowd.actors.size() == 6, "six fixed skinned station actors, no NPCs in rural chunks or dynamic crowd churn")
 	var identities: Array[int] = []
 	for item in crowd.actors:
 		var actor := item["actor"] as Node3D

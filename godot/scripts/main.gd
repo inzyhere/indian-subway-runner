@@ -21,6 +21,7 @@ const StationDetail = preload("res://scripts/world/station_detail.gd")
 const Surfaces = preload("res://scripts/world/railway_surfaces.gd")
 const StationArt = preload("res://scripts/world/station_art.gd")
 const Neighbourhood = preload("res://scripts/world/neighbourhood.gd")
+const Territory = preload("res://scripts/world/indian_territory.gd")
 const ProgressStore = preload("res://scripts/save/progress_store.gd")
 const PlatformCrowd = preload("res://scripts/world/platform_crowd.gd")
 
@@ -78,7 +79,7 @@ var _inzy_expression
 var _pursuer: Node3D
 var _pursuer_anim: AnimationPlayer
 var _camera: Camera3D
-var _camera_base := Vector3(0.0, 3.85, 6.6)
+var _camera_base := Vector3(0.0, 3.65, 5.9)
 var _dynamic: Node3D
 var _environment: Environment
 var _sky_material: ProceduralSkyMaterial
@@ -125,6 +126,7 @@ var _story_hint: Label
 var _story_button: Button
 var _track_segments: Array[Node3D] = []
 var _crowd = PlatformCrowd.new()
+var _territory = Territory.new()
 var _obstacles: Array[Dictionary] = []
 var _coins: Array[Dictionary] = []
 var _powerups: Array[Dictionary] = []
@@ -458,7 +460,9 @@ func _build_world() -> void:
 		segment.position.z = -144.0 + float(i) * TRACK_LENGTH
 		world.add_child(segment)
 		_track_segments.append(segment)
-		Neighbourhood.build(segment, i)
+		_territory.build(segment, i)
+		if Territory.is_station(i):
+			Neighbourhood.build(segment, i)
 
 		var track_kit := _instance_model(MODEL_TRACK_KIT)
 		if track_kit != null:
@@ -474,31 +478,32 @@ func _build_world() -> void:
 				rail.position = Vector3(side * 4.05, 0.28, 0.0)
 				segment.add_child(rail)
 
-		var platform_kit := _instance_model(MODEL_PLATFORM_KIT)
-		if platform_kit != null:
-			StationArt.label_platform(platform_kit)
-			Surfaces.decorate_platform(platform_kit)
-			segment.add_child(platform_kit)
-		else:
-			for offset in [-6.35, 6.35]:
-				var station := _make_box(Vector3(2.6, 2.4, TRACK_LENGTH), station_material)
-				station.position = Vector3(offset, 1.2, 0.0)
-				segment.add_child(station)
-				var lamp := _make_box(Vector3(0.25, 0.25, 1.2), lamp_material)
-				lamp.position = Vector3(offset * 0.72, 3.1, -7.0)
-				segment.add_child(lamp)
+		if Territory.is_station(i):
+			var platform_kit := _instance_model(MODEL_PLATFORM_KIT)
+			if platform_kit != null:
+				StationArt.label_platform(platform_kit)
+				Surfaces.decorate_platform(platform_kit)
+				segment.add_child(platform_kit)
+			else:
+				for offset in [-6.35, 6.35]:
+					var station := _make_box(Vector3(2.6, 2.4, TRACK_LENGTH), station_material)
+					station.position = Vector3(offset, 1.2, 0.0)
+					segment.add_child(station)
+					var lamp := _make_box(Vector3(0.25, 0.25, 1.2), lamp_material)
+					lamp.position = Vector3(offset * 0.72, 3.1, -7.0)
+					segment.add_child(lamp)
 
-		if i % 2 == 0:
-			var station_kit := _instance_model(MODEL_STATION_KIT)
-			if station_kit != null:
-				Surfaces.decorate_station(station_kit)
-				segment.add_child(station_kit)
-			var props_kit := _instance_model(MODEL_PROPS_KIT)
-			if props_kit != null:
-				StationArt.replace_tea_counter(props_kit)
-				segment.add_child(props_kit)
-		StationDetail.build(segment, i)
-		_crowd.build(segment, i)
+			if i % 2 == 0:
+				var station_kit := _instance_model(MODEL_STATION_KIT)
+				if station_kit != null:
+					Surfaces.decorate_station(station_kit)
+					segment.add_child(station_kit)
+				var props_kit := _instance_model(MODEL_PROPS_KIT)
+				if props_kit != null:
+					StationArt.replace_tea_counter(props_kit)
+					segment.add_child(props_kit)
+			StationDetail.build(segment, i)
+			_crowd.build(segment, i)
 
 	_player = Node3D.new()
 	_player.name = "Player"
@@ -1159,6 +1164,7 @@ func _update_capture(delta: float) -> void:
 		_capture_frame(_capture_index)
 		_capture_index += 1
 		if _capture_index >= _capture_times.size():
+			print("CAPTURE_TERRITORY animals=",_territory.seen.has("animal")," traffic=",_territory.traffic_updates," living_animals=",_territory.animals.size()," road=",_territory.seen.has("road_overpass")," farmland=",_territory.seen.has("farmland")," jungle=",_territory.seen.has("jungle")," ghat=",_territory.seen.has("ghat_bridge"))
 			print("CAPTURE_FIELD gravel=", _field_audio.gravel_contacts, " metal=", _field_audio.metal_contacts, " landings=", _field_audio.landings, " moving_train_audio=", _capture_wheel_audio, " coin_audio=", _field_audio.coin_events, " jump_audio=", _field_audio.jump_events, " roll_audio=", _field_audio.roll_events, " breath_audio=", _field_audio.breath_events, " cloth_audio=", _field_audio.cloth_events, " real_music=", _music.playing)
 			print("CAPTURE_WITNESS running=", _running, " distance=", _distance, " gap=", _gap, " seed=", _run_seed, " jump=", _capture_demo_jump, " slide=", _capture_demo_slide, " metro=", _capture_seen_metro, " moving=", _capture_seen_moving_train, " roof=", _capture_seen_roof, " roof_ticks=", _capture_roof_ticks, " low_clear=", _capture_low_cleared, " high_clear=", _capture_high_cleared, " pursuer_action=", _capture_pursuer_action, " roll=", _capture_roll_seen)
 
@@ -1262,6 +1268,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 		if wires != null:
 			wires.visible = true
 	_crowd.reset()
+	_territory.reset()
 
 	_lane = 1
 	_jump_y = 0.0
@@ -1387,6 +1394,8 @@ func _update_opening(delta: float) -> void:
 	# Environment stays in world coordinates while the characters take
 	# real steps and the camera tracks their travel.
 	_crowd.update(delta)
+	_territory.update(delta)
+	_field_audio.mix_territory(_territory.active_kind,delta)
 	_update_wire_visibility()
 	if _opening_elapsed >= OPENING_SECONDS:
 		_finish_opening(target)
@@ -1424,6 +1433,7 @@ func _finish_opening(target: Vector3) -> void:
 	_status_label.text = "Swipe left/right, swipe up to jump, swipe down to roll."
 	_update_hud()
 	_crowd.update(0.0)
+	_territory.update(0.0)
 	_update_wire_visibility()
 	_sync_music()
 	if _capture_requested:
@@ -1666,6 +1676,8 @@ func _update_world(delta: float) -> void:
 			segment.position.z -= TRACK_LENGTH * float(_track_segments.size())
 	_update_wire_visibility()
 	_crowd.update(delta)
+	_territory.update(delta)
+	_field_audio.mix_territory(_territory.active_kind,delta)
 	if _crowd.consume_vendor_cue():
 		_story_voice.play_event("vendor_chai")
 
@@ -1795,6 +1807,8 @@ func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 
 		fallback.position.y = visual_y
 		visual = fallback
 	node.add_child(visual)
+	if not HazardProfiles.is_train(kind):
+		_decorate_warning_barrier(visual,kind)
 
 	_dynamic.add_child(node)
 	if _capture_witness_enabled and kind == "metro":
@@ -1802,6 +1816,26 @@ func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 
 	if _capture_witness_enabled and HazardProfiles.is_train(kind) and approach_ratio > 1.0:
 		_capture_seen_moving_train = true
 	_obstacles.append({"id": _next_entity_id(), "node": node, "lane": lane, "kind": kind, "hit": false, "passed": false, "half_length": half_length, "warned": false, "approach_ratio": approach_ratio})
+
+# Generic high-contrast warning paint, not borrowed reference artwork.
+func _decorate_warning_barrier(model: Node3D, kind: String) -> void:
+	if kind == "low":
+		for child in model.find_children("*","MeshInstance3D",true,false):
+			var mesh := child as MeshInstance3D
+			if String(mesh.name).begins_with("Hazard"):
+				mesh.material_override = _make_material(Color(0.81,0.10,0.09))
+	elif kind == "high":
+		# Sign fits within the existing high-barrier volume and never creates a collider.
+		var width := 1.80
+		for i in range(6):
+			var panel := MeshInstance3D.new()
+			var quad := QuadMesh.new()
+			quad.size = Vector2(width/6.0,0.34)
+			panel.mesh = quad
+			panel.material_override = _make_material(Color(0.84,0.12,0.10) if i%2==0 else Color(0.97,0.91,0.76))
+			panel.position = Vector3(-width*0.5+(float(i)+0.5)*width/6.0,1.72,0.299)
+			panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			model.add_child(panel)
 
 func _coat_coin(model: Node3D) -> void:
 	for child in model.find_children("*", "MeshInstance3D", true, false):
