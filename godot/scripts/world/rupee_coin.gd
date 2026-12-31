@@ -15,6 +15,9 @@ static func _prepare() -> void:
 	_gold.albedo_color = Color(1.0,0.68,0.13)
 	_gold.metallic=0.25
 	_gold.roughness=0.34
+	_gold.emission_enabled=true
+	_gold.emission=Color(0.55,0.28,0.025)
+	_gold.emission_energy_multiplier=0.16
 	_silver = StandardMaterial3D.new()
 	_silver.albedo_color=Color(0.91,0.94,0.88)
 	_silver.metallic=0.15
