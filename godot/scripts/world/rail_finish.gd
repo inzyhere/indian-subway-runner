@@ -22,6 +22,12 @@ static func _material(original:BaseMaterial3D,group:String,has_vertex_color:bool
 		var texture_key: String="rail_steel" if steel else "coach_paint"
 		m=PBR.create(load(ROOT+texture_key+"_base.jpg") as Texture2D,load(ROOT+texture_key+"_orm.webp") as Texture2D,load(ROOT+texture_key+"_normal.webp") as Texture2D,Vector3.ONE,.30 if steel else .24)
 		m.albedo_color=original.albedo_color if not has_vertex_color else Color(.92,.92,.92)
+		if steel:
+			# Satin car-body steel is not polished rail-head metal. Keep a
+			# diffuse component so actual shade does not read as black shells.
+			m.metallic=.46
+			if not has_vertex_color:
+				m.albedo_color=m.albedo_color.lightened(.14)
 		m.texture_repeat=true
 	m.vertex_color_use_as_albedo=has_vertex_color or original.vertex_color_use_as_albedo
 	m.vertex_color_is_srgb=original.vertex_color_is_srgb

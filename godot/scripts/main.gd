@@ -784,8 +784,14 @@ func _build_hud() -> void:
 	var gap_head := HBoxContainer.new()
 	gap_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gap_head.add_theme_constant_override("separation",8)
-	gap_row.add_child(gap_head)
-	_gap_label = _make_label("TC 8.0 m", 16, Color.WHITE)
+	var tc_panel:=PanelContainer.new()
+	tc_panel.name="CompactTCMeter"
+	tc_panel.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	tc_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	tc_panel.add_theme_stylebox_override("panel",_panel_style(Color(.025,.045,.065,.68),Color.TRANSPARENT,0,7,4))
+	gap_row.add_child(tc_panel)
+	tc_panel.add_child(gap_head)
+	_gap_label = _make_label("TC 8.0 m", 19, Color.WHITE)
 	_gap_label.custom_minimum_size.x=116
 	_gap_label.add_theme_color_override("font_outline_color", Color(0.02,0.03,0.05))
 	_gap_label.add_theme_constant_override("outline_size", 4)
@@ -797,7 +803,7 @@ func _build_hud() -> void:
 	_gap_bar.step = 0.1
 	_gap_bar.value = 8.0
 	_gap_bar.show_percentage = false
-	_gap_bar.custom_minimum_size = Vector2(0.0, 5.0)
+	_gap_bar.custom_minimum_size = Vector2(168.0, 5.0)
 	_gap_bar.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	_gap_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_gap_bar.add_theme_stylebox_override("background", _panel_style(Color(0.03, 0.06, 0.11, 0.75), Color.TRANSPARENT, 0, 7, 2))

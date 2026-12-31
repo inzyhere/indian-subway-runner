@@ -48,7 +48,7 @@ jobs:
           timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method gl_compatibility --script tests/character_rig_test.gd 2>&1 | tee character-render-test.log
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" character-render-test.log; then exit 1; fi
           timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --windowed --resolution 480x1070 --audio-driver Dummy --rendering-method gl_compatibility --script tests/surgical_integrity_test.gd 2>&1 | tee surgical-render-test.log
-          grep -F "SURGICAL_INTEGRITY_PASS" surgical-render-test.log
+          grep -F "SURGICAL_INTEGRITY_PASS" surgical-render-test.log  # also asserts compact TC meter width
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" surgical-render-test.log; then exit 1; fi
           timeout 120 xvfb-run -a -s "-screen 0 1280x1600x24" "$RUNNER_TEMP/godot/godot" --path godot --audio-driver Dummy --rendering-method gl_compatibility --script tests/platform_crowd_test.gd 2>&1 | tee platform-crowd-render-test.log
           if grep -q "SCRIPT ERROR\|Parse Error\|FAIL:" platform-crowd-render-test.log; then exit 1; fi

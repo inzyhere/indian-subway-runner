@@ -39,6 +39,7 @@ func _run()->void:
 	assert(row.get_parent()==gap.get_parent())
 	assert(not row.get_global_rect().intersects(gap.get_global_rect()))
 	assert(not tc.get_global_rect().intersects(bar.get_global_rect()))
+	assert(bar.size.x<=220.0 and tc.get_theme_font_size("font_size")>=19)
 	assert(game._stance_modifier._iks.size()==2)
 	game._spawn_coin(1,-4)
 	var coin:Node3D=game._coins.back()["node"]
