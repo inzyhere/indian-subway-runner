@@ -8,6 +8,7 @@ const COW = preload("res://assets/models/territory/cow.glb")
 const DEER = preload("res://assets/models/territory/deer.glb")
 const PICKUP = preload("res://assets/models/territory/pickup.glb")
 const TRUCK = preload("res://assets/models/territory/truck.glb")
+const RICKSHAW = preload("res://assets/models/mint/indian-auto-rickshaw-mobile.glb")
 const MANDIR = preload("res://assets/models/territory/mandir.glb")
 const MASJID = preload("res://assets/models/territory/masjid.glb")
 const VILLAGE_HOUSE = preload("res://assets/models/mint/indian-house-mobile.glb")
@@ -266,8 +267,25 @@ func _build_road(root: Node3D) -> void:
 	Cutaway.mark(root.get_node("ConcreteRoadOverbridgeDeck") as GeometryInstance3D,AABB(Vector3(-5.5,ROAD_CLEARANCE,-6.0),Vector3(11.0,2.1,8.0)))
 	for i in range(TRAFFIC_LIMIT):
 		var sign_dir := 1.0 if i%2==0 else -1.0
-		var v:=_place(root,TRUCK if i==0 or i==3 else PICKUP,"RoadVehicle%d"%i,Vector3(-18.0+float(i)*10.0,deck+0.51,-2.0+sign_dir*1.58),2.45 if i==0 or i==3 else 1.55,sign_dir*PI/2)
+		# An actually textured, license-verified Indian auto-rickshaw
+		# replaces one generic pickup within the existing fixed traffic pool.
+		var vehicle:=TRUCK if i==0 or i==3 else (RICKSHAW if i==1 else PICKUP)
+		var height:=2.45 if i==0 or i==3 else (1.78 if i==1 else 1.55)
+		var v:=_place(root,vehicle,"RoadVehicle%d"%i,Vector3(-18.0+float(i)*10.0,deck+0.51,-2.0+sign_dir*1.58),height,sign_dir*PI/2)
+		if i==1:
+			v.set_meta("vehicle_kind","indian_auto_rickshaw")
+			for mesh in v.find_children("*","MeshInstance3D",true,false):
+				_configure_rickshaw_mesh(mesh,50.0)
 		traffic.append({"actor":v,"phase":float(i)*11.5,"index":i,"direction":sign_dir,"speed":3.9+float(i%2)*0.7,"y":deck+0.51,"z":-2.0+sign_dir*1.58})
+
+static func _configure_rickshaw_mesh(mesh:MeshInstance3D,far:float)->void:
+	mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.visibility_range_end=far
+	mesh.visibility_range_end_margin=6.0
+	for i in range(mesh.mesh.get_surface_count()):
+		var mat:=mesh.get_active_material(i) as BaseMaterial3D
+		if mat!=null:
+			mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 # Places of worship are respectfully depicted as ordinary off-track
 # neighborhood architecture, never hazards, targets or traversable platforms.
@@ -278,6 +296,10 @@ func _build_roadside_village(root: Node3D, slot: int) -> void:
 		for i in range(4):
 			rows.append(_row(Vector3(side*10.2,0.266,-8.1+float(i)*5.4),Vector3(0.10,0.015,2.2),Color(0.75,0.70,0.53)))
 	_batch(root,"VillageRoadside",rows)
+	# Road surface top = .19 + .14/2. Model foot datum is baked to zero.
+	var parked:=_place(root,RICKSHAW,"ParkedIndianAuto",Vector3(-11.02,.26,5.7),1.78)
+	for mesh in parked.find_children("*","MeshInstance3D",true,false):
+		_configure_rickshaw_mesh(mesh,42.0)
 	var mandir:=slot==0
 	var label:="Mandir" if mandir else "Masjid"
 	var building:=_place(root,MANDIR if mandir else MASJID,label,Vector3(16.3,0.25,6.0),5.5 if mandir else 4.8)

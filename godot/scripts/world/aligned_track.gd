@@ -2,6 +2,7 @@ extends RefCounted
 
 const Surfaces = preload("res://scripts/world/railway_surfaces.gd")
 const Trim=preload("res://scripts/world/trim_atlas.gd")
+const Projected=preload("res://scripts/world/projected_contact.gd")
 const SLEEPERS=preload("res://assets/models/modular20/WeatheredSleepers.glb")
 static var _variants:Array[Mesh]=[]
 
@@ -86,6 +87,7 @@ static func rebuild(kit: Node3D,seed_value:int=0) -> bool:
 				colors.append(tints[i])
 		var batch:=_batch("WeatheredSleeperBatch%d"%variant,_variants[variant],selected,colors)
 		batch.material_override=Trim.material("trim_arch")
+		Projected.mark_receiver(batch)
 		sleepers.add_child(batch)
 	var wire_batch := _batch("AlignedContactWires", wire.mesh, wire_transforms(wire.get_aabb()))
 	wire_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

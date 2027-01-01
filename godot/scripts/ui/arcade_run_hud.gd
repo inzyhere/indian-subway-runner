@@ -118,7 +118,7 @@ func _ready() -> void:
 	score_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	score_col.add_theme_constant_override("separation", 0)
 	score_row.add_child(score_col)
-	score_col.add_child(Style.label("SCORE", 12, Style.GOLD))
+	score_col.add_child(Style.label("SCORE", 12, Style.SUBTLE))
 	_score_label = Style.display_label("0", 24,Style.WHITE)
 	_score_label.name = "ScoreValue"
 	score_col.add_child(_score_label)
@@ -129,10 +129,10 @@ func _ready() -> void:
 	_mult_label.name = "MultiplierValue"
 	badge.add_child(_mult_label)
 
-	var coin_panel := Style.panel("CoinPill", Style.GOLD, 18, 9)
+	var coin_panel := Style.panel("CoinPill", Style.INK, 18, 9)
 	coin_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 	right.add_child(coin_panel)
-	_coins_label = Style.display_label("₹ 0", 20, Style.INK, HORIZONTAL_ALIGNMENT_RIGHT)
+	_coins_label = Style.display_label("₹ 0", 20, Style.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 	_coins_label.name = "CoinValue"
 	coin_panel.add_child(_coins_label)
 	var distance_panel := Style.panel("DistancePill",Style.INK,14,7)

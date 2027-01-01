@@ -7,6 +7,8 @@ new source is permitted.
 | Asset group | Actual source / rights record |
 |---|---|
 | Six playable identities, older outfits and eligible owner models | [MakeHuman source and rights](../godot/assets/models/makehuman/README.md), [original actor provenance](../godot/assets/models/makehuman/PROVENANCE.json), [legacy outfits](../godot/assets/models/makehuman/ARCADE_SKINS_PROVENANCE.json), [story roster](../godot/assets/models/makehuman/STORY_ROSTER_PROVENANCE.json), [Kabir/Kavya](../godot/assets/models/makehuman/OVERHAUL_ROSTER_PROVENANCE.json) |
+| V10 six-person rig refinement, portable models and portraits | [CC0 provenance and reproducible GLB pipeline](CHARACTER_V10_MODEL_PACK.md), [source/output digests](../godot/assets/models/makehuman/CHARACTER_V10_PROVENANCE.json) |
+| V10 Indian auto-rickshaw | [Mint CC0 model, downloaded original and offline mobile derivative](../godot/assets/models/mint/INDIAN_AUTO_RICKSHAW_PROVENANCE.md) |
 | Genuine PBR environment materials and coach grade | [Poly Haven provenance](../godot/assets/textures/mobile_pbr/PROVENANCE.json), [grading and input/output SHA](VISUAL_AUDIT.md) |
 | Quaternius NPCs / motion | [Source and license](../godot/assets/models/quaternius/README.md) |
 | Rail stock material and LOD derivatives | [UV bake](../godot/assets/models/rail_island/UV_BAKE_PROVENANCE.json), [LOD](../godot/assets/models/rail_island/lod_mobile/LOD_PROVENANCE.json) |

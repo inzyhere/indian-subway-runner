@@ -1,0 +1,203 @@
+{
+  "license": "CC0",
+  "source": "https://static.makehumancommunity.org/about/license.html",
+  "pipeline": "tools/art/refine_character_v10.py",
+  "models": {
+    "runner-classic-mobile.glb": {
+      "role": "hero",
+      "input_sha256": "746474a2f243ca30f0b6fc0f4fb86a493f4d3473f1f992b473de93f641ef40fc",
+      "output_sha256": "134806f2e4df7056413c8534184cd4fca284f90c4c6b785554a400aebddc1990",
+      "mesh_changes": {
+        "base": {
+          "max_position_delta_m": 0.006212
+        },
+        "eyebrow001": {
+          "max_position_delta_m": 0.001475
+        },
+        "low-poly": {
+          "max_position_delta_m": 0.001352
+        },
+        "short04": {
+          "max_position_delta_m": 0.005972
+        }
+      },
+      "portable_sha256": "d01cf249c5d5dbef59f8fcdea69704bc3d39fa4ad14b5b3916f4eb6a4e59f736"
+    },
+    "runner-metro-mobile.glb": {
+      "role": "hero",
+      "input_sha256": "9da1cce555e2ac72b9d8e7539754fb0419ac79917ba6ec7f5b5d2d052a5e3a2f",
+      "output_sha256": "0fbd6ab0d5f6ffbcd16f069c8b7ff6127f9754d9a161f4ea39dadbd5e959d717",
+      "mesh_changes": {
+        "base": {
+          "max_position_delta_m": 0.006212
+        },
+        "eyebrow001": {
+          "max_position_delta_m": 0.001475
+        },
+        "low-poly": {
+          "max_position_delta_m": 0.001352
+        },
+        "short04": {
+          "max_position_delta_m": 0.005972
+        }
+      }
+    },
+    "runner-monsoon-mobile.glb": {
+      "role": "hero",
+      "input_sha256": "80a575136cbd7be2e79fea2279b73e249be273a9db49d457338e9fbea7653d88",
+      "output_sha256": "c1bd517577162c21cd4672a0359270c1eec83974d789aaa51e7d884a84ec0aff",
+      "mesh_changes": {
+        "base": {
+          "max_position_delta_m": 0.006212
+        },
+        "eyebrow001": {
+          "max_position_delta_m": 0.001475
+        },
+        "low-poly": {
+          "max_position_delta_m": 0.001352
+        },
+        "short04": {
+          "max_position_delta_m": 0.005972
+        }
+      }
+    },
+    "runner-sunset-mobile.glb": {
+      "role": "hero",
+      "input_sha256": "675f45d6bc8947828706f6373fd71cd446a4aee753b707a06c3d2022c38a246c",
+      "output_sha256": "a336806d01bf17d57f8954f8fba6423d86d6352e0ca0241acecf8ea2ade89c8a",
+      "mesh_changes": {
+        "base": {
+          "max_position_delta_m": 0.006212
+        },
+        "eyebrow001": {
+          "max_position_delta_m": 0.001475
+        },
+        "low-poly": {
+          "max_position_delta_m": 0.001352
+        },
+        "short04": {
+          "max_position_delta_m": 0.005972
+        }
+      }
+    },
+    "runner_aarav.glb": {
+      "role": "aarav",
+      "input_sha256": "ace6b363cbffd3ab8d0066631ea772474b5bdee415eebda0dbd729ad47e706a6",
+      "output_sha256": "ef3018e87db73b0b206328812ef710d8a70e1d915397e4a9668ef53ef3833017",
+      "mesh_changes": {
+        "base.001": {
+          "max_position_delta_m": 0.010608
+        },
+        "eyebrow001.001": {
+          "max_position_delta_m": 0.001866
+        },
+        "low-poly.001": {
+          "max_position_delta_m": 0.002267
+        },
+        "short02": {
+          "max_position_delta_m": 0.010919
+        }
+      },
+      "portable_sha256": "6776ef91392487d18a4675c13fa8d8300c7d62e956d270fb38225be10990fdb7"
+    },
+    "runner_kabir.glb": {
+      "role": "kabir",
+      "input_sha256": "7a620ed6ee6a4827eba1839975fb00399f7da27b169984f5e2d2edcdd8707198",
+      "output_sha256": "47cceadab2bd33b1774266946293ba2ab1641c2d07dc175175396fbb05c623f8",
+      "mesh_changes": {
+        "base.001": {
+          "max_position_delta_m": 0.009104
+        },
+        "afro01": {
+          "max_position_delta_m": 0.008655
+        },
+        "eyebrow003": {
+          "max_position_delta_m": 0.002341
+        },
+        "low-poly.001": {
+          "max_position_delta_m": 0.002002
+        }
+      },
+      "portable_sha256": "5c29d20e541bd6a806386a6ddc8f4a9d219937f33b76dac7dfed651e5cdce0ba"
+    },
+    "runner_meera.glb": {
+      "role": "meera",
+      "input_sha256": "e2fc066595105d54495d1510931028f96c9a864aecdf643af0eff26fc63cb71c",
+      "output_sha256": "70c28bef5be5548631d18db6c9769aef29004f425ff396609effccab28bee713",
+      "mesh_changes": {
+        "base.001": {
+          "max_position_delta_m": 0.007535
+        },
+        "bob01": {
+          "max_position_delta_m": 0.008981
+        },
+        "eyebrow002": {
+          "max_position_delta_m": 0.001801
+        },
+        "low-poly.001": {
+          "max_position_delta_m": 0.001869
+        }
+      },
+      "portable_sha256": "6477ac88904f1e4895bbc351eab36f62754a3024c3a13f5f81cbde0a11b34dbe"
+    },
+    "runner_anaya.glb": {
+      "role": "anaya",
+      "input_sha256": "f5b3aaaf622801721520d482fcbaceb8acec64d3a7f377f5091566f6e79bd6fc",
+      "output_sha256": "7678b1570305c357a3a5e08d4fbea185059792f54b1dc7dbe212697d23cad008",
+      "mesh_changes": {
+        "base.001": {
+          "max_position_delta_m": 0.007652
+        },
+        "eyebrow001.001": {
+          "max_position_delta_m": 0.001479
+        },
+        "low-poly.001": {
+          "max_position_delta_m": 0.001659
+        },
+        "ponytail01": {
+          "max_position_delta_m": 0.0068
+        }
+      },
+      "portable_sha256": "c899d3537e83afba02550b30c20f7bc6dc868b151bd71959b644fa049aab79e5"
+    },
+    "runner_kavya.glb": {
+      "role": "kavya",
+      "input_sha256": "25cb4a4f757764cf72754dad5b1be01f739e67ece3f6ab69fa2f84fe93f132bb",
+      "output_sha256": "bbc8cc5136be96b28632f33c2bce1d1272e6d6a5e312244a20fd1e3ab5918591",
+      "mesh_changes": {
+        "base.001": {
+          "max_position_delta_m": 0.003258
+        },
+        "braid01": {
+          "max_position_delta_m": 0.003397
+        },
+        "eyebrow003": {
+          "max_position_delta_m": 0.001964
+        },
+        "low-poly.001": {
+          "max_position_delta_m": 0.001492
+        }
+      },
+      "portable_sha256": "cd0ec0cd617022d28e63d9b45ccd3891756793904a6b77c5a96f8cfbe9e8c783"
+    },
+    "detective-mobile-lod.glb": {
+      "role": "tc",
+      "input_sha256": "4d6a0f1deab3d9ceb09afee1e6d42c5b7f4011abb4e6a11e3456abe0304addf3",
+      "output_sha256": "6e85b53f8c852ffdb70c188ac1774d798c38cebbc9e5361d0a171cd83a0c0cd9",
+      "mesh_changes": {
+        "base": {
+          "max_position_delta_m": 0.004072
+        },
+        "eyebrow001": {
+          "max_position_delta_m": 0.000833
+        },
+        "low-poly": {
+          "max_position_delta_m": 0.000873
+        },
+        "short01": {
+          "max_position_delta_m": 0.00407
+        }
+      }
+    }
+  }
+}

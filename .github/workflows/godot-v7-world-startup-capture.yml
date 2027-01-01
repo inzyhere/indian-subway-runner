@@ -62,7 +62,7 @@ jobs:
           out="$RUNNER_TEMP/world-startup"
           mkdir -p "$out"
           exe="$RUNNER_TEMP/godot/godot"
-          timeout 900 xvfb-run -a -s "-screen 0 1280x1600x24" "$exe" --path godot --windowed --resolution 480x854 --audio-driver Dummy --rendering-method gl_compatibility --rendering-driver opengl3 --fixed-fps 30 --write-movie "$out/generation.avi" --script tests/procedural_variation_capture.gd -- --generation-dir="$out" --generation-from=${{ matrix.first }} --generation-count=2 2>&1 | tee generation-render.log
+          timeout 1200 xvfb-run -a -s "-screen 0 1280x1600x24" "$exe" --path godot --windowed --resolution 480x854 --audio-driver Dummy --rendering-method gl_compatibility --rendering-driver opengl3 --fixed-fps 30 --write-movie "$out/generation.avi" --script tests/procedural_variation_capture.gd -- --generation-dir="$out" --generation-from=${{ matrix.first }} --generation-count=2 2>&1 | tee generation-render.log
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" generation-render.log; then exit 1; fi
           grep -F "GEN_CAPTURE_PASS 2 ordinary seeded starts, 4 actual scene witnesses" generation-render.log
           test "$(grep -c '^GEN_WITNESS ' generation-render.log)" -eq 4

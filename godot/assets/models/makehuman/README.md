@@ -5,3 +5,6 @@
 
 ## v7 character repair
 Current gameplay derivatives (ten GLBs) are recorded in [CHARACTER_V7_PROVENANCE.json](CHARACTER_V7_PROVENANCE.json); earlier manifests remain historical. Restored facial geometry and actual source expression units, revised gait and exact rig/non-locomotion clip compatibility are described in [the v7 art pipeline](../../../../docs/CHARACTER_V7_ART_AND_MOTION.md).
+
+## V10
+See [V10 model refinement and portable PBR pack](../../../../docs/CHARACTER_V10_MODEL_PACK.md) and [binary provenance](CHARACTER_V10_PROVENANCE.json). Current gameplay models preserve all authored skeletal and animation data; actual refined head geometry and independent eye/shoe material roles supersede V7 derivatives.

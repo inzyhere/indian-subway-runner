@@ -14,6 +14,9 @@ func _run()->void:
 		var first_lod_tri:=0
 		for n in actor.find_children("*","MeshInstance3D",true,false):
 			var node:=n as MeshInstance3D
+			# The narrative phone is an independent rigid prop actually attached
+			# to this wrist, not part of the character's skinned-body geometry.
+			if node.get_parent().name=="PhoneMesh":continue
 			for i in range(node.mesh.get_surface_count()):
 				var arrays:=node.mesh.surface_get_arrays(i)
 				assert(arrays[Mesh.ARRAY_TEX_UV]!=null and arrays[Mesh.ARRAY_TANGENT]!=null and arrays[Mesh.ARRAY_COLOR]!=null)
@@ -34,7 +37,7 @@ func _run()->void:
 				var lods:Array=surface.get("lods",[])
 				var stride:=float((surface["index_data"] as PackedByteArray).size())/maxf(1,float(surface["index_count"]))
 				first_lod_tri+=floori(float((lods[1] as PackedByteArray).size())/stride/3.0) if lods.size()>=2 and stride>0.0 else triangles
-		assert(slots.size()==3)
+		assert(slots.size()==5)
 		assert(tri>=12000 and tri<=16000,"v7 approved near-view character detail budget")
 		assert(first_lod_tri>=3000 and first_lod_tri<=9000,"actual imported first mesh LOD remains inside mobile gameplay budget; device selection still requires profiling")
 		print("ACTOR_SURFACES vertices_derived_triangles=",tri," actual_first_lod_triangles=",first_lod_tri," materials=",slots.keys())
@@ -53,7 +56,7 @@ func _run()->void:
 	var root_rotation:=coin.rotation
 	game._update_world(1.0/60.0)
 	assert(coin.rotation==root_rotation)
-	print("SURGICAL_INTEGRITY_PASS 2 actors, 3 shared slots each, four normalized skin weights, HUD no overlap, IK nodes, cosmetic coin wobble")
+	print("SURGICAL_INTEGRITY_PASS 2 actors, 5 shared atlas roles each, four normalized skin weights, HUD no overlap, IK nodes, cosmetic coin wobble")
 	game.queue_free()
 	await process_frame
 	quit()

@@ -1,0 +1,37 @@
+# V10 six-person 3D character pack and runtime contract
+
+## Source and selection
+
+Use the six established, distinct, fully rigged original fictional Indian adult commuter identities, instead of replacing detailed heads with stylized low-poly stand-ins. The official [MakeHuman base and wardrobe pack](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) item listing declares every selected graphical base asset CC0; the official [MakeHuman/MPFB license](https://static.makehumancommunity.org/about/license.html) explicitly extends that freedom to derivatives. The [Quaternius Animated Men](https://quaternius.com/packs/animatedmen.html) and [Animated Women](https://quaternius.com/packs/animatedwomen.html) packs are also CC0 but are an optional lower-detail NPC source rather than an upgrade for the close-shot characters. The existing compatible authored action clips have previously documented Quaternius CC0 ancestry. No unverified third-party visual assets, real-person likenesses, or editor add-on code are introduced. CC0 attribution is not required, but keep provenance. Existing GPL/AGPL editor tooling is not shipped.
+
+| Stable identity | Existing gameplay resource | Character silhouette |
+|---|---|---|
+| male_01 | runner-classic-mobile.glb (Inzy; classic + three earned costumes) | Teal zip jacket, short hair, relatively broad jaw |
+| male_02 | runner_aarav.glb | Ivory tee and tapered jeans, tall lean profile, more elongated lower face |
+| male_03 | runner_kabir.glb | Dark teal athletic outfit, broader cranial silhouette, afro |
+| female_01 | runner_meera.glb | Blue streetwear, bob, rounded lower face |
+| female_02 | runner_anaya.glb | Coral sportswear, ponytail, lean jaw |
+| female_03 | runner_kavya.glb | Warm fusion blouse, braid, tapered chin and broader temple |
+| owner only | detective-mobile-lod.glb | Existing owner variant, never selectable as player |
+
+## Actual model changes
+
+Run `python tools/art/refine_character_v10.py ORIGINAL_V9_DIRECTORY OUTPUT_DIRECTORY --textures godot/assets/textures/characters --portable PORTABLE_OUTPUT_DIRECTORY` using Python 3 and NumPy/Pillow. Inputs must be the unrefined V9 GLBs. The tool writes actual new ten runtime GLBs and a six-file portable GLB pack. Every model's head, brow, hair and actual eyeball surface is shaped with the same continuous, bounded rest-space sculpt field. It modifies the jaw, temple, lower face and nose/chin in millimetres to a centimetre; it applies the same field to the absolute facial morph target positions then converts those back to sparse expression deltas. Transform mesh normals by the inverse-transpose Jacobian and re-orthogonalize tangent against the new surface normal. Body collision, soles, feet and garment UVs are unchanged. These are sculpt refinements of actual CC0 humanoid meshes, not new scan assets or photorealistic AI imagery. Never apply the field twice.
+
+The legacy untextured raw GLB appearance was misleading because `CharacterFinish` supplied the real atlas only at runtime. The portable files embed the role's actual three 2048 PBR maps (base, tangent-space normal and packed red AO/green roughness/blue metallic); file import no longer depends on project paths. Portable copies are delivered separately, NOT shipped in the game APK. Runtime uses the shared atlas textures as before. A former catch-all skin slot included eyes and shoes. V10 authors independent `ActorEye` and `ActorShoe` material slots in the GLB, setting different normal intensity/specular at runtime; eyebrow/hair alpha-scissor, skin and cloth materials stay separate. The five materials do not increase the existing actual mesh surface count. Skin and fabric do not receive a metallic/wax sheen.
+
+The asset digest receipt is `godot/assets/models/makehuman/CHARACTER_V10_PROVENANCE.json`. Binary verification compared all ten V9/V10 joint order, inverse bind matrices, all action key samples, skin weights, UVs and indices bit-for-bit. Actual triangles 12,738–14,009 near-view (same as V9), 56 authored bones, three actual face expression morphs. Godot generates lower triangle index LODs through import. Mobile selection of LOD and sustained GPU frame time still need target handset measurements.
+
+## Engine import / animation instructions
+
+For the shipped **custom 56-joint profile**, leave BoneMap unset: a destructive automatic humanoid retarget would invalidate authored Wrist.L/R, sole markers, story attachment and exact key tracks. The project imports the actual game GLB actor as a PackedScene and prewarms it at home using `SkinManager`. Names include Root, Body, Chest, Head, Wrist.L/R, Knee/foot chain, Sole.L/R, HairTip. Store selections by stable ID independently from seasonal costumes and role eligibility. `Godot Import > Advanced > Meshes > Generate LODs = On`, import tangents and skin, enable animations and blend shapes. Keep scale 1 and front +Z in model space (game rotates PI for -Z travel). Do not rename bones in already compatible shipped GLBs.
+
+For a *new foreign* humanoid only, use a separate import-only wrapper and Godot Import > Advanced > Skeleton > Retarget > Bone Map, create a SkeletonProfileHumanoid BoneMap, explicitly map each source bone and visually verify rest orientation and the head/hand/foot poses. Use Bone Renamer and Rest Fixer only in that isolated retarget path. Preserve Root/Hips positions for in-place locomotion, but ensure the custom sole/HairTip and phone attachment sockets are recreated and checked before a new resource can enter the game catalogue. A Godot 56-bone standard profile is distinct from the shipped custom 56-joint skeleton; matching counts do not imply matching names or bind-pose transforms. Preserve the seven authored motion clips. Share animation libraries only for assets with identical local binds and tracks; independently prewarm different rig profiles. Existing character select turntable and arrows retain the current role/ownership/ID contract, and no mid-run actor allocation or switch is allowed.
+
+## Selection persistence
+
+The existing validated two-slot checksummed progress journal stays authoritative for ownership and committed outfit selection. `[player] selected_character_id` and `selected_outfit` in `user://settings.cfg` are validated read/write mirrors at boot and run entry. A new recovery path now reads the saved stable identity if **both** journal slots are genuinely missing; known free eligible outfits are recoverable, while invalid IDs or locked entitlements default to male_01/classic. Corrupt/future journal files are not treated as missing. Existing valid committed journal selection wins over stale ConfigFile mirrors, preventing rollback to an unintended outfit and preserving earned coins/unlocks. User-visible character selection still saves immediately through the progress store and uses the exact prewarmed actor on subsequent seed/world resets.
+
+## Portable model QA
+
+`blender -b --python tools/art/render_character_v10_portable.py -- PORTABLE_DIRECTORY PREVIEW_DIRECTORY` imports each standalone GLB in a clean scene, confirms three embedded 2048 maps, 56 joints and seven real animation actions, poses the authored idle and renders actual 3D face/body views. The six portable models are intended as directly usable textured GLB files. The renders are offline studio asset witnesses, not gameplay or Android screenshots. Existing garment silhouettes and animation style remain stylized realistic mobile, not film/Unreal-grade scans. Verify actual device visuals with the gameplay build.

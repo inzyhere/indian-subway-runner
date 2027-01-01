@@ -7,6 +7,7 @@ const Consist = preload("res://scripts/world/rail_consist.gd")
 const Profiles = preload("res://scripts/world/hazard_profiles.gd")
 const Aligned = preload("res://scripts/world/aligned_track.gd")
 const RailFinish = preload("res://scripts/world/rail_finish.gd")
+const Projected = preload("res://scripts/world/projected_contact.gd")
 var axle_checks := 0
 var max_error := 0.0
 func _initialize() -> void:
@@ -109,6 +110,12 @@ func _run() -> void:
 			assert(not Ground.inspect_car(art)["all_grounded"],kind+" deliberate lift must fail")
 			art.position.y-=.04
 			assert(shadow.multimesh.instance_count>=9 and shadow.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and shadow.layers==1)
+			for mesh in art.find_children("*","MeshInstance3D",true,false):
+				assert(mesh.layers & Projected.RECEIVER_LAYER)
+			var deck_receiver:=AABB(Vector3(-1.3,0,-12),Vector3(2.6,.125,24))
+			var contact_bounds:AABB=shadow.get_meta("grounding_reports")[0]["bounds"]
+			var contact_center:=Vector3(contact_bounds.get_center().x,Ground.SHADOW_Y,contact_bounds.get_center().z)
+			assert(Projected.receiver_intersects(contact_center,Vector3(contact_bounds.size.x*1.16,Projected.TRAIN_DEPTH,contact_bounds.size.z*1.02),deck_receiver))
 			if kind=="train" and lod:
 				_lift_one_wheel(art,Ground.inspect_car(art))
 			p.queue_free()
@@ -175,6 +182,25 @@ func _run() -> void:
 		n.rotation.y=.41
 		n.scale=Vector3.ONE*.92
 		assert(not n.visible and pool.active_count==0)
+	if Projected.supported():
+		# Deliberately overcrowd the visual neighborhood: the six closest
+		# pooled actors must still obey the Mobile decal budget.
+		for i in range(6):
+			game._spawn_obstacle(i%3,"coach",-6.0-float(i)*3.0)
+		Ground.update_projected_shadows(game._obstacles,0.0)
+		var enabled:=0
+		for entry in game._obstacles:
+			var n:Node3D=entry["node"]
+			var d:=n.get_node("TrainGroundContact/ProjectedUnderbody") as Decal
+			if d.visible: enabled+=1
+			assert(d.cull_mask==Projected.RECEIVER_LAYER)
+		assert(enabled==Projected.TRAIN_LIMIT)
+		Ground.update_projected_shadows(game._obstacles,200.0)
+		for entry in game._obstacles:
+			var n:Node3D=entry["node"]
+			assert(not (n.get_node("TrainGroundContact/ProjectedUnderbody") as Decal).visible)
+		game._gameplay_pool.release_all()
+		game._obstacles.clear()
 	game.queue_free()
 	await process_frame
 	print("TRAIN_GROUNDING_TEST_PASS axle_checks=",axle_checks," max_error=",max_error," pool_reuse=100")

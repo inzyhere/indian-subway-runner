@@ -61,3 +61,33 @@ static func interval_contact(p0:Vector3,p1:Vector3,low:Vector3,high:Vector3)->Di
 					normal[axis]=float(side)
 		depth=maxf(0.0,depth)
 	return {"time":enter,"normal":normal,"depth":depth}
+
+## Classify the actual entry face, not a lane command or obstacle's broadphase.
+## Corners/rear/front and initial overlaps remain solid; only a clean inward
+## lateral contact well inside the longitudinal body may cause a stumble.
+static func train_side_entry(detail:Dictionary,p0:Vector3,p1:Vector3,half_depth:float)->bool:
+	if detail.is_empty():
+		return false
+	var n:Vector3=detail["normal"]
+	if absf(n.x)<0.9 or float(detail["depth"])>0.001 or (p1.x-p0.x)*n.x>=-0.001:
+		return false
+	var t:=clampf(float(detail["time"]),0.0,1.0)
+	var z:=lerpf(p0.z,p1.z,t)
+	return absf(z)<half_depth-0.35
+
+## Swept side/underside admission for the fictional climbable deck. Heights
+## are evaluated at the caller's real two physics endpoints and interpolated
+## through the short fixed step. This is a game-space test, not a real rail
+## surface model. Do not grant a support or side exemption from below/above.
+static func ramp_side_contact(p0:Vector3,p1:Vector3,half_width:float,z_min:float,z_max:float,h0:float,h1:float)->Dictionary:
+	var a:=Vector3(p0.x,p0.y-h0,p0.z)
+	var b:=Vector3(p1.x,p1.y-h1,p1.z)
+	var detail:=interval_contact(a,b,Vector3(-half_width,-1000.0,z_min),Vector3(half_width,-0.10,z_max))
+	if detail.is_empty():
+		return {}
+	var t:=clampf(float(detail["time"]),0.0,1.0)
+	var n:Vector3=detail["normal"]
+	var z:=lerpf(p0.z,p1.z,t)
+	if absf(n.x)>0.9 and float(detail["depth"])<=0.001 and (p1.x-p0.x)*n.x< -0.001 and z>z_min+0.35 and z<z_max-0.35 and lerpf(h0,h1,t)>0.30:
+		detail["zone"]="train_side"
+	return detail

@@ -468,7 +468,9 @@ func _physics_process(delta: float) -> void:
 		if _speed > MAX_SPEED:
 			_speed = max(MAX_SPEED, _speed - dt * 1.2)
 		elif _speed < START_SPEED:
-			_speed = minf(START_SPEED,_speed+dt*2.2)
+			# The story hands off at 3.8 m/s. Reaching the arcade cruise
+			# now takes the entire 25s warm-up, not a 6s acceleration spike.
+			_speed = minf(START_SPEED,_speed+dt*(START_SPEED-OpeningMotion.ENTRY_SPEED)/WARMUP_SECONDS)
 		else:
 			var target:=score_speed_target(_score) if _run_elapsed>=WARMUP_SECONDS else START_SPEED
 			_speed = move_toward(_speed,target,dt*(1.8 if _speed>target else 0.020))
@@ -879,6 +881,12 @@ func _build_world() -> void:
 	_phone=PhoneStory.new()
 	add_child(_phone)
 	_phone.configure()
+	for runner_id in _skin_bindings:
+		_phone.prewarm_rig(_skin_bindings[runner_id]["rig"] as Skeleton3D)
+	for owner_id in SkinCatalog.ids("owner"):
+		var owner_actor:Node3D=_owner_manager.actor(owner_id)
+		var rigs:=owner_actor.find_children("*","Skeleton3D",true,false)
+		if not rigs.is_empty():_phone.prewarm_rig(rigs[0] as Skeleton3D)
 	_player_shadow = ContactShadow.create("RunnerContactShadow")
 	_pursuer_shadow = ContactShadow.create("OwnerContactShadow")
 	add_child(_player_shadow)
@@ -952,6 +960,19 @@ func _build_hud() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(root)
+	# Allocate this once during UI construction; never compile/allocate
+	# a shader in a collision tick or add nodes to a running scene.
+	_stumble_vignette=ColorRect.new()
+	_stumble_vignette.name="StumbleWarning"
+	_stumble_vignette.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_stumble_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var shader:=Shader.new()
+	shader.code="shader_type canvas_item; render_mode unshaded; void fragment(){ float rim=smoothstep(0.42,0.70,length(UV-vec2(0.5))); COLOR=vec4(0.94,0.12,0.15,rim*0.55*COLOR.a); }"
+	var mat:=ShaderMaterial.new()
+	mat.shader=shader
+	_stumble_vignette.material=mat
+	_stumble_vignette.modulate.a=0.0
+	root.add_child(_stumble_vignette)
 
 	_hud_stack=VBoxContainer.new()
 	_hud_stack.name="SafeTopTelemetry"
@@ -1393,7 +1414,9 @@ func _restart_paused_run()->void:
 			return
 	_go_home()
 	if not _pending_run_save.is_empty(): return
-	_start_story_intro()
+	_start_story_intro(-1,"short")
+	if _opening_active:
+		_skip_story_intro()
 
 func _go_home() -> void:
 	if _caught_active:
@@ -2021,7 +2044,7 @@ func _on_start_pressed() -> void:
 	if not _ui_flow.can_leave() or _running or _opening_active or _caught_active or _home_settings:
 		return
 	if _gap <= 0.0:
-		_restart_story_intro()
+		_restart_playable_run()
 		return
 	_field_audio.action("ui")
 	if _story_panel.visible:
@@ -2040,6 +2063,13 @@ func _begin_chase(seed_override: int = -1) -> void:
 
 func _replay_story() -> void:
 	_restart_story_intro("full")
+
+func _restart_playable_run() -> void:
+	# The full cinematic remains replayable in Settings; repeated arcade
+	# runs should have immediate control and retain the same single receipt.
+	_restart_story_intro("short")
+	if _opening_active:
+		_skip_story_intro()
 
 func _restart_story_intro(story_mode:String="auto") -> void:
 	if _warming_visuals or not _ui_flow.can_leave() or _running or _opening_active or _caught_active or _home_settings:
@@ -2069,6 +2099,7 @@ func _start_story_intro(seed_override: int = -1,story_mode:String="auto") -> voi
 	_story_timeline.home_clock=_home_stage_elapsed
 	_opening_full=story_mode=="full" or (story_mode!="short" and not _story_seen_for_session and not bool(_progress_data.get("story_seen",false)))
 	_opening_total=StoryTimeline.TOTAL_SECONDS if _opening_full else OPENING_SECONDS
+	_phone.begin_timeline(_opening_full)
 	_opening_phase=StoryTimeline.Phase.ESTABLISHING if _opening_full else StoryTimeline.Phase.HANDOFF
 	_opening_chase_started=false
 	# Earned headstart keeps the introductory route free of hazards. Both
@@ -2207,8 +2238,10 @@ func _update_opening(delta: float,skipping:bool=false) -> void:
 	_speed=float(runner_state["speed"])
 	if not skipping: _field_audio.sync_anim(_player_anim,false,false)
 	var transfer_time:=StoryTimeline.TRANSFER_AT if _opening_full else StoryTimeline.SHORT_TRANSFER_AT
+	_phone.advance_timeline(_opening_elapsed)
 	if _opening_elapsed>=transfer_time and not _opening_reaction_played:
 		_opening_reaction_played=true
+		# Idempotent fallback covers exact skip boundaries and paused sampling.
 		_phone.transfer()
 		if not skipping:
 			if _opening_full:
@@ -2224,6 +2257,7 @@ func _update_opening(delta: float,skipping:bool=false) -> void:
 	_camera.fov=float(sample["fov"])
 	var target:Vector3=sample["target"]
 	_camera.look_at(target,Vector3.UP)
+	TrainGrounding.update_projected_shadows(_obstacles,_camera.global_position.z)
 	# Camera/actors move in stationary prewarmed geometry. Skip doesn't
 	# fast-forward environmental motion or trigger out-of-time sound cues.
 	var environment_dt:=0.0 if skipping else delta
@@ -2328,6 +2362,7 @@ func _update_home_stage(delta:float)->void:
 	_camera.position=sample["camera"]
 	_camera.fov=float(sample["fov"])
 	_camera.look_at(sample["target"],Vector3.UP)
+	TrainGrounding.update_projected_shadows(_obstacles,_camera.global_position.z)
 	# Commuters and existing traffic keep the platform alive, but the
 	# gameplay train formation and score never advance on the title.
 	_crowd.update(delta,-3.0)
@@ -3012,6 +3047,7 @@ func _update_world(delta: float) -> void:
 	while _route.is_ready(_distance):
 		var wave:Dictionary=_route.peek()
 		_route.commit_ready(_speed,_spawn_wave(wave))
+	TrainGrounding.update_projected_shadows(_obstacles,_camera.global_position.z)
 
 func _spawn_opening_course(origin_z: float) -> void:
 	_tutorial_spawned = true
@@ -3490,11 +3526,11 @@ func _check_collisions() -> void:
 			if ramp_height>0.30 and absf(p1.x)<ArcadeCoach.SUPPORT_HALF_WIDTH+0.31 and p1.y<ramp_height-0.10:
 				# Existing side-entry guard. Separate laterally from the ramp
 				# rather than teleporting the runner onto an elevated surface.
-				detail={"time":0.0,"normal":Vector3(1.0 if p1.x>=0.0 else -1.0,0,0),"depth":maxf(0.0,ArcadeCoach.SUPPORT_HALF_WIDTH+0.31-absf(p0.x))}
+				detail=Contacts.ramp_side_contact(p0,p1,ArcadeCoach.SUPPORT_HALF_WIDTH+0.31,ArcadeCoach.HALF,ArcadeCoach.HALF+ArcadeCoach.RAMP_RUN,ArcadeCoach.height_at(-p0.z,true),ramp_height)
 		if bool(entry.get("roof",false)):
 			var surface := RoofCourse.height_at(p1.z)
 			if surface > 0.30 and absf(p1.x) < 1.2 and p1.y < surface-0.10:
-				detail={"time":0.0,"normal":Vector3(1.0 if p1.x>=0.0 else -1.0,0,0),"depth":maxf(0.0,1.2-absf(p0.x))}
+				detail=Contacts.ramp_side_contact(p0,p1,1.2,-RoofCourse.COURSE_HALF,RoofCourse.COURSE_HALF,RoofCourse.height_at(p0.z),surface)
 			var cross_x := -node.position.x
 			# Arcade deck underside is solid; ground alternate route remains open.
 			detail=_earlier_contact(detail,Contacts.interval_contact(p0-Vector3(cross_x,0,0),p1-Vector3(cross_x,0,0),
@@ -3505,12 +3541,15 @@ func _check_collisions() -> void:
 			# The ramp's actual front face is flush with the climbing deck,
 			# so that face has no extra capsule depth.
 			var far_depth:=float(shape["depth"])+(0.0 if kind=="ramp_coach" else .29)
-			detail=_earlier_contact(detail,Contacts.interval_contact(p0-offset,p1-offset,
+			var body_contact:=Contacts.interval_contact(p0-offset,p1-offset,
 				Vector3(-float(shape["width"])-.31,float(shape["bottom"])-height,-float(shape["depth"])-.29),
-				Vector3(float(shape["width"])+.31,float(shape["top"]),far_depth)))
+				Vector3(float(shape["width"])+.31,float(shape["top"]),far_depth))
+			if HazardProfiles.is_train(kind) and Contacts.train_side_entry(body_contact,p0-offset,p1-offset,float(shape["depth"])):
+				body_contact["zone"]="train_side"
+			detail=_earlier_contact(detail,body_contact)
 		if not detail.is_empty():
 			events.append({"t":float(detail["time"]),"rank":0,"id":entry["id"],"entry":entry,
-				"normal":detail["normal"],"depth":detail["depth"],"generation":int(node.get_meta("pool_generation",-1))})
+				"normal":detail["normal"],"depth":detail["depth"],"zone":detail.get("zone","solid"),"generation":int(node.get_meta("pool_generation",-1))})
 		elif node.position.z > float(entry["half_length"]) + 0.29:
 			events.append({"t": 1.0, "rank": 3, "id": entry["id"], "entry": entry})
 	for entry in _coins:
@@ -3590,23 +3629,16 @@ static func _earlier_contact(a:Dictionary,b:Dictionary)->Dictionary:
 		return a
 	if a.is_empty() or float(b["time"])<float(a["time"]):
 		return b
+	# Coincident front/bridge and side contacts must not receive a
+	# side exemption; solids win ties conservatively.
+	if is_equal_approx(float(b["time"]),float(a["time"])) and String(a.get("zone","solid"))=="train_side" and String(b.get("zone","solid"))!="train_side":
+		return b
 	return a
 
-# A genuine lateral face entry well inside a train's longitudinal body is
-# recoverable. Front/rear, corners, overlaps, supports and ordinary barriers
-# stay lethal. The same swept AABB normal supplies both zones.
+# Only the swept train side face receives the first-stumble exemption.
+# The bridge underside, front/rear/corners and ordinary barriers remain solid.
 func _is_train_side_scrape(event:Dictionary)->bool:
-	var entry:Dictionary=event["entry"]
-	var node:=entry["node"] as Node3D
-	if not HazardProfiles.is_train(String(entry["kind"])) or bool(entry.get("roof",false)):
-		return false
-	var normal:Vector3=event["normal"]
-	if absf(normal.x)<0.9 or float(event["depth"])>0.001:
-		return false
-	if (_motor.x-_previous_feet.x)*normal.x>=-0.001:
-		return false
-	var z:=lerpf(float(entry.get("previous_z",node.position.z)),node.position.z,float(event["t"]))
-	return absf(z)<float(entry["half_length"])-0.35
+	return String(event.get("zone","solid"))=="train_side"
 
 func _resolve_side_scrape(event:Dictionary)->void:
 	var entry:Dictionary=event["entry"]
@@ -3631,18 +3663,8 @@ func _resolve_side_scrape(event:Dictionary)->void:
 	_story_voice.play_event("near_miss")
 	_haptic_feedback(40)
 	_announce("STUMBLE • KEEP CLEAR",1.0)
-	if not is_instance_valid(_stumble_vignette):
-		_stumble_vignette=ColorRect.new()
-		_stumble_vignette.name="StumbleWarning"
-		_stumble_vignette.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		_stumble_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		var shader:=Shader.new()
-		shader.code="shader_type canvas_item; render_mode unshaded; void fragment(){ float rim=smoothstep(0.42,0.70,length(UV-vec2(0.5))); COLOR=vec4(0.94,0.12,0.15,rim*0.55*COLOR.a); }"
-		var mat:=ShaderMaterial.new()
-		mat.shader=shader
-		_stumble_vignette.material=mat
-		_hud.add_child(_stumble_vignette)
-	_stumble_vignette.modulate.a=1.0
+	if is_instance_valid(_stumble_vignette):
+		_stumble_vignette.modulate.a=1.0
 
 func _resolve_terminal_contact(event:Dictionary)->void:
 	var t:=clampf(float(event["t"]),0.0,1.0)

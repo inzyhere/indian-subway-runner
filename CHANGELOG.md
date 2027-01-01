@@ -251,3 +251,9 @@
 | Not implemented | Explicit boundary against unsupported claims. |
 
 Versioned sections such as `[1.0.0]` will be added only when an active build exists, a release version is assigned, and evidence is recorded. Until then all changes remain under `[Unreleased]`, and status claims must not exceed [TESTING.md](TESTING.md) gates.
+
+## V10 character-first production pass (candidate)
+- Six distinct rigged PBR characters and actual portraits; stable player setting recovery.
+- Train side scrape / second stumble vs. lethal front impact; gentle 25s warmup and instant replay.
+- Bone-attached story prop, Mobile projected shadows, sharper atmosphere, licensed rickshaw, and refined HUD/audio routing.
+- See [V10 audit and integration guide](docs/V10_RELEASE_GRADE_AUDIT.md). Android visual/60 FPS verification remains pending.

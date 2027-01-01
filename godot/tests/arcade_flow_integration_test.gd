@@ -89,16 +89,21 @@ func _run() -> void:
 	await frame("results")
 	game._go_home()
 	await frame("end_home")
-	game._field_audio.reset()
-	game._field_audio.shutdown()
-	game._story_voice.reset()
-	game._music.stop()
-	game._music.stream=null
-	game._night_ambience.stop()
-	game._night_ambience.stream=null
-	await create_timer(0.2).timeout
+	game._open_home_settings()
+	require(shell._settings_replay.visible and game._home_settings,"Replay Story accessible in actual home settings")
+	shell._settings_replay.pressed.emit()
+	require(not game._home_settings and game._opening_active,"Settings Replay closes settings and starts real full story")
+	# Replay just started the real opening audio. Freeze updates first so
+	# _process cannot re-admit an ambience stream after shutdown. Drain
+	# all pooled audio, including the AudioManager and train sources, while
+	# the asynchronous mixer and the scene tree are still alive.
+	game.set_process(false)
+	game.set_physics_process(false)
+	game._prepare_capture_shutdown()
+	await create_timer(0.30).timeout
 	game.queue_free()
 	await process_frame
+	await create_timer(0.10).timeout
 	if DisplayServer.get_name()!="headless":
 		await RenderingServer.frame_post_draw
 	print("arcade_flow_integration_test failures=",failures)

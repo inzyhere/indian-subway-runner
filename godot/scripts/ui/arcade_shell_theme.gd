@@ -119,7 +119,8 @@ static func button(value: String, primary: bool = false, symbol: String = "", ac
 	result.add_theme_font_override("font",BODY_FONT if not primary else SHOW_FONT)
 	var fill := accent if accent.a>0.0 else (GOLD if primary else INK)
 	var text_color := INK if fill in [GOLD,GREEN,PAPER,SUBTLE] else PAPER
-	result.add_theme_color_override("font_outline_color",Color("#141A24") if text_color==PAPER else Color("#FFDC91"))
+	if fill==TERRACOTTA: text_color=INK
+	result.add_theme_color_override("font_outline_color",Color("#141A24") if text_color==PAPER else fill.lightened(0.12))
 	result.add_theme_constant_override("outline_size",1)
 	result.add_theme_color_override("font_color", text_color)
 	result.add_theme_color_override("font_hover_color", text_color)
@@ -131,6 +132,9 @@ static func button(value: String, primary: bool = false, symbol: String = "", ac
 	result.add_theme_stylebox_override("pressed", button_box(fill,true))
 	result.add_theme_stylebox_override("disabled", arcade_box("button-paper-pressed",8))
 	result.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, 15, 8, GOLD if fill.get_luminance()<0.32 else INK))
+	if value.is_empty() and not symbol.is_empty():
+		var hints:Dictionary={"cog":"Settings","pause":"Pause","arrow-left":"Back","arrow-right":"Next","next":"Next","reload":"Retry"}
+		result.accessibility_name=String(hints.get(symbol,symbol.capitalize()))
 	if not symbol.is_empty():
 		result.icon = LegacyIcons.icon(symbol)
 		result.expand_icon = true
@@ -181,6 +185,7 @@ static func panel(name_value: String, fill: Color, radius: int, pad: int, edge: 
 	elif fill==SKY: panel_asset="panel-cyan"
 	elif fill==TERRACOTTA: panel_asset="panel-pink"
 	elif fill==INK: panel_asset="panel-navy"
+	elif fill in [NAVY_LIGHT,VIOLET]: panel_asset="panel-purple"
 	elif fill==GREEN: panel_asset="panel-green"
 	result.add_theme_stylebox_override("panel",arcade_box(panel_asset,pad))
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
