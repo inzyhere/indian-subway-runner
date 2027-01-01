@@ -30,7 +30,10 @@ func _run() -> void:
 	game._progress_data["coins_wallet"]=400
 	game._refresh_progress_status()
 	await frame("home")
-	game._open_arcade("characters")
+	var shell:Control = game._ui_flow.shell
+	var origin: Dictionary = game.StationVariants.ROWS[game._generation.station]
+	require(shell._station.text == origin.name and shell._station_local.text == origin.hindi,"bilingual sign uses active station")
+	shell._runner_shortcut.pressed.emit()
 	require(game._arcade_menu.current=="characters" and game._arcade_menu.is_visible_in_tree() and not game._ui_flow.shell.is_visible_in_tree() and game._music.playing,"characters overlay preserves music")
 	await frame("characters")
 	var enter := InputEventKey.new()
@@ -61,6 +64,15 @@ func _run() -> void:
 	game._close_menu()
 	game._begin_chase(42)
 	require(game._music.playing,"run uses the same musical layer")
+	var captions:Label = game._ui_flow.captions
+	game._progress_data["subtitles"]="english"
+	game._ui_flow.set_caption("Run!")
+	require(captions.visible and captions.get_theme_font("font")==shell.Style.BODY_FONT,"use a Latin font for English")
+	game._progress_data["subtitles"]="hindi"
+	game._ui_flow.set_caption("रुको!")
+	require(captions.visible and captions.get_theme_font("font")==shell.Style.HINDI_FONT,"switch to the Devanagari font for Hindi")
+	game._progress_data["subtitles"]="off"
+	game._ui_flow.set_caption("")
 	game._set_paused(true)
 	require(game._music.playing and not game._music.stream_paused,"in-game pause leaves music while freezing world")
 	await frame("pause")

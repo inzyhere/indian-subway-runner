@@ -23,6 +23,15 @@ signal preference_changed(key: String,value: Variant)
 const Style = preload("res://scripts/ui/arcade_shell_theme.gd")
 const GiftVisual = preload("res://scripts/ui/gift_reveal_art.gd")
 
+const StationTitle = preload("res://scripts/ui/station_title.gd")
+const Catalog = preload("res://scripts/world/skin_catalog.gd")
+const Goals = preload("res://scripts/ui/mission_progress.gd")
+var _station_board: PanelContainer
+var _station: Label
+var _station_local: Label
+var _runner_shortcut: Button
+var _mission_count: Label
+var _score: Label
 var _screen := "home"
 var _safe: MarginContainer
 var _home: VBoxContainer
@@ -97,7 +106,7 @@ func _layout_safe_area() -> void:
 func _build_home() -> void:
 	_home = VBoxContainer.new()
 	_home.name = "Home"
-	_home.add_theme_constant_override("separation", Style.u(8))
+	_home.add_theme_constant_override("separation", Style.u(10))
 	_home.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_safe.add_child(_home)
 	var metrics := HBoxContainer.new()
@@ -105,9 +114,19 @@ func _build_home() -> void:
 	metrics.add_theme_constant_override("separation", Style.u(8))
 	metrics.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_home.add_child(metrics)
-	var wallet_chip := Style.panel("WalletPill", Style.GOLD, 18, 10)
-	_wallet = Style.display_label("₹ 0", 22)
-	wallet_chip.add_child(_wallet)
+	var wallet_chip := Style.panel("WalletPill", Style.INK, 18, 9)
+	var wallet_row := HBoxContainer.new()
+	wallet_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wallet_chip.add_child(wallet_row)
+	var coin := TextureRect.new()
+	coin.texture = preload("res://assets/ui/arcade/coin.png")
+	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	coin.custom_minimum_size = Style.v(24,24)
+	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wallet_row.add_child(coin)
+	_wallet = Style.display_label("₹ 0", 21, Style.GOLD)
+	wallet_row.add_child(_wallet)
 	metrics.add_child(wallet_chip)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -115,6 +134,9 @@ func _build_home() -> void:
 	metrics.add_child(gap)
 	_best = Style.button("BEST 0",false,"podium")
 	_best.name = "BestRecords"
+	_best.add_theme_font_override("font", Style.SHOW_FONT)
+	_best.add_theme_font_size_override("font_size", Style.u(19))
+	_best.add_theme_color_override("icon_normal_color",Style.GOLD)
 	_best.pressed.connect(func(): records_requested.emit())
 	metrics.add_child(_best)
 	var settings := Style.button("",false,"cog",Style.SKY)
@@ -122,44 +144,65 @@ func _build_home() -> void:
 	settings.tooltip_text = "Settings"
 	settings.pressed.connect(func(): settings_requested.emit())
 	metrics.add_child(settings)
-	var game_title := Style.display_label("INDIAN\nSUBWAY RUNNER", 46, Style.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	var game_title := StationTitle.new()
 	game_title.name = "GameTitle"
-	game_title.add_theme_color_override("font_outline_color", Style.INK)
-	game_title.add_theme_constant_override("outline_size", Style.u(5))
-	game_title.add_theme_color_override("font_shadow_color",Color("#141A24"))
-	game_title.add_theme_constant_override("shadow_offset_y",Style.u(4))
-	game_title.add_theme_constant_override("shadow_outline_size",Style.u(3))
-	game_title.add_theme_constant_override("line_spacing",-Style.u(8))
 	_home.add_child(game_title)
-	var tagline := Style.label("One phone. One wild chase.",17,Style.PAPER,HORIZONTAL_ALIGNMENT_CENTER)
-	tagline.add_theme_color_override("font_outline_color",Style.INK)
-	tagline.add_theme_constant_override("outline_size",Style.u(3))
-	_home.add_child(tagline)
-	# This spacer leaves the live 3D characters and railway platform unobstructed.
+	var board := PanelContainer.new()
+	_station_board = board
+	board.name = "StationBoard"
+	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var sign := Style.box(Style.INK, 6, 4, Style.GOLD)
+	sign.content_margin_left = Style.u(12)
+	sign.content_margin_right = Style.u(12)
+	board.add_theme_stylebox_override("panel", sign)
+	_home.add_child(board)
+	var names := HBoxContainer.new()
+	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	names.add_theme_constant_override("separation", Style.u(9))
+	board.add_child(names)
+	_station_local = Style.label("", 16, Style.GOLD)
+	_station_local.add_theme_font_override("font", Style.HINDI_FONT)
+	names.add_child(_station_local)
+	names.add_child(Style.label("•", 14, Style.GOLD))
+	_station = Style.display_label("", 18, Style.PAPER)
+	names.add_child(_station)
+	board.hide()
 	_home.add_child(Style.spacer())
 	var run_button := Style.button("TAP TO RUN", true,"next",Style.GOLD)
 	_run_button = run_button
 	run_button.name = "TapToRun"
-	run_button.custom_minimum_size.y = Style.u(68)
-	run_button.custom_minimum_size.x = Style.u(250)
+	run_button.custom_minimum_size.y = Style.u(72)
+	run_button.custom_minimum_size.x = Style.u(313)
 	run_button.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
-	run_button.add_theme_font_size_override("font_size", Style.u(32))
+	run_button.add_theme_font_size_override("font_size", Style.u(35))
 	run_button.add_theme_constant_override("icon_max_width",Style.u(30))
 	run_button.pressed.connect(func(): start_requested.emit())
 	_home.add_child(run_button)
-	var replay_row:=CenterContainer.new()
-	replay_row.name="ReplayStoryAction"
-	replay_row.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	_home.add_child(replay_row)
-	var replay:=Style.button("Replay Story",false,"reload",Style.PAPER)
-	replay.name="ReplayStory"
+	var actions := HBoxContainer.new()
+	actions.name = "RunnerAndStory"
+	actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", Style.u(8))
+	_home.add_child(actions)
+	_runner_shortcut = Style.button("",false,"user",Style.INK)
+	_runner_shortcut.name = "EquippedRunner"
+	_runner_shortcut.custom_minimum_size.x = Style.u(129)
+	_runner_shortcut.add_theme_constant_override("icon_max_width",Style.u(32))
+	_runner_shortcut.tooltip_text = "Change runner"
+	_runner_shortcut.pressed.connect(func(): characters_requested.emit())
+	_runner_shortcut.hide()
+	actions.add_child(_runner_shortcut)
+	var replay := Style.button("Replay Story",false,"reload",Style.INK)
+	replay.name = "ReplayStory"
+	replay.custom_minimum_size.x = Style.u(169)
 	replay.pressed.connect(func(): replay_story_requested.emit())
-	replay_row.add_child(replay)
+	actions.add_child(replay)
 	_inventory = HBoxContainer.new()
 	_inventory.name = "InventoryActions"
 	_inventory.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_inventory.add_theme_constant_override("separation",Style.u(8))
-	_inventory.alignment=BoxContainer.ALIGNMENT_END
+	_inventory.alignment=BoxContainer.ALIGNMENT_CENTER
 	_home.add_child(_inventory)
 	_headstart_button = Style.button("HEADSTART",false,"next",Style.SKY)
 	_headstart_button.name = "Headstart"
@@ -196,6 +239,29 @@ func _build_home() -> void:
 		var destination:String=String(route[3])
 		button.pressed.connect(func(): _home_route(destination))
 		nav.add_child(button)
+		if destination == "missions":
+			_mission_count = Style.label("", 11, Style.INK, HORIZONTAL_ALIGNMENT_CENTER)
+			_mission_count.name = "CompletedGoals"
+			_mission_count.add_theme_stylebox_override("normal", Style.box(Style.GOLD, 9, 3))
+			button.add_child(_mission_count)
+			_mission_count.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+			_mission_count.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+			_mission_count.offset_right = -Style.u(3)
+			_mission_count.offset_top = Style.u(3)
+			_mission_count.hide()
+
+func set_home_context(station: Dictionary, outfit: String, completed: int) -> void:
+	_station.text = station.name
+	_station_local.text = station.hindi
+	_station_board.show()
+	var runner := Catalog.skin(outfit)
+	_runner_shortcut.visible = runner != null
+	if runner != null:
+		_runner_shortcut.text = runner.character_id.capitalize()
+		_runner_shortcut.icon = runner.portrait_icon
+		_runner_shortcut.accessibility_name = "Change runner, currently " + runner.display_name
+	_mission_count.text = "%d/%d" % [completed, Goals.GOALS.size()]
+	_mission_count.visible = completed > 0
 
 func _home_route(destination:String) -> void:
 	match destination:
@@ -211,7 +277,7 @@ func _build_modal() -> void:
 	_safe.add_child(_modal_layer)
 	_card = Style.panel("SummaryCard", Style.NAVY_LIGHT, 24, 18,Style.GOLD)
 	# Width must remain below logical portrait safe width, including side margins.
-	_card.custom_minimum_size.x = Style.u(276)
+	_card.custom_minimum_size.x = Style.u(338)
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
 	_modal_layer.add_child(_card)
 
@@ -231,6 +297,10 @@ func _build_modal() -> void:
 	_new_best.name = "NewBest"
 	_new_best.add_theme_stylebox_override("normal",Style.arcade_box("button-cyan",6))
 	body.add_child(_new_best)
+	_score = Style.display_label("", 40, Style.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_score.name = "RunScore"
+	body.add_child(_score)
+	_score.hide()
 	_medal=TextureRect.new()
 	_medal.name="ResultMedal"
 	_medal.texture=preload("res://assets/ui/arcade/medal.png")
@@ -270,6 +340,7 @@ func _build_modal() -> void:
 		_music_toggle.add_theme_color_override(theme_key,Style.PAPER)
 	_skin_toggle(_music_toggle)
 	_music_toggle.toggled.connect(func(enabled): audio_setting_changed.emit("music",enabled))
+	_section("SOUND")
 	_settings_stack.add_child(_music_toggle)
 	_effects_toggle = CheckButton.new()
 	_effects_toggle.name = "Effects"
@@ -280,13 +351,14 @@ func _build_modal() -> void:
 		_effects_toggle.add_theme_color_override(theme_key,Style.PAPER)
 	_skin_toggle(_effects_toggle)
 	_effects_toggle.toggled.connect(func(enabled): audio_setting_changed.emit("effects",enabled))
+	_add_volume("Music volume","music_volume")
 	_settings_stack.add_child(_effects_toggle)
 	for toggle in [_music_toggle,_effects_toggle]:
 		toggle.add_theme_stylebox_override("focus",Style.box(Color.TRANSPARENT,10,0,Style.GOLD))
-	_add_volume("Music volume","music_volume")
 	_add_volume("Effects volume","effects_volume")
 	_add_toggle("Character voices","voices")
 	_add_volume("Voice volume","voice_volume")
+	_section("DISPLAY & CONTROLS")
 	_add_option("Graphics quality","graphics_quality",["Low","Medium","High"],["low","medium","high"])
 	_add_option("Subtitles","subtitles",["Off","English","Hindi"],["off","english","hindi"])
 	_add_toggle("Haptic feedback","haptics")
@@ -371,6 +443,8 @@ func _build_modal() -> void:
 	_continue_button.hide()
 	_action_button = Style.button("PLAY AGAIN", true,"reload",Style.GOLD)
 	_action_button.name = "PrimaryAction"
+	_action_button.add_theme_font_size_override("font_size",Style.u(22))
+	_action_button.custom_minimum_size.y = Style.u(54)
 	_action_button.pressed.connect(func():
 		if _screen in ["pause","settings","credits"]:
 			handle_back()
@@ -441,11 +515,14 @@ func show_results(distance: float, coins: int, new_best: bool, pending: int, sco
 	_scrim.show()
 	_modal_layer.show()
 	_title.text = "PHONE RECOVERED"
+	_summary.show()
+	_action_button.icon = Style.LegacyIcons.icon("reload")
 	_new_best.visible = new_best
 	_medal.visible = new_best
 	_summary.text = "Distance  %d m\nCoins  ₹ %d" % [roundi(maxf(distance, 0.0)), maxi(0, coins)]
-	if score >= 0:
-		_summary.text = "Score  %d\n" % score + _summary.text
+	_score.visible = score >= 0
+	_score.text = "SCORE   %d" % score if score >= 0 else ""
+	_score.add_theme_font_size_override("font_size", Style.u(32 if score >= 10000000 else 40))
 	_settings_scroll.hide()
 	_settings_stack.hide()
 	_pause_settings.hide()
@@ -470,6 +547,7 @@ func show_gifts(pending: int) -> void:
 	show_results(0,0,false,pending)
 	_gifts_only = true
 	_title.text = "MYSTERY BOXES"
+	_action_button.icon = Style.LegacyIcons.icon("arrow-left")
 	_summary.text = "Open boxes earned on your runs."
 	_action_button.text = "BACK HOME"
 	_home_button.hide()
@@ -479,6 +557,7 @@ func set_save_failed(failed: bool) -> void:
 	if _screen != "results":
 		return
 	_save_failed = failed
+	_action_button.icon = Style.LegacyIcons.icon("arrow-left" if _gifts_only and not failed else "reload")
 	_action_button.text = "RETRY SAVE" if failed else ("BACK HOME" if _gifts_only else "PLAY AGAIN")
 	_action_button.disabled = _gift_phase != "idle"
 	_gift_button.disabled = failed or _pending<=0 or _gift_phase!="idle"
@@ -486,6 +565,10 @@ func set_save_failed(failed: bool) -> void:
 	set_notice("Progress could not be saved. Retry before leaving." if failed else "")
 	if failed:
 		_focus(_action_button)
+
+func _section(title: String) -> void:
+	var heading := Style.display_label(title, 17, Style.GOLD)
+	_settings_stack.add_child(heading)
 
 func _skin_toggle(control:CheckButton)->void:
 	for key in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_focus_color"]:
@@ -576,6 +659,15 @@ func refresh_preferences(values:Dictionary)->void:
 func show_pause(music: bool = true,effects: bool = true,notice: String = "") -> void:
 	_show_settings_panel(false,music,effects,notice)
 
+func set_pause_stats(score: int, distance: float, coins: int, in_story: bool) -> void:
+	if in_story:
+		_summary.text = "Story paused"
+		return
+	_score.text = "SCORE   %d" % score
+	_score.add_theme_font_size_override("font_size", Style.u(32 if score >= 10000000 else 40))
+	_score.show()
+	_summary.text = "%d m     •     ₹ %d" % [floori(distance), coins]
+
 func show_settings(music: bool,effects: bool,notice: String = "",from_pause: bool = false) -> void:
 	_settings_from_pause = from_pause
 	_settings_notice = notice
@@ -592,7 +684,12 @@ func _show_settings_panel(home_settings: bool,music: bool,effects: bool,notice: 
 	_title.text = "SETTINGS" if home_settings else "PAUSED"
 	_new_best.hide()
 	_medal.hide()
-	_summary.text = "Your preferences." if home_settings else "Catch your breath."
+	_score.hide()
+	_summary.visible = not home_settings
+	_summary.text = "Catch your breath."
+	_action_button.icon = Style.LegacyIcons.icon("arrow-left" if home_settings else "next")
+	if home_settings:
+		_settings_scroll.set_deferred("scroll_vertical", 0)
 	_credits_stack.hide()
 	_settings_scroll.visible=home_settings
 	_settings_stack.visible = home_settings
@@ -617,6 +714,7 @@ func _show_credits() -> void:
 	_settings_notice = _notice.text
 	_screen = "credits"
 	_title.text = "CREDITS"
+	_summary.show()
 	_summary.text = "The people and assets behind the game."
 	_settings_scroll.hide()
 	_settings_stack.hide()

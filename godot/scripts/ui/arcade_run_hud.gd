@@ -5,6 +5,13 @@ signal pause_requested
 
 const Style = preload("res://scripts/ui/arcade_shell_theme.gd")
 
+const Goals = preload("res://scripts/ui/mission_progress.gd")
+var _goal_panel: PanelContainer
+var _goal_text: Label
+var _goal_bar: ProgressBar
+var _goal: Dictionary = {}
+var _last_progress := -1
+var _coin_base := 0
 var _safe: MarginContainer
 var _score_label: Label
 var _mult_label: Label
@@ -46,7 +53,8 @@ func _ready() -> void:
 	top.add_child(left)
 	var pause := Style.button("",false,"pause")
 	pause.name = "Pause"
-	pause.custom_minimum_size = Style.v(52, 52)
+	pause.custom_minimum_size = Style.v(54, 54)
+	pause.add_theme_constant_override("icon_max_width", Style.u(26))
 	pause.add_theme_font_size_override("font_size", Style.u(24))
 	pause.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	pause.tooltip_text = "Pause"
@@ -110,7 +118,7 @@ func _ready() -> void:
 	score_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	score_col.add_theme_constant_override("separation", 0)
 	score_row.add_child(score_col)
-	score_col.add_child(Style.label("SCORE", 11, Style.GOLD))
+	score_col.add_child(Style.label("SCORE", 12, Style.GOLD))
 	_score_label = Style.display_label("0", 24,Style.WHITE)
 	_score_label.name = "ScoreValue"
 	score_col.add_child(_score_label)
@@ -128,12 +136,31 @@ func _ready() -> void:
 	_coins_label.name = "CoinValue"
 	coin_panel.add_child(_coins_label)
 	var distance_panel := Style.panel("DistancePill",Style.INK,14,7)
-	distance_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	distance_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 	distance_panel.size_flags_vertical = Control.SIZE_SHRINK_END
 	_distance_label = Style.display_label("0 m",16,Style.WHITE)
 	_distance_label.name = "DistanceValue"
 	distance_panel.add_child(_distance_label)
-	_safe.add_child(distance_panel)
+	right.add_child(distance_panel)
+	# Keep the route, gestures and subtitle area clear. All widgets are built once.
+	_goal_panel = Style.panel("MissionTracker",Style.INK,12,8)
+	_goal_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_goal_panel.size_flags_vertical = Control.SIZE_SHRINK_END
+	_safe.add_child(_goal_panel)
+	var tracker := VBoxContainer.new()
+	tracker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_goal_panel.add_child(tracker)
+	_goal_text = Style.display_label("", 15, Style.PAPER)
+	_goal_text.custom_minimum_size.x = Style.u(126)
+	tracker.add_child(_goal_text)
+	_goal_bar = ProgressBar.new()
+	_goal_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_goal_bar.custom_minimum_size.y = Style.u(6)
+	_goal_bar.show_percentage = false
+	_goal_bar.add_theme_stylebox_override("background", Style.box(Style.VIOLET,3,0))
+	_goal_bar.add_theme_stylebox_override("fill", Style.box(Style.GOLD,3,0))
+	tracker.add_child(_goal_bar)
+	_goal_panel.hide()
 	resized.connect(_layout_safe_area)
 	_layout_safe_area()
 
@@ -183,8 +210,32 @@ func update_context(distance: float, _gap: float, _shield: int = 0, boost_remain
 	if whole_distance != _cached_distance:
 		_cached_distance = whole_distance
 		_distance_label.text = "%d m" % whole_distance
+	_update_mission()
 	var bonus := "BOOST %ds" % ceili(boost_remaining) if boost_remaining>0.0 else ""
 	if bonus != _cached_bonus:
 		_cached_bonus = bonus
 		_bonus_label.text = bonus
 		_bonus_panel.visible = not bonus.is_empty()
+
+func set_mission(data: Dictionary) -> void:
+	_goal = Goals.next_live_goal(data)
+	_coin_base = int(data.get("coins_total", 0))
+	_last_progress = -1
+	_goal_panel.visible = not _goal.is_empty()
+	if _goal_panel.visible:
+		_goal_bar.max_value = _goal.target
+		_update_mission()
+
+func _update_mission() -> void:
+	if _goal.is_empty():
+		return
+	var progress := _cached_distance
+	match _goal.key:
+		"best_score": progress = _cached_score
+		"coins_total": progress = _coin_base + maxi(0, _cached_coins)
+	progress = clampi(progress, 0, _goal.target)
+	if progress == _last_progress:
+		return
+	_last_progress = progress
+	_goal_bar.value = progress
+	_goal_text.text = "GOAL REACHED" if progress == _goal.target else "%s  %d / %d" % [_goal.short, progress, _goal.target]

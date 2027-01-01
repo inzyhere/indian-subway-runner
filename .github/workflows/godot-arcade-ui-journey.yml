@@ -32,10 +32,13 @@ jobs:
           "$RUNNER_TEMP/godot/godot" --headless --path godot --editor --quit
       - name: Verify all 37 real UI and gameplay stages
         run: |
-          set -o pipefail
-          timeout 240 "$RUNNER_TEMP/godot/godot" --headless --verbose --fixed-fps 30 --path godot --script tests/arcade_full_journey_capture.gd 2>&1 | tee journey-headless.log
-          if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" journey-headless.log; then exit 1; fi
-          grep -F "ARCADE_FULL_JOURNEY_PASS 37 stages real game and UI" journey-headless.log
+          set -euo pipefail
+          for rate in 30 60; do
+            log="journey-headless-$rate.log"
+            timeout 240 "$RUNNER_TEMP/godot/godot" --headless --verbose --fixed-fps "$rate" --path godot --script tests/arcade_full_journey_capture.gd 2>&1 | tee "$log"
+            if grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL:" "$log"; then exit 1; fi
+            grep -F "ARCADE_FULL_JOURNEY_PASS 37 stages real game and UI" "$log"
+          done
       - name: Record actual complete game and menu journey
         run: |
           set -o pipefail
@@ -57,7 +60,7 @@ jobs:
         with:
           name: complete-arcade-ui-journey
           path: |
-            journey-headless.log
+            journey-headless-*.log
             journey-render.log
             ${{ runner.temp }}/journey/journey_*.png
             ${{ runner.temp }}/journey/complete-ui-journey.mp4

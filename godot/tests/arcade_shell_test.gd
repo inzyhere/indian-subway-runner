@@ -64,6 +64,24 @@ func _run_test() -> void:
 	hud.pulse_coins()
 	await create_timer(0.24,true).timeout
 	check(coin.scale.is_equal_approx(Vector2.ONE), "Coin tween returns to resting scale")
+	var journal := {"best_distance_m":831,"best_score":3900,"coins_total":925,"runs":4}
+	hud.set_mission(journal)
+	hud.update_context(908.5,0.0)
+	check(hud._goal_bar.value==908 and hud._goal_bar.max_value==1000, "distance uses current run, never adds old personal best")
+	hud.update_context(1001.0,0.0)
+	check(hud._goal_text.text=="GOAL REACHED" and journal.best_distance_m==831,"a preview of a goal never commits progress")
+	journal.best_distance_m=1200
+	hud.set_mission(journal)
+	hud.update_run(4170,1,10)
+	hud.update_context(10,0)
+	check(hud._goal_bar.value==4170 and hud._goal_bar.max_value==5000,"score goal follows current score")
+	journal.best_score=5000
+	hud.set_mission(journal)
+	hud.update_context(10,0)
+	check(hud._goal_bar.value==935 and journal.coins_total==925,"lifetime coins add this run only once")
+	journal.coins_total=1000
+	hud.set_mission(journal)
+	check(not hud._goal_panel.visible,"no in-run goal for an uncommitted finish")
 	hud.update_magnet(0.0,10.0)
 	check(not magnet.visible,"Expired magnet hidden")
 	left.get_node("Pause").pressed.emit()
@@ -129,6 +147,8 @@ func _run_test() -> void:
 	action.pressed.emit()
 	check(calls.resume==1,"Settings Back signal")
 	menu.show_pause(true,true)
+	menu.set_pause_stats(4321,502.3,45,false)
+	check(menu._score.text.contains("4321") and menu._summary.text.contains("502 m"), "pause shows actual run totals")
 	check(go_home.visible and body.get_node("PauseSettings").visible,"Pause End Run & Home and Settings reachable")
 	body.get_node("PauseSettings").pressed.emit()
 	check(calls.settings==2,"Pause Settings uses authoritative navigation")
