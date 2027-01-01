@@ -70,7 +70,7 @@ func _run()->void:
 		game._start_story_intro(seed_value,"short")
 		# Enable only after the normal route has already been selected.
 		game._capture_witness_enabled=true
-		for frame in range(540): # bounded 18s accommodates gentler launch and 25s warmup
+		for frame in range(660): # bounded 22s includes the short intro and 25s launch ramp; stop at witness distance
 			await _frames(1,true)
 			assert(game._opening_active or game._running,"ordinary seed stopped during launch or route")
 			if game._running and game._distance>130.0: break
