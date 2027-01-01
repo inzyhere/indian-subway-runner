@@ -1,6 +1,9 @@
 extends RefCounted
 ## Projection only. Gameplay, pause, save and scene state remain authoritative in main.
 ## All overlays are instantiated once; switching/replay never rebuilds game geometry.
+const Style = preload("res://scripts/ui/arcade_shell_theme.gd")
+const Stations = preload("res://scripts/world/station_variants.gd")
+const Goals = preload("res://scripts/ui/mission_progress.gd")
 var game: Node
 var hud: Control
 var shell: Control
@@ -27,16 +30,16 @@ func configure(owner: Node, canvas: CanvasLayer, legacy: Control, pages: Control
 	captions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	captions.offset_left=24
 	captions.offset_right=-24
-	captions.offset_top=-136
-	captions.offset_bottom=-70
+	captions.offset_top=-222
+	captions.offset_bottom=-142
 	captions.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	captions.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	captions.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	captions.add_theme_font_override("font",preload("res://scripts/world/station_art.gd").HINDI_FONT)
+	captions.add_theme_font_override("font",Style.BODY_FONT)
 	captions.add_theme_color_override("font_color",Color.WHITE)
 	captions.add_theme_color_override("font_outline_color",Color.BLACK)
 	captions.add_theme_constant_override("outline_size",6)
-	captions.add_theme_font_size_override("font_size",24)
+	captions.add_theme_font_size_override("font_size",28)
 	captions.hide()
 	hud.pause_requested.connect(func(): game._set_paused(true))
 	shell.start_requested.connect(func(): game._on_start_pressed())
@@ -89,6 +92,9 @@ func reset_projection() -> void:
 
 func set_caption(text:String)->void:
 	if is_instance_valid(captions):
+		# Pick the bundled font for the selected script. The Hindi subset lacks Latin glyphs.
+		var hindi: bool = game._progress_data.get("subtitles","off") == "hindi"
+		captions.add_theme_font_override("font", Style.HINDI_FONT if hindi else Style.BODY_FONT)
 		captions.text=text
 		captions.visible=not text.is_empty() and _mode in ["run","opening","caught"]
 
@@ -129,11 +135,13 @@ func sync() -> void:
 		"run":
 			shell.hide()
 			_last_coin=game._coin_count
+			hud.set_mission(game._progress_data)
 			_run_projection()
 		"opening","caught","page":
 			shell.hide()
 		"pause":
 			shell.show_pause(bool(game._progress_data["music"]),bool(game._progress_data["effects"]),"")
+			shell.set_pause_stats(int(game._score), game._distance, game._coin_count, game._opening_active)
 		"settings":
 			shell.refresh_preferences(game._progress_data)
 			shell.show_settings(bool(game._progress_data["music"]),bool(game._progress_data["effects"]),"",game._paused)
@@ -152,12 +160,16 @@ func _home_projection(force:bool=false) -> void:
 	var best:int=int(game._progress_data.get("best_score",0))
 	var heads:int=int(game._progress_data.get("headstarts",0))
 	var pending:=_pending()
-	var key:="%d:%d:%d:%d"%[wallet,best,heads,pending]
+	var station := int(game._generation.get("station", 0))
+	var outfit := String(game._progress_data.get("selected_outfit","classic"))
+	var completed := Goals.completed(game._progress_data)
+	var key := "%d:%d:%d:%d:%d:%s:%d" % [wallet,best,heads,pending,station,outfit,completed]
 	if force:
 		shell.show_home(wallet,best)
 	if force or key!=_last_home:
 		_last_home=key
 		shell.update_home(wallet,best,heads,pending)
+		shell.set_home_context(Stations.ROWS[station], outfit, completed)
 
 func _run_projection() -> void:
 	var coins:int=game._coin_count

@@ -2,6 +2,7 @@ extends Control
 ## Warm catalogue viewport; only the selected actor is visible/processing.
 ## Economies and purchases remain owned by the game/store, never this menu.
 const Style = preload("res://scripts/ui/arcade_shell_theme.gd")
+const Goals = preload("res://scripts/ui/mission_progress.gd")
 const Icons = preload("res://scripts/ui/arcade_theme.gd")
 const Store = preload("res://scripts/save/progress_store.gd")
 const Finish = preload("res://scripts/world/character_finish.gd")
@@ -55,6 +56,8 @@ var _confirm_cost := 0
 var _confirm_source: Button
 var _notice_tween: Tween
 var _safe: MarginContainer
+var _runner_tabs: Dictionary = {}
+var _outfit_tabs: HBoxContainer
 var _preview_card: PanelContainer
 var _preview: SubViewportContainer
 var _preview_world: SubViewport
@@ -135,9 +138,12 @@ func configure() -> void:
 	var nav := HBoxContainer.new()
 	nav.add_theme_constant_override("separation",Style.u(5))
 	column.add_child(nav)
-	for row in [["Home","home","home"],["Characters","users","characters"],["Shop","shopping-cart","store"]]:
+	nav.name = "PageNavigation"
+	for row in [["Home","home","home"],["Runners","users","characters"],["Shop","shopping-cart","store"],
+			["Missions","flag","missions"],["Records","podium","records"]]:
 		var button := Style.nav_button(String(row[0]),String(row[1]),Style.NAVY_LIGHT)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size", Style.u(12))
 		var destination := String(row[2])
 		_nav_buttons[destination] = button
 		button.pressed.connect(func():
@@ -226,8 +232,8 @@ func _sync_nav() -> void:
 		button.disabled = active
 		if active:
 			button.add_theme_stylebox_override("disabled",Style.arcade_box("button-cyan",8))
-			button.add_theme_color_override("font_disabled_color",Style.INK)
-			button.add_theme_color_override("icon_disabled_color",Color.WHITE if String(id) in ["characters","store"] else Style.INK)
+			button.add_theme_color_override("font_disabled_color",Style.PAPER)
+			button.add_theme_color_override("icon_disabled_color",Style.PAPER)
 
 func handle_back() -> bool:
 	if is_instance_valid(_confirm_overlay) and _confirm_overlay.visible:
@@ -287,13 +293,13 @@ func _render() -> void:
 	match current:
 		"characters":
 			_title.text = "CHARACTERS"
-			_add_text("Choose your runner. Drag the live model to turn.")
+			_add_text("CHOOSE A RUNNER")
 			_build_preview()
 			_add_text("RUNNER COLLECTION")
 			_build_roster(false)
 		"store":
 			_title.text = "COIN SHOP"
-			_add_text("Spend coins and tokens earned in runs. No real money.")
+			_add_text("Spend coins and tokens earned in runs.")
 			_stat_card("star","Skin tokens",str(int(_state.get("skin_tokens",0))))
 			_stat_card("next","Headstarts",str(int(_state.get("headstarts",0))))
 			_add_text("POWER-UPS")
@@ -302,8 +308,8 @@ func _render() -> void:
 			_build_roster(true)
 		"records":
 			_title.text = "YOUR RECORDS"
-			_stat_card("flag","BEST DISTANCE","%d m" % int(_state.get("best_distance_m",0)))
 			_stat_card("podium","BEST SCORE",str(int(_state.get("best_score",0))))
+			_stat_card("flag","BEST DISTANCE","%d m" % int(_state.get("best_distance_m",0)))
 			_stat_card("coin","LIFETIME COINS",str(int(_state.get("coins_total",0))))
 			_stat_card("reload","RUNS",str(int(_state.get("runs",0))))
 			_add_text("EARNED INVENTORY")
@@ -312,11 +318,9 @@ func _render() -> void:
 			_stat_card("next","HEADSTARTS",str(int(_state.get("headstarts",0))))
 		"missions":
 			_title.text = "MISSIONS"
-			_add_text("Permanent milestones. Keep improving your records.")
-			_mission_card("Run 1,000 m",int(_state.get("best_distance_m",0)),1000)
-			_mission_card("Score 5,000",int(_state.get("best_score",0)),5000)
-			_mission_card("Collect 1,000 lifetime coins",int(_state.get("coins_total",0)),1000)
-			_mission_card("Complete 10 runs",int(_state.get("runs",0)),10)
+			_stat_card("podium", "MILESTONES COMPLETE", "%d / %d" % [Goals.completed(_state), Goals.GOALS.size()])
+			for goal in Goals.GOALS:
+				_mission_card(goal, int(_state.get(goal.key,0)))
 		"results":
 			# Legacy callers stay compatible; new game shell owns live result modal.
 			_title.text = "PHONE RECOVERED"
@@ -364,22 +368,38 @@ func _stat_card(icon_id: String, caption: String, value: String) -> void:
 	row.add_child(label)
 	row.add_child(Style.display_label(value,24 if icon_id=="podium" else 21,Style.GOLD if icon_id=="podium" else text_color))
 
-func _mission_card(title: String,value: int,target: int) -> void:
-	var card := _card(Style.NAVY_LIGHT,Style.SKY if value>=target else Color.TRANSPARENT)
+func _mission_card(goal: Dictionary, value: int) -> void:
+	var target := int(goal.target)
+	var reached := value >= target
+	var card := _card(Style.PAPER)
+	card.name = "Mission_" + String(goal.key)
 	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", Style.u(8))
 	card.add_child(col)
-	var goal:=Style.display_label(title,17,Style.PAPER)
-	goal.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(goal)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", Style.u(10))
+	col.add_child(line)
+	var badge := TextureRect.new()
+	badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	badge.texture = Icons.icon("check" if reached else goal.icon)
+	badge.modulate = Color("#067453") if reached else Style.SKY
+	badge.custom_minimum_size = Style.v(25,25)
+	line.add_child(badge)
+	var title := Style.display_label(goal.title,21,Style.INK)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(title)
+	var count := Style.label("COMPLETE" if reached else "%d / %d" % [maxi(0,value),target],14,Color("#067453") if reached else Style.NAVY_LIGHT)
+	line.add_child(count)
 	var bar := ProgressBar.new()
-	bar.custom_minimum_size.y = Style.u(10)
-	bar.max_value = float(target)
+	bar.custom_minimum_size.y = Style.u(11)
+	bar.max_value = target
 	bar.value = clampi(value,0,target)
 	bar.show_percentage = false
-	bar.add_theme_stylebox_override("background",Style.arcade_box("stat-frame",0))
-	bar.add_theme_stylebox_override("fill",Style.arcade_box("stat-fill",0))
+	bar.add_theme_stylebox_override("background", Style.box(Style.SUBTLE,6,0))
+	bar.add_theme_stylebox_override("fill", Style.box(Style.GREEN if reached else Style.SKY,6,0))
 	col.add_child(bar)
-	col.add_child(Style.label("COMPLETE" if value>=target else "%d / %d" % [maxi(value,0),target],14,Style.GOLD))
 
 func _magnet_card() -> void:
 	var card := _card(Style.INK,Style.GOLD)
@@ -526,11 +546,62 @@ func _outfit_card(row: Dictionary, buying: bool, grid:GridContainer) -> void:
 		shortage.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		layout.add_child(shortage)
 
+## A portrait previews the identity. Selection and payment remain explicit.
+func _build_runner_tabs(box: VBoxContainer) -> void:
+	var tabs := GridContainer.new()
+	tabs.name = "RunnerTabs"
+	tabs.add_theme_constant_override("h_separation", Style.u(4))
+	tabs.add_theme_constant_override("v_separation", Style.u(4))
+	tabs.columns = 6
+	tabs.resized.connect(func():
+		tabs.columns = 6 if tabs.size.x >= 6 * Style.touch_target() + 5 * Style.u(4) else 3)
+	box.add_child(tabs)
+	for row in SkinCatalog.rows():
+		var identity := String(row.character_id)
+		if _runner_tabs.has(identity):
+			continue
+		var tab := Button.new()
+		tab.name = "Preview_" + identity
+		tab.accessibility_name = "Preview " + identity.capitalize()
+		tab.tooltip_text = identity.capitalize()
+		tab.icon = row.portrait
+		tab.expand_icon = true
+		tab.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tab.custom_minimum_size = Vector2(Style.touch_target(), maxi(Style.touch_target(), Style.u(61)))
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.add_theme_stylebox_override("normal",Style.box(Style.VIOLET,9,3))
+		tab.add_theme_stylebox_override("hover",Style.box(Style.SKY,9,3))
+		tab.add_theme_stylebox_override("pressed",Style.box(Style.SKY,9,3,Style.GOLD))
+		tab.add_theme_stylebox_override("focus",Style.box(Color.TRANSPARENT,9,3,Style.PAPER))
+		tab.pressed.connect(_preview_identity.bind(row.id))
+		tabs.add_child(tab)
+		_runner_tabs[identity] = tab
+
+func _preview_identity(id: String) -> void:
+	var selected := String(_state.get("selected_outfit","classic"))
+	if id == "classic" and selected in SkinCatalog.LEGACY_IDS:
+		id = selected
+	_browse_to(id)
+
+func _sync_runner_tabs(identity: String) -> void:
+	for key in _runner_tabs:
+		var tab := _runner_tabs[key] as Button
+		var active: bool = key == identity
+		var style := Style.box(Style.NAVY_LIGHT if active else Style.VIOLET,9,3,Style.GOLD if active else Color.TRANSPARENT)
+		tab.add_theme_stylebox_override("normal", style)
+		tab.add_theme_stylebox_override("hover", style if active else Style.box(Style.SKY,9,3))
+	_outfit_tabs.visible = identity == "inzy"
+	for child in _outfit_tabs.get_children():
+		var button := child as Button
+		button.disabled = String(button.name) == _preview_id
+
 func _warm_preview() -> void:
 	var panel := _card(Style.NAVY_LIGHT,Style.SKY)
 	_preview_card = panel
 	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", Style.u(6))
 	panel.add_child(box)
+	_build_runner_tabs(box)
 	_preview_name = Style.display_label("",24,Style.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	_preview_name.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_preview_name)
@@ -539,7 +610,7 @@ func _warm_preview() -> void:
 	box.add_child(_preview_description)
 	_preview = SubViewportContainer.new()
 	_preview.name = "Turntable"
-	_preview.custom_minimum_size = Style.v(0,278)
+	_preview.custom_minimum_size = Style.v(0,290)
 	_preview.stretch = true
 	_preview.stretch_shrink = 2
 	_preview.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -591,8 +662,19 @@ func _warm_preview() -> void:
 			elif animator.has_animation("idle"):
 				animator.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
 	camera_for_preview()
-	var help:=Style.label("Drag the model to rotate",13,Style.PAPER,HORIZONTAL_ALIGNMENT_CENTER)
-	box.add_child(help)
+	_outfit_tabs = HBoxContainer.new()
+	_outfit_tabs.name = "InzyOutfits"
+	_outfit_tabs.add_theme_constant_override("separation",Style.u(5))
+	box.add_child(_outfit_tabs)
+	for id in SkinCatalog.LEGACY_IDS:
+		var tab := Style.button(id.capitalize(),false,"",Style.NAVY_LIGHT)
+		tab.name = id
+		tab.add_theme_font_size_override("font_size", Style.u(14))
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.pressed.connect(_browse_to.bind(id))
+		tab.add_theme_stylebox_override("disabled",Style.button_box(Style.GOLD))
+		tab.add_theme_color_override("font_disabled_color",Style.INK)
+		_outfit_tabs.add_child(tab)
 	_preview_arrows=HBoxContainer.new()
 	_preview_arrows.add_theme_constant_override("separation",Style.u(6))
 	box.add_child(_preview_arrows)
@@ -609,6 +691,7 @@ func _warm_preview() -> void:
 	_preview_strip.gui_input.connect(_on_carousel_input)
 	_preview_arrows.add_child(_preview_strip)
 	_preview_index=Style.display_label("",15,Style.PAPER,HORIZONTAL_ALIGNMENT_CENTER)
+	_preview_index.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_preview_strip.add_child(_preview_index)
 	_preview_index.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var next:=Style.button("",false,"next",Style.SKY)
@@ -693,13 +776,15 @@ func _apply_preview() -> void:
 	for i in range(rows.size()):
 		var row:Dictionary=rows[i]
 		if row["id"]==_preview_id:
+			_sync_runner_tabs(row.character_id)
 			_preview_name.text = String(row["name"])
 			_preview_description.text="%s • %s" % [String(row.get("gender","")),String(row.get("desc",""))]
-			_preview_index.text="%d / %d    •    Swipe" % [i+1,rows.size()]
+			_preview_index.text="Drag to turn   •   Swipe to browse"
 			var owned:bool=_state.get("owned_outfits",["classic"]).has(_preview_id)
 			var equipped:bool=String(_state.get("selected_outfit","classic"))==_preview_id
 			var price:=int(row.get("cost",0))
-			_preview_status.text="EQUIPPED" if equipped else ("UNLOCKED • Ready to select" if owned else ("FREE • Unlock in Shop" if price==0 else "UNLOCK FOR ₹ %d" % price))
+			_preview_status.visible = not owned
+			_preview_status.text = "FREE" if price == 0 else "₹ %d  or  %d token" % [price,int(row.token_cost)]
 			_preview_primary.text="EQUIPPED" if equipped else ("SELECT RUNNER" if owned else "VIEW IN SHOP")
 			_preview_primary.disabled=equipped or not is_instance_valid(_preview_actors.get(_preview_id))
 			break
@@ -789,7 +874,7 @@ func _scroll_to_skin(id:String) -> void:
 	await get_tree().process_frame
 	if current!="store":
 		return
-	var card:=_body.find_child("SkinCard_"+id,false,false) as Control
+	var card:=_body.find_child("SkinCard_"+id,true,false) as Control
 	if is_instance_valid(card):
 		_scroll.ensure_control_visible(card)
 
