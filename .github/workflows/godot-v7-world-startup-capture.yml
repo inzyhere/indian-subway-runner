@@ -5,6 +5,8 @@ on:
     paths:
       - "tools/test/procedural_variation_capture.gd"
       - "godot/tests/startup_pipeline_test.gd"
+      - "godot/scripts/save/player_selection.gd"
+      - "godot/project.godot"
       - ".github/workflows/godot-v7-world-startup-capture.yml"
 permissions:
   contents: read

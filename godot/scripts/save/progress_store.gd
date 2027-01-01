@@ -1,6 +1,7 @@
 extends RefCounted
 ## Offline-only earned rewards. Two checksummed generations; not cheat protection.
 const VERSION := 3
+const PlayerSelection = preload("res://scripts/save/player_selection.gd")
 const RunGeneration = preload("res://scripts/world/run_generation.gd")
 const MAX_COUNT := 1000000000
 const MAX_BOXES := 128
@@ -206,7 +207,15 @@ func load_progress() -> Dictionary:
 	elif bad:
 		recovery = "backup_recovered" if active_slot >= 0 else "both_unreadable"
 		read_only = active_slot < 0
+	selected_runner()
 	return data.duplicate(true)
+
+## Recheck the stable ConfigFile preference every run; ownership remains journal-authoritative.
+func selected_runner()->String:
+	if memory_only:
+		var candidate:=String(data.get("selected_outfit","classic"))
+		return candidate if PlayerSelection.valid_outfit(candidate,data.get("owned_outfits",[])) else PlayerSelection.DEFAULT_OUTFIT
+	return PlayerSelection.resolve(data,directory,not read_only)
 
 func commit(next: Dictionary) -> bool:
 	if read_only or generation >= MAX_COUNT or not _valid_payload(next):
@@ -243,6 +252,7 @@ func commit(next: Dictionary) -> bool:
 	generation = gen
 	active_slot = slot
 	data = _normalize_payload(next)
+	selected_runner()
 	return true
 
 # v1 and v2 are accepted solely through the original checksum envelope.

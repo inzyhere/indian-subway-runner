@@ -16,6 +16,11 @@ func _run() -> void:
 	game.set_process(false)
 	game._reset_run(true,42)
 	game._story_voice.reset()
+	game._spawn_obstacle(0,"coach",-30.0,1.0)
+	var stationary:Dictionary=game._obstacles[-1]
+	game._check_train_warning(stationary)
+	require(not stationary.has("horn_node") and not stationary.has("wheel_node"),"stationary train has no fake moving audio")
+	game._story_voice.reset()
 	game._spawn_obstacle(1,"train",-60.0,1.18)
 	var e: Dictionary = game._obstacles[-1]
 	var train := e["node"] as Node3D

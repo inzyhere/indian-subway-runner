@@ -44,7 +44,14 @@ func _run()->void:
 	require(Style.minimum_touch_logical(Vector2(1080,2400),480)==96,"48dp at 480 dpi maps to 96 logical")
 	root.content_scale_size=Vector2i(720,1280)
 	root.content_scale_mode=Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
-	root.content_scale_aspect=Window.CONTENT_SCALE_ASPECT_EXPAND
+	root.content_scale_aspect=Window.CONTENT_SCALE_ASPECT_KEEP_WIDTH
+	require(Style.INK==Color("#141A24") and Style.NAVY_LIGHT==Color("#1E3A5F") and Style.GOLD==Color("#F59E0B"),"V8 semantic palette")
+	var primary:=Style.button("RUN",true)
+	require(primary.get_theme_color("font_color")==Style.INK,"amber primary dark text")
+	primary.free()
+	var secondary:=Style.button("SETTINGS",false,"",Style.SKY)
+	require(secondary.get_theme_color("font_color")==Style.PAPER,"cobalt action white text")
+	secondary.free()
 	var shell:=Shell.instantiate()
 	var hud:=Hud.instantiate()
 	var menu:=Menu.new()

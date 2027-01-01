@@ -93,7 +93,7 @@ func camera_offset(speed:float,grounded:bool,hit:float)->Vector3:
 	var shake:=maxf(_camera_impulse,hit)
 	return Vector3(cos(_phase*2.0)*shake*.024,(sin(_phase)*.012*s if grounded else 0.0)+sin(_phase*3.0)*shake*.042,0)
 func target_fov(speed:float)->float:
-	return 60.0+2.0*clampf((speed-18.0)/18.0,0.0,1.0)
+	return lerpf(60.0,86.0,smoothstep(22.0,36.0,speed))
 func foot_plant(pos:Vector3,grounded:bool,dusty:bool)->void:
 	if not grounded or not dusty or _emitters.is_empty():
 		return

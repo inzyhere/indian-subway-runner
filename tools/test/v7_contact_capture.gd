@@ -197,6 +197,36 @@ func _run()->void:
 	assert(game._phone_recovered and game._ui_flow.shell.current_screen()=="results")
 	await witness("11_phone_recovered_results")
 	await frames(40)
+	# V8 nonlethal first lateral scrape and repeat within recovery window.
+	prepare(18.0)
+	game._spawn_obstacle(2,"consist",-8.0)
+	await witness("12_side_train_before_swipe")
+	game._move_lane(1)
+	await step_frames(3)
+	assert(game._running and game._stumble_recovery>6.0)
+	await witness("13_first_scrape_stumble_live")
+	await step_frames(12)
+	assert(game._running and game._motor.lane==1)
+	await witness("14_recovered_previous_lane")
+	game._move_lane(1)
+	for i in range(8):
+		if game._running: await step_frames(1)
+	assert(game._caught_active and game._last_contact_metal)
+	await witness("15_second_scrape_caught")
+	await step_frames(35)
+	assert(game._phone_recovered)
+	await witness("16_second_scrape_results")
+	# Live, real speed witnesses use a fixture high score and elapsed clock;
+	# do not claim the full warm-up elapsed in the edited preview.
+	prepare(18.0)
+	game._score=1200.0
+	await step_frames(5)
+	assert(absf(game._speed-18.0)<0.001)
+	await witness("17_warmup_holds_speed")
+	game._run_elapsed=25.0
+	await step_frames(30)
+	assert(game._speed>18.015 and game._speed<18.025)
+	await witness("18_capped_acceleration")
 	print("V7_CONTACT_CAPTURE_PASS ",stages," actual stages; caught audio once")
 	game._prepare_capture_shutdown()
 	game.set_physics_process(false)

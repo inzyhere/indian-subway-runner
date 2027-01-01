@@ -1,4 +1,5 @@
 extends RefCounted
+const PlayerSelection=preload("res://scripts/save/player_selection.gd")
 const SkinData=preload("res://scripts/world/character_skin_data.gd")
 const LEGACY_IDS:Array[String]=["classic","metro","monsoon","sunset"]
 const _IDS:Array[String]=["classic","metro","monsoon","sunset","aarav","meera","anaya","kabir","kavya","rohan"]
@@ -58,7 +59,7 @@ static func rows(role:String="runner") -> Array[Dictionary]:
 		var s:=skin(id)
 		if role!="all" and not s.roles.has(role):
 			continue
-		out.append({"id":s.skin_id,"name":s.display_name,"desc":s.description,"color":s.accent_color,"cost":s.unlock_cost,"token_cost":s.token_cost,"portrait":s.portrait_icon,"character_id":s.character_id,"roles":s.roles,"rig_profile":s.rig_profile,"voice_bank":s.voice_bank,"is_unlocked":s.is_unlocked,"appearance":s.appearance})
+		out.append({"id":s.skin_id,"name":s.display_name,"desc":s.description,"color":s.accent_color,"cost":s.unlock_cost,"token_cost":s.token_cost,"portrait":s.portrait_icon,"character_id":s.character_id,"selected_character_id":PlayerSelection.identity(id) if s.roles.has("runner") else "","gender":"Female" if s.voice_bank=="adult_female" else "Male","roles":s.roles,"rig_profile":s.rig_profile,"voice_bank":s.voice_bank,"is_unlocked":s.is_unlocked,"appearance":s.appearance})
 	return out
 
 static func clear_cache()->void:

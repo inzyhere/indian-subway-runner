@@ -85,7 +85,7 @@ func request_slide() -> void:
 ## Called once before movement with the authoritative absolute solver's
 ## last support state. A command that cannot execute stays live for 0.15s.
 ## Latest vertical intent wins; no unsolicited auto-jump after long falls.
-func consume_pending(grounded: bool, h: float = STEP) -> String:
+func consume_pending(grounded: bool, h: float = STEP, coyote:bool=false) -> String:
 	if _pending_vertical.is_empty():
 		return ""
 	if _pending_remaining + INPUT_EPS < 0.0:
@@ -94,6 +94,10 @@ func consume_pending(grounded: bool, h: float = STEP) -> String:
 	var accepted := ""
 	if _pending_vertical == "jump" and grounded and jump():
 		accepted = "jump"
+	elif _pending_vertical == "jump" and coyote and not grounded and vy<=0.0 and slide_ticks==0 and not fast_fall_slide:
+		vy=LAUNCH
+		air_ticks=0
+		accepted="jump"
 	elif _pending_vertical == "slide":
 		if grounded and slide_ticks == 0:
 			slide_ticks = SLIDE_TICKS

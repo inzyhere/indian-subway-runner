@@ -135,5 +135,11 @@
       "sha256": "af957393e858f2358ba8dffdc368a438cd4e361e80ef862b1231018f14e414ff"
     }
   ],
-  "adaptation": "Resample, recolor only saturated face pixels, crop original blank header, trim as 9-slices; no screenshot UI rasterization or copied commercial game art."
+  "adaptation": "Resample, recolor only saturated face pixels, crop original blank header, trim as 9-slices; no screenshot UI rasterization or copied commercial game art.",
+  "v8_surface_override": {
+    "scope": "button-*, panel-*, title-ribbon, stat-*, slider-*",
+    "source": "Project-original slate/cobalt/saffron rounded nine-slice surfaces replacing the original colored frames, original size contract retained",
+    "license": "CC0-1.0",
+    "toggle_note": "Recolored existing Gumdrop toggles; Gumdrop CC0 icons unchanged"
+  }
 }

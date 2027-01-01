@@ -12,7 +12,7 @@ var _screen: MeshInstance3D
 func configure() -> void:
 	name = "StoryPhone"
 	_body = _part("Case",Vector3(0.085,0.166,0.012),Color("#182b3d"))
-	_screen = _part("Screen",Vector3(0.075,0.151,0.002),Color("#43b1ad"))
+	_screen = _part("Screen",Vector3(0.075,0.151,0.002),Color("#355167"))
 	_screen.position.z = 0.007
 
 func _part(label:String,size:Vector3,color:Color)->MeshInstance3D:
@@ -53,8 +53,15 @@ func update_pose(runner:Node3D,owner:Node3D,runner_rig:Skeleton3D,owner_rig:Skel
 		wrist=rig.find_bone("Wrist.R")
 	if wrist>=0:
 		var pose:Transform3D=rig.global_transform*rig.get_bone_global_pose(wrist)
-		global_position=pose.origin
+		# Derive the display prop's static presentation socket from this
+		# rig's palm proportions, not the wrist joint centre. This is ordinary
+		# isolated prop attachment; no transfer/interaction motion is authored.
+		var middle:=rig.find_bone("Middle1.R")
+		var palm_length:=0.085
+		if middle>=0:
+			palm_length=clampf(rig.get_bone_rest(middle).origin.length(),0.075,0.115)
 		global_basis=pose.basis.orthonormalized()
+		global_position=pose.origin+global_basis*Vector3(0.0,palm_length*0.72,0.022)
 	else:
 		global_position=actor.global_position+Vector3(0.32,0.95,0.0)
 		global_basis=actor.global_basis.orthonormalized()

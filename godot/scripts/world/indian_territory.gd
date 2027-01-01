@@ -60,7 +60,7 @@ func _prepare() -> void:
 		material.normal_texture=load("res://assets/textures/territory/"+key+"_normal.jpg")
 		material.normal_scale=0.52
 		material.texture_repeat=true
-		material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		_terrain_materials[key]=material
 
 func _row(p: Vector3, size: Vector3, color: Color, yaw: float = 0.0) -> Dictionary:

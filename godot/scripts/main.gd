@@ -107,6 +107,11 @@ var _ui_flow := ArcadeGameBridge.new()
 var _run_new_best := false
 var _headstart_timer := 0.0
 var _stumble_timer := 0.0
+const STUMBLE_RECOVERY_SECONDS:=7.0
+const WARMUP_SECONDS:=25.0
+var _stumble_recovery:=0.0
+var _run_elapsed:=0.0
+var _stumble_vignette:ColorRect
 var _player_anim: AnimationPlayer
 var _runner_skeleton: Skeleton3D
 var _runner_foot_left := -1
@@ -449,6 +454,10 @@ func _physics_process(delta: float) -> void:
 		_status_timer -= dt
 		if _status_timer <= 0.0:
 			_status_label.text = ""
+	_run_elapsed+=dt
+	_stumble_recovery=maxf(0.0,_stumble_recovery-dt)
+	if is_instance_valid(_stumble_vignette):
+		_stumble_vignette.modulate.a=clampf(_stumble_timer/.35,0.0,1.0)
 	if _headstart_timer > 0.0:
 		_speed=move_toward(_speed,30.0,dt*9.0)
 	elif _boost_timer > 0.0:
@@ -457,9 +466,10 @@ func _physics_process(delta: float) -> void:
 		if _speed > MAX_SPEED:
 			_speed = max(MAX_SPEED, _speed - dt * 1.2)
 		elif _speed < START_SPEED:
-			_speed = minf(START_SPEED,_speed+dt*OpeningMotion.LAUNCH_ACCEL)
+			_speed = minf(START_SPEED,_speed+dt*2.2)
 		else:
-			_speed = move_toward(_speed, score_speed_target(_score), dt * 0.52)
+			var target:=score_speed_target(_score) if _run_elapsed>=WARMUP_SECONDS else START_SPEED
+			_speed = move_toward(_speed,target,dt*(1.8 if _speed>target else 0.020))
 	_tick_score_delta = dt * _speed * float(_score_multiplier())
 	_score += _tick_score_delta
 	_headstart_timer=maxf(0.0,_headstart_timer-dt)
@@ -656,7 +666,7 @@ func _warm_mobile_visuals() -> void:
 		sample.position=old
 		completed+=1
 		_startup_overlay.report(.78+.21*completed/total,"Preparing railway materials…")
-	var selected:=String(_progress_data.get("selected_outfit","classic"))
+	var selected:=_progress.selected_runner()
 	var old_owner:=_selected_owner
 	for id in skins:
 		if _activate_game_skin(id):
@@ -843,7 +853,7 @@ func _build_world() -> void:
 		modifier.configure()
 		rig.skeleton_updated.connect(_flush_visual_foot)
 		_skin_bindings[id]={"actor":actor,"anim":animator,"rig":rig,"expression":expression,"stance":modifier,"left":rig.find_bone("Sole.L"),"right":rig.find_bone("Sole.R")}
-	if not _activate_game_skin(String(_progress_data.get("selected_outfit","classic"))):
+	if not _activate_game_skin(_progress.selected_runner()):
 		push_error("Invalid saved skin selection")
 		return
 	_magnet_visual = _create_powerup("magnet")
@@ -964,7 +974,7 @@ func _build_hud() -> void:
 	score_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	score_stack.add_theme_constant_override("separation", 2)
 	score_panel.add_child(score_stack)
-	_chapter_label = _make_label("CHAPTER 01 • PLATFORM 7", 14, Color(0.95,0.77,0.30))
+	_chapter_label = _make_label("CHAPTER 01 • THE CHASE", 14, Color(0.95,0.77,0.30))
 	_chapter_label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	_score_label = _make_label("SCORE 0", 24, Color.WHITE)
 	score_stack.add_child(_chapter_label)
@@ -1098,7 +1108,7 @@ func _build_hud() -> void:
 	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	story_box.add_child(kicker)
 
-	_story_title = _make_label("TICKET CHECK — PLATFORM 7", 27, Color(1.0, 0.84, 0.28, 1.0))
+	_story_title = _make_label("CHAPTER 01 — THE CHASE", 27, Color(1.0, 0.84, 0.28, 1.0))
 	_story_line = _make_label("A phone goes missing. Its owner gives chase!", 20, Color(0.96, 0.97, 1.0, 1.0))
 	_story_hint = _make_label("Dodge obstacles during the chase.", 17, Color(0.72, 0.82, 0.92, 1.0))
 	_story_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1236,6 +1246,10 @@ func _begin_progress_run() -> bool:
 	if not _retry_pending_save():
 		_status_label.text = "Previous run still saving. Try again."
 		return false
+	var selected:=_progress.selected_runner()
+	if _player_body!=_skin_manager.actor(selected) and not _activate_game_skin(selected):
+		_status_label.text = "Cannot start: selected runner unavailable."
+		return false
 	var use_headstart := _use_headstart_next_run
 	_progress_run_id = _progress.begin_run(use_headstart,_current_preferences(),_generation)
 	if _progress_run_id <= 0:
@@ -1320,6 +1334,8 @@ func _set_preference(key:String,value:Variant)->void:
 		_progress_data=updated
 		_progress_status.text="Setting applied for this session; save unavailable."
 	_apply_audio_preferences()
+	if key=="effects_volume" and not _effects_enabled():
+		_stop_train_horns()
 	if key=="graphics_quality": _apply_graphics_preferences()
 	if key=="subtitles": _ui_flow.set_caption("")
 
@@ -1591,7 +1607,7 @@ func _build_character(path: String, color: Color) -> Node3D:
 	return root
 
 func _activate_owner(id:String)->bool:
-	if not SkinCatalog.valid_pair(String(_progress_data.get("selected_outfit","classic")),id):
+	if not SkinCatalog.valid_pair(_progress.selected_runner(),id):
 		return false
 	var next:Node3D=_owner_manager.activate(id)
 	if next==null:
@@ -1611,7 +1627,7 @@ func _activate_owner(id:String)->bool:
 
 func _choose_owner_for_seed(seed_value:int)->void:
 	var eligible:Array[String]=[]
-	var runner:=String(_progress_data.get("selected_outfit","classic"))
+	var runner:=_progress.selected_runner()
 	for id in SkinCatalog.ids("owner"):
 		if SkinCatalog.valid_pair(runner,id):
 			eligible.append(id)
@@ -1920,7 +1936,12 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 		if wires != null:
 			wires.visible = true
 	_run_seed = int(_generation["seed"])
+	_skin_manager.set_running(false)
 	_owner_manager.set_running(false)
+	# Reassert the persisted identity on every reset; only the owner is seeded.
+	if not _activate_game_skin(_progress.selected_runner()):
+		push_error("Selected runner missing from prewarmed roster")
+		return
 	_choose_owner_for_seed(_run_seed)
 	_crowd.reset()
 	_station_variants.apply(int(_generation["station"]))
@@ -1936,6 +1957,9 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_magnet_timer = 0.0
 	_headstart_timer = 0.0
 	_stumble_timer = 0.0
+	_stumble_recovery=0.0
+	_run_elapsed=0.0
+	if is_instance_valid(_stumble_vignette): _stumble_vignette.modulate.a=0.0
 	_run_new_best = false
 	_magnet_duration = 10.0 + 2.0 * float(_progress_data.get("magnet_level",0))
 	_gift_count = 0
@@ -2061,7 +2085,7 @@ func _start_story_intro(seed_override: int = -1,story_mode:String="auto") -> voi
 	_home_title.visible = false
 	_start_button.visible = false
 	_bottom_hud.visible = true
-	_status_label.text = "CHAPTER 01 • PLATFORM 7"
+	_status_label.text = "CHAPTER 01 • THE CHASE"
 	if not _opening_full:
 		_story_voice.play_event("case_intro")
 	_play_animation(_player_anim, "idle", 1.0)
@@ -2140,7 +2164,7 @@ func _resume_cinematic_gait(animator:AnimationPlayer)->void:
 
 func _cinematic_crowd_attention()->void:
 	if not _opening_full:return
-	var amount:=smoothstep(3.1,3.8,_opening_elapsed)*(1.0-smoothstep(4.5,5.6,_opening_elapsed))
+	var amount:=smoothstep(StoryTimeline.REACTION_START,StoryTimeline.REACTION_START+0.7,_opening_elapsed)*(1.0-smoothstep(StoryTimeline.PREP_START-0.7,StoryTimeline.PREP_START+0.4,_opening_elapsed))
 	for row in _crowd.actors:
 		if String(row["clip"])!="idle":continue
 		var actor:=row["actor"] as Node3D
@@ -2165,7 +2189,7 @@ func _update_opening(delta: float,skipping:bool=false) -> void:
 		var glance_phase:=clampf((launch_elapsed-.68)/1.54,0.0,1.0)
 		var glance:=0.53*sin(PI*glance_phase)
 		if _opening_full and _opening_elapsed<StoryTimeline.LAUNCH_START:
-			glance=0.22*sin(PI*clampf((_opening_elapsed-3.1)/2.9,0.0,1.0))
+			glance=0.22*sin(PI*clampf((_opening_elapsed-StoryTimeline.REACTION_START)/(StoryTimeline.LAUNCH_START-StoryTimeline.REACTION_START),0.0,1.0))
 		_inzy_expression.set_glance(glance)
 	# The incident is implied through a cutaway; animate no handoff action.
 	_pose_cinematic_actor(_player,_player_body,_player_anim,runner_state)
@@ -2344,6 +2368,7 @@ func _begin_caught() -> void:
 		return
 	_running=false
 	_caught_active=true
+	if is_instance_valid(_stumble_vignette): _stumble_vignette.modulate.a=0.0
 	_haptic_feedback(70)
 	_caught_elapsed=0.0
 	_caught_owner_start=_pursuer.position
@@ -2498,7 +2523,9 @@ func _end_run() -> void:
 	_ui_flow.sync()
 
 func _move_lane(direction: int) -> void:
-	if _running:
+	if _running and _stumble_timer<=0.0:
+		if absf(float(LANES[_motor.lane])-_motor.x)>0.3 and direction*(float(LANES[_motor.lane])-_motor.x)>0.0:
+			return
 		var previous_lane: int = _motor.lane
 		_motor.move(direction)
 		if previous_lane != _motor.lane:
@@ -2540,7 +2567,7 @@ func _roll_clearance_blocked(delta: float) -> bool:
 	return false
 
 static func score_speed_target(score: float) -> float:
-	return START_SPEED+minf(MAX_SPEED-START_SPEED,maxf(0.0,score)/200.0)
+	return START_SPEED+minf(MAX_SPEED-START_SPEED,maxf(0.0,score)/1100.0)
 
 func _game_run_rate(speed: float) -> float:
 	# The world accelerates far beyond a human speed; gait cadence does not.
@@ -2555,7 +2582,7 @@ func _update_player(delta: float) -> void:
 	_flush_visual_foot()
 	# Process buffered vertical intent only against authoritative support.
 	# Previous sweep samples were captured before the new pose.
-	var action: String = _motor.consume_pending(_support_solver.grounded,delta)
+	var action: String = _motor.consume_pending(_support_solver.grounded,delta,_support_solver.can_jump())
 	if action == "jump":
 		_field_audio.action("jump",_roof_floor>0.05)
 		_field_audio.cloth()
@@ -2563,7 +2590,7 @@ func _update_player(delta: float) -> void:
 		_field_audio.action("roll",_roof_floor>0.05)
 		_field_audio.cloth()
 	var landing_from_fast_fall: bool = _motor.fast_fall_slide
-	var jump_requested: bool = _support_solver.grounded and _motor.vy>0.0
+	var jump_requested: bool = _support_solver.can_jump() and (action=="jump" or (_support_solver.grounded and _motor.vy>0.0))
 	var previous_x:float=_motor.x
 	_motor.step_lateral(delta,_roll_clearance_blocked(delta))
 	_update_roof_support(delta,previous_x,jump_requested,landing_from_fast_fall)
@@ -3244,7 +3271,7 @@ func _prepare_train_audio(train: Node3D) -> void:
 	horn.stream=TRAIN_HORN
 	horn.unit_size=14.0
 	horn.max_distance=46.0
-	horn.volume_db=-12.0
+	horn.volume_db=-16.0
 	train.add_child(horn)
 	var wheels:=AudioStreamPlayer3D.new()
 	wheels.name="RecordedRollingTrain"
@@ -3253,7 +3280,7 @@ func _prepare_train_audio(train: Node3D) -> void:
 	wheels.position=Vector3(0,0.4,0)
 	wheels.unit_size=18.0
 	wheels.max_distance=55.0
-	wheels.volume_db=-3.0
+	wheels.volume_db=-11.0
 	train.add_child(wheels)
 
 func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 1.0, roof: bool = false) -> void:
@@ -3508,6 +3535,9 @@ func _check_collisions() -> void:
 		match int(event["rank"]):
 			0:
 				if not bool(e["hit"]):
+					if _is_train_side_scrape(event) and _stumble_recovery<=0.0:
+						_resolve_side_scrape(event)
+						break # remaining pickups/contacts sampled the discarded lateral trajectory
 					e["hit"] = true
 					_resolve_terminal_contact(event)
 					_hit_obstacle()
@@ -3540,6 +3570,58 @@ static func _earlier_contact(a:Dictionary,b:Dictionary)->Dictionary:
 	if a.is_empty() or float(b["time"])<float(a["time"]):
 		return b
 	return a
+
+# A genuine lateral face entry well inside a train's longitudinal body is
+# recoverable. Front/rear, corners, overlaps, supports and ordinary barriers
+# stay lethal. The same swept AABB normal supplies both zones.
+func _is_train_side_scrape(event:Dictionary)->bool:
+	var entry:Dictionary=event["entry"]
+	var node:=entry["node"] as Node3D
+	if not HazardProfiles.is_train(String(entry["kind"])) or bool(entry.get("roof",false)):
+		return false
+	var normal:Vector3=event["normal"]
+	if absf(normal.x)<0.9 or float(event["depth"])>0.001:
+		return false
+	if (_motor.x-_previous_feet.x)*normal.x>=-0.001:
+		return false
+	var z:=lerpf(float(entry.get("previous_z",node.position.z)),node.position.z,float(event["t"]))
+	return absf(z)<float(entry["half_length"])-0.35
+
+func _resolve_side_scrape(event:Dictionary)->void:
+	var entry:Dictionary=event["entry"]
+	var normal:Vector3=event["normal"]
+	var t:=clampf(float(event["t"]),0.0,1.0)
+	# Undo lateral overshoot only. Longitudinal world and pickups do not
+	# rewind during this nonterminal hit, so the obstacle cannot teleport.
+	_motor.x=lerpf(_previous_feet.x,_motor.x,t)+normal.x*0.012
+	_motor.lane=clampi(int(entry["lane"])+int(signf(normal.x)),0,2)
+	_motor.vx=0.0
+	_lane=_motor.lane
+	_player.position.x=_motor.x
+	_player_body.rotation.z=0.0
+	_roof_transfer.reset()
+	_stumble_timer=0.35
+	_stumble_recovery=STUMBLE_RECOVERY_SECONDS
+	_gap=1.0
+	_camera_shake=0.35
+	_gesture.cancel_all()
+	_motor.cancel_pending_input()
+	_field_audio.action("impact",true)
+	_story_voice.play_event("near_miss")
+	_haptic_feedback(40)
+	_announce("STUMBLE • KEEP CLEAR",1.0)
+	if not is_instance_valid(_stumble_vignette):
+		_stumble_vignette=ColorRect.new()
+		_stumble_vignette.name="StumbleWarning"
+		_stumble_vignette.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		_stumble_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var shader:=Shader.new()
+		shader.code="shader_type canvas_item; render_mode unshaded; void fragment(){ float rim=smoothstep(0.42,0.70,length(UV-vec2(0.5))); COLOR=vec4(0.94,0.12,0.15,rim*0.55*COLOR.a); }"
+		var mat:=ShaderMaterial.new()
+		mat.shader=shader
+		_stumble_vignette.material=mat
+		_hud.add_child(_stumble_vignette)
+	_stumble_vignette.modulate.a=1.0
 
 func _resolve_terminal_contact(event:Dictionary)->void:
 	var t:=clampf(float(event["t"]),0.0,1.0)
@@ -3719,7 +3801,7 @@ func _voices_enabled()->bool:
 	return presentation_audio_enabled and bool(_progress_data.get("voices",_progress_data.get("effects",true))) and int(_progress_data.get("voice_volume",100))>0
 
 func _effects_enabled() -> bool:
-	return presentation_audio_enabled and bool(_progress_data["effects"])
+	return presentation_audio_enabled and bool(_progress_data["effects"]) and int(_progress_data.get("effects_volume",100))>0
 
 func _on_story_cue_started(id: String, audio_playing: bool) -> void:
 	if _capture_original_audio:
@@ -3736,7 +3818,10 @@ func _check_train_warning(entry: Dictionary) -> void:
 		return
 	entry["warned"] = true
 	_story_voice.play_event("incoming_train")
-	if not _effects_enabled():
+	# Only oncoming/moving stock has a real horn and wheel sound. Stationary
+	# coaches remain quiet, and adjacent trains share a bounded onset budget.
+	var moving:=float(entry.get("move_speed",0.0))>0.0 or float(entry.get("approach_ratio",1.0))>1.0
+	if not moving or not _effects_enabled() or not is_instance_valid(_audio) or not _audio.admit_train_sound():
 		return
 
 	var horn:=train.get_node("ApproachWarningHorn") as AudioStreamPlayer3D

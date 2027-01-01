@@ -69,6 +69,15 @@ func _run() -> void:
 	assert(absf(mesh_node.get_aabb().size.x*.5-Ground.RAIL_HEAD_HALF_WIDTH)<.0002)
 	assert(absf(mesh_node.get_aabb().end.y-Aligned.RAIL_TOP)<.0002)
 	rail_kit.free()
+	# Keep the contact plane just above both the actual ballast and sleeper
+	# receivers, not at the floating rail-head plane.
+	var sleepers:Node3D=(load("res://assets/models/modular20/WeatheredSleepers.glb") as PackedScene).instantiate()
+	var sleeper_max:=0.0
+	for child in sleepers.find_children("*","MeshInstance3D",true,false):
+		sleeper_max=maxf(sleeper_max,(child.transform*child.get_aabb()).end.y)
+	assert(Ground.SHADOW_Y>sleeper_max and Ground.SHADOW_Y-sleeper_max<.025)
+	assert(Ground.SHADOW_Y<Datum.TOP-.08)
+	sleepers.free()
 	for vehicle in [["train",Profiles.TRAIN_MODEL],["metro",Profiles.METRO_MODEL],["engine",Profiles.ENGINE_MODEL],["diesel",Profiles.DIESEL_MODEL],["icf",Profiles.COACH_MODEL],["lhb",Profiles.LHB_MODEL]]:
 		var kind:String=vehicle[0]
 		for lod in [false,true]:

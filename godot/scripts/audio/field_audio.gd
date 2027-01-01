@@ -37,6 +37,7 @@ var jump_events := 0
 var roll_events := 0
 var coin_events := 0
 var _enabled := true
+var _voice_enabled := true
 var _paused := false
 var _active := false
 var _menu_ambience := false
@@ -81,9 +82,14 @@ func configure() -> void:
 func set_enabled(value: bool) -> void:
 	_enabled = value
 	if not value:
-		_stop()
+		_stop_effects()
 	elif (_active or _menu_ambience) and not _paused:
 		_start_ambience()
+
+func set_voice_enabled(value: bool) -> void:
+	_voice_enabled=value
+	if not value and is_instance_valid(_reaction):
+		_reaction.stop()
 
 func set_paused(value: bool) -> void:
 	_paused = value
@@ -129,9 +135,13 @@ func _start_ambience() -> void:
 	if not _birds.playing:
 		_birds.play()
 
-func _stop() -> void:
-	for p in [_step, _station, _birds, _reaction, _coin, _action, _breath, _cloth, _feedback_voice]:
+func _stop_effects() -> void:
+	for p in [_step, _station, _birds, _coin, _action, _breath, _cloth, _feedback_voice]:
 		p.stop()
+
+func _stop() -> void:
+	_stop_effects()
+	_reaction.stop()
 
 func reset() -> void:
 	_menu_ambience = false
@@ -262,7 +272,7 @@ func cloth() -> void:
 		cloth_events += 1
 
 func reaction() -> void:
-	if _enabled and not _paused and _active:
+	if _voice_enabled and not _paused and _active:
 		_reaction.stream = _clips["reaction"]
 		_reaction.play()
 

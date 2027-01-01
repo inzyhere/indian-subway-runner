@@ -11,6 +11,19 @@ func frames(count:int)->void:
 	for i in range(count):
 		await process_frame
 
+func wait_story_elapsed(seconds:float)->void:
+	for i in range(900):
+		if game._opening_elapsed>=seconds and game._opening_active:return
+		assert(game._opening_active,"Opening ended before planned story witness")
+		await process_frame
+	assert(false,"Story witness timed out")
+
+func wait_running()->void:
+	for i in range(1200):
+		if game._running and not game._opening_active:return
+		await process_frame
+	assert(false,"Gameplay handoff timed out")
+
 func press_button(parent:Node,label:String)->void:
 	var button:=parent.find_child(label,true,false) as Button
 	assert(is_instance_valid(button) and button.is_visible_in_tree() and not button.disabled,"Missing or disabled real button "+label)
@@ -213,16 +226,17 @@ func _run()->void:
 	game._territory.reseed(421337)
 	game._capture_witness_enabled=true
 	press_button(shell,"TapToRun")
-	await frames(34)
+	await wait_story_elapsed(1.0)
 	assert(game._opening_active and game._opening_full and not game._running)
 	await witness("13_story_start")
-	await frames(22)
+	await wait_story_elapsed(2.9)
 	assert(game._opening_active)
 	await witness("13a_full_cinematic_characters")
-	await frames(48)
+	await wait_story_elapsed(4.98)
 	assert(game._phone.holder==game._phone.Holder.RUNNER)
 	await witness("14_owner_reaction")
-	await frames(160)
+	await wait_running()
+	await frames(12)
 	assert(game._running and hud.is_visible_in_tree())
 	await witness("15_play")
 	press_button(hud,"Pause")

@@ -22,7 +22,7 @@ static func build(segment: Node3D, variant: int) -> void:
 		mat.albedo_color = Color(0.45,0.37,0.28)
 		mat.albedo_texture = preload("res://assets/textures/territory/rock_ground_02_albedo.jpg")
 		mat.uv1_scale = Vector3(6,5,1)
-		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		mat.roughness = 0.95
 		ground.material_override = mat
 		ground.position = Vector3(side * 19.0, GROUND_Y, 0.0)

@@ -15,3 +15,8 @@ separate BGM/SFX buses, independent
 music/effects toggles and Android focus handling. The boy is initially startled,
 then turns the pursuit into a defiant, energetic escape. The music supports
 that emotional shift without overwhelming recorded railway sound.
+
+v8 retains this existing licensed original soundtrack, but differentiates
+phases by a smooth low-pass tone filter (home 3.2 kHz, cinematic 4.3 kHz,
+run 6.7 kHz, pause 950 Hz and results 1.7 kHz), gain ramp and Voice sidechain
+compression. No substitute recordings or synthetic music were introduced.

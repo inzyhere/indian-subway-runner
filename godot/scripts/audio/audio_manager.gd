@@ -7,6 +7,12 @@ const CINEMA_MUSIC_DB := -28.0
 const RESULTS_MUSIC_DB := -32.0
 const PAUSE_MUSIC_DB := -34.0
 const DUCK_DB := 5.0
+const TRAIN_SOUND_COOLDOWN := 3.0
+const FILTER_HOME_HZ := 3200.0
+const FILTER_RUN_HZ := 6700.0
+const FILTER_CINEMA_HZ := 4300.0
+const FILTER_PAUSE_HZ := 950.0
+const FILTER_RESULTS_HZ := 1700.0
 const TRAFFIC_VOICES := 2
 const TRAFFIC_RANGE := 34.0
 const VENDOR_RANGE := 18.0
@@ -14,9 +20,13 @@ const TRAFFIC_COOLDOWN := 8.0
 const VENDOR_COOLDOWN := 16.0
 const SOURCE_ROOT := "res://assets/audio/environment/real/"
 const TRAFFIC_CLIP := SOURCE_ROOT + "spatial_truck_pass.ogg"
+const ROAD_HORN_CLIP := SOURCE_ROOT + "india_road_horn.ogg"
 const MARKET_CLIP := SOURCE_ROOT + "spatial_indian_street.ogg"
 const MAGNET_CLIP := SOURCE_ROOT + "magnet_transformer_loop.ogg"
 var _music: AudioStreamPlayer
+var _music_filter: AudioEffectLowPassFilter
+var _music_cutoff := FILTER_HOME_HZ
+var _last_train_sound := -100000.0
 var _field: Node
 var _story: Node
 var _night: AudioStreamPlayer
@@ -25,6 +35,11 @@ var _player: Node3D
 var _traffic: Array[AudioStreamPlayer3D] = []
 var _traffic_targets: Array[Node3D] = []
 var _last_traffic: Dictionary = {}
+var _road_horn: AudioStreamPlayer3D
+var _road_horn_target: Node3D
+var _road_horn_stream: AudioStream
+var _road_horn_next := 5.0
+var road_horn_events := 0
 var _vendor: AudioStreamPlayer3D
 var _vendor_target: Node3D
 var _magnet: AudioStreamPlayer3D
@@ -62,11 +77,41 @@ static func ensure_bus_layout() -> void:
 			AudioServer.set_bus_name(index,bus_name)
 		AudioServer.set_bus_send(index,pair[1])
 
+# Keep historical BGM bus ID for existing saves and all routes. The Voice
+# sidechain is signal-driven (not an invented cue), with gentle compression
+# in addition to the existing bounded transient foley duck envelope.
+static func _ensure_music_effects() -> AudioEffectLowPassFilter:
+	var index := AudioServer.get_bus_index(&"BGM")
+	var filter: AudioEffectLowPassFilter
+	var compressor: AudioEffectCompressor
+	for i in range(AudioServer.get_bus_effect_count(index)):
+		var effect:=AudioServer.get_bus_effect(index,i)
+		if effect is AudioEffectLowPassFilter:
+			filter=effect
+		elif effect is AudioEffectCompressor:
+			compressor=effect
+	if filter==null:
+		filter=AudioEffectLowPassFilter.new()
+		filter.cutoff_hz=FILTER_HOME_HZ
+		filter.resonance=0.45
+		AudioServer.add_bus_effect(index,filter)
+	if compressor==null:
+		compressor=AudioEffectCompressor.new()
+		compressor.sidechain=&"Voice"
+		compressor.threshold=-26.0
+		compressor.ratio=1.7
+		compressor.attack_us=16000.0
+		compressor.release_ms=350.0
+		compressor.mix=0.65
+		AudioServer.add_bus_effect(index,compressor)
+	return filter
+
 func configure(music: AudioStreamPlayer,field: Node,story: Node,night: AudioStreamPlayer,player: Node3D,generic_sfx: AudioStreamPlayer=null) -> void:
 	if _configured:
 		return
 	_configured=true
 	ensure_bus_layout()
+	_music_filter=_ensure_music_effects()
 	_music=music
 	_field=field
 	_story=story
@@ -85,10 +130,12 @@ func configure(music: AudioStreamPlayer,field: Node,story: Node,night: AudioStre
 	# All nodes and streams prewarmed once. Absent licensed assets stay silent.
 	_traffic_stream=_load_stream(TRAFFIC_CLIP,false)
 	_vendor_stream=_load_stream(MARKET_CLIP,false)
+	_road_horn_stream=_load_stream(ROAD_HORN_CLIP,false)
 	_magnet_stream=_load_stream(MAGNET_CLIP,true)
 	for i in range(TRAFFIC_VOICES):
 		_traffic.append(_new_spatial("RoadPass%d"%i,_traffic_stream,&"Ambient",TRAFFIC_RANGE,10.0,-18.0))
 		_traffic_targets.append(null)
+	_road_horn=_new_spatial("IndianRoadHorn",_road_horn_stream,&"Ambient",TRAFFIC_RANGE,9.0,-17.0)
 	_vendor=_new_spatial("StallStreetBed",_vendor_stream,&"Ambient",VENDOR_RANGE,5.0,-23.0)
 	_magnet=_new_spatial("CarriedMagnetHum",_magnet_stream,&"Foley",12.0,3.0,-58.0)
 
@@ -121,16 +168,17 @@ func _new_spatial(label: String,stream: AudioStream,route: StringName,radius: fl
 func apply_settings(music_enabled: bool,sfx_enabled: bool,voice_enabled: Variant=null,music_volume: int=100,effects_volume: int=100,voice_volume: int=100) -> void:
 	if not _configured or _stopped:
 		return
-	_music_enabled=music_enabled
-	_sfx_enabled=sfx_enabled
+	_music_enabled=music_enabled and music_volume>0
+	_sfx_enabled=sfx_enabled and effects_volume>0
 	# Two-argument callers preserve the historical combined-control contract.
 	_voice_enabled=(sfx_enabled if voice_enabled==null else bool(voice_enabled)) and voice_volume>0
 	for pair:Array in [["BGM",music_volume],["SFX",effects_volume],["Voice",voice_volume]]:
 		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(pair[0]),linear_to_db(maxf(0.0001,float(clampi(pair[1],0,100))/100.0)))
 	_sync_bus_mutes()
-	_field.set_enabled(sfx_enabled)
+	_field.set_enabled(_sfx_enabled)
+	_field.set_voice_enabled(_voice_enabled)
 	_story.set_audio_enabled(_voice_enabled)
-	if not sfx_enabled:
+	if not _sfx_enabled:
 		_stop_spatial()
 		_duck_seconds=0.0
 		if is_instance_valid(_night):
@@ -159,6 +207,7 @@ func set_lifecycle(paused: bool,backgrounded: bool) -> void:
 	for voice: AudioStreamPlayer3D in _traffic:
 		voice.stream_paused=freeze
 	_vendor.stream_paused=freeze
+	_road_horn.stream_paused=freeze
 	_magnet.stream_paused=freeze
 	_sync_music()
 
@@ -181,6 +230,16 @@ func _sync_music() -> void:
 	if not _music.playing and _music.stream!=null:
 		_music.play()
 	_music.stream_paused=false # explicit in-game pause retains calm BGM.
+
+# Approach audio is admitted only for visible moving trains, and at most
+# one train onset per cooldown. Captions may still warn of other hazards.
+func admit_train_sound() -> bool:
+	if not _configured or _stopped or not _sfx_enabled or _paused or _backgrounded:
+		return false
+	if _clock-_last_train_sound<TRAIN_SOUND_COOLDOWN:
+		return false
+	_last_train_sound=_clock
+	return true
 
 func request_duck(seconds: float=1.2) -> void:
 	if _configured and not _stopped and _sfx_enabled and not _paused and not _backgrounded:
@@ -224,11 +283,26 @@ func advance(dt: float,pursuit: bool,magnet_active: bool,traffic_rows: Array=[],
 				_refresh_spatial(traffic_rows,crowd_rows)
 	if not _backgrounded:
 		var target:=RUN_MUSIC_DB if pursuit and not _paused else HOME_MUSIC_DB
+		var filter_target:=FILTER_RUN_HZ if pursuit and not _paused else FILTER_HOME_HZ
 		match phase:
-			"cinema": target=CINEMA_MUSIC_DB
-			"pause": target=PAUSE_MUSIC_DB
-			"caught","results","rewards": target=RESULTS_MUSIC_DB
-			"run": target=RUN_MUSIC_DB+clampf((speed-18.0)/18.0,0.0,1.0)*2.0
+			"cinema":
+				target=CINEMA_MUSIC_DB
+				filter_target=FILTER_CINEMA_HZ
+			"pause":
+				target=PAUSE_MUSIC_DB
+				filter_target=FILTER_PAUSE_HZ
+			"caught","results","rewards":
+				target=RESULTS_MUSIC_DB
+				filter_target=FILTER_RESULTS_HZ
+			"run":
+				target=RUN_MUSIC_DB+clampf((speed-18.0)/18.0,0.0,1.0)*2.0
+				filter_target=FILTER_RUN_HZ
+		if _paused:
+			target=PAUSE_MUSIC_DB
+			filter_target=FILTER_PAUSE_HZ
+		_music_cutoff=lerpf(_music_cutoff,filter_target,1.0-exp(-dt*5.0))
+		if is_instance_valid(_music_filter):
+			_music_filter.cutoff_hz=_music_cutoff
 		_base_db=move_toward(_base_db,target,dt*5.0)
 		var actively_ducked: bool = not freeze and ((_sfx_enabled and _duck_seconds>0.0) or (_voice_enabled and _story.audible_cue_active()))
 		_duck_db=move_toward(_duck_db,DUCK_DB if actively_ducked else 0.0,dt*(45.0 if actively_ducked else 8.0))
@@ -248,6 +322,12 @@ func _follow_active_sources() -> void:
 			_traffic_targets[i]=null
 		else:
 			voice.global_position=target.global_position
+	if not _road_horn.playing or not _actor_ok(_road_horn_target,TRAFFIC_RANGE):
+		if _road_horn.playing:
+			_road_horn.stop()
+		_road_horn_target=null
+	else:
+		_road_horn.global_position=_road_horn_target.global_position
 	if not _vendor.playing or not _actor_ok(_vendor_target,VENDOR_RANGE):
 		if _vendor.playing:
 			_vendor.stop()
@@ -286,6 +366,26 @@ func _refresh_spatial(traffic_rows: Array,crowd_rows: Array) -> void:
 				_traffic_targets[i]=nearest
 				_last_traffic[nearest.get_instance_id()]=_clock
 				traffic_events+=1
+	# One occasional independently attenuated road horn, from an actual
+	# visible passing road actor. Never combine voices on every car.
+	if _road_horn_stream!=null and not _road_horn.playing and _clock>=_road_horn_next:
+		var nearest: Node3D
+		var best:=26.0*26.0
+		for row: Dictionary in traffic_rows:
+			var actor:=row.get("actor") as Node3D
+			if not _actor_ok(actor,26.0):
+				continue
+			var d:=_player.global_position.distance_squared_to(actor.global_position)
+			if d<best:
+				best=d
+				nearest=actor
+		if is_instance_valid(nearest):
+			_road_horn.global_position=nearest.global_position
+			_road_horn.play()
+			_road_horn_target=nearest
+			road_horn_events+=1
+			# Vary cooldown predictably without affecting gameplay PRNG.
+			_road_horn_next=_clock+11.0+float((road_horn_events*7)%5)
 	if _vendor_stream!=null and not _vendor.playing and _clock-_last_vendor>=VENDOR_COOLDOWN:
 		var nearest: Node3D
 		var best:=VENDOR_RANGE*VENDOR_RANGE
@@ -327,6 +427,9 @@ func _stop_spatial() -> void:
 	for i in range(_traffic.size()):
 		_traffic[i].stop()
 		_traffic_targets[i]=null
+	if is_instance_valid(_road_horn):
+		_road_horn.stop()
+	_road_horn_target=null
 	if is_instance_valid(_vendor):
 		_vendor.stop()
 	_vendor_target=null
@@ -339,6 +442,8 @@ func reset_sources() -> void:
 		return
 	_stop_spatial()
 	_last_traffic.clear()
+	_last_train_sound=-100000.0
+	_road_horn_next=5.0
 	_clock=0.0
 	_last_vendor=-100000.0
 	_duck_seconds=0.0
@@ -351,6 +456,8 @@ func shutdown() -> void:
 	_stop_spatial()
 	for p: AudioStreamPlayer3D in _traffic:
 		p.stream=null
+	_road_horn.stream=null
+	_road_horn_stream=null
 	_vendor.stream=null
 	_magnet.stream=null
 	_traffic_stream=null

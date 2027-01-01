@@ -27,7 +27,7 @@ static func box(size:Vector3,sheet:String,slot:int,grime:bool=false)->ArrayMesh:
 	var origin:=Vector2(float(slot%4)*.25,float(slot/4)*.25) if sheet=="prop_atlas" else Vector2(0,float(slot)*.25)
 	if sheet=="prop_atlas":
 		origin.y=float(floori(float(slot)/4.0))*.25
-	const PAD:=.009
+	const PAD:=.015625 # 32px @ 2048, 16px @ 1024; match dilation
 	for i in range(uv.size()):
 		uv[i]=origin+Vector2(PAD,PAD)+uv[i]*(cell-Vector2(PAD*2,PAD*2))
 		var value:=lerpf(.64,1.0,clampf((v[i].y+size.y*.5)/.5,0.0,1.0)) if grime else 1.0

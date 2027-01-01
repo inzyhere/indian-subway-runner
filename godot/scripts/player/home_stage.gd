@@ -7,8 +7,10 @@ const PLATFORM_TOP := 0.52
 const ACTOR_STAGE_Y := PLATFORM_TOP-0.11+0.015
 ## The inner walkway at positive Z is clear of the authored station
 ## booths, crates, bench footprints and canopy supports in every variant.
-const PLAYER_START := Vector3(-5.70,ACTOR_STAGE_Y,3.65)
-const OWNER_START := Vector3(-5.05,ACTOR_STAGE_Y,5.10)
+## The equipped runner is the foreground title actor. The seeded owner
+## stays behind so a changing chaser cannot look like a changing selection.
+const PLAYER_START := Vector3(-5.05,ACTOR_STAGE_Y,5.10)
+const OWNER_START := Vector3(-5.70,ACTOR_STAGE_Y,3.65)
 const CAMERA := Vector3(-5.40,2.40,8.60)
 const TARGET := Vector3(-5.37,1.70,4.40)
 const FOV := 60.0

@@ -38,9 +38,13 @@ func _check_pure_timeline()->void:
 	require(float(home["player"]["position"].x)<-5.0 and float(home["detective"]["position"].x)<-5.0,"both actors wait off the running lanes")
 	require(absf(float(home["player"]["yaw"])-float(home["detective"]["yaw"]))<1.0,"no opposing face-off")
 	require(home["player"]["pose_time"]!=home["detective"]["pose_time"],"independent everyday idle clocks")
+	require((home["player"]["position"] as Vector3).distance_to(home["camera"])<(home["detective"]["position"] as Vector3).distance_to(home["camera"]),"equipped runner is foreground title actor, not seeded owner")
 	var before:=timeline.full_sample(Timeline.LAUNCH_START-STEP,base)
 	var seam:=timeline.full_sample(Timeline.LAUNCH_START,base)
 	require(float(before["fade"])>.95 and float(seam["fade"])>.99,"platform-to-chase editorial cut hidden, not visible actor teleport")
+	require(Timeline.TOTAL_SECONDS>=10.0 and Timeline.TOTAL_SECONDS<=25.0,"full opening duration within product spec")
+	var reaction:=timeline.full_sample(Timeline.REACTION_START+0.8,base)
+	require(reaction["detective"]["animation"]=="owner_react" and float(reaction["fov"])<60.0,"held owner reaction in focused cinematic framing")
 	var transfer:=timeline.full_sample(Timeline.TRANSFER_AT,base)
 	require(float(transfer["fade"])>.99,"fictional holder change happens behind environmental cut")
 	require(float(timeline.short_sample(Timeline.SHORT_TRANSFER_AT,base)["fade"])>.99,"returning story also obscures incident")
@@ -51,7 +55,7 @@ func _check_pure_timeline()->void:
 		var short:=timeline.short_sample(t,base)
 		for actor in ["player","detective"]:
 			require(expanded[actor]["position"].is_equal_approx(short[actor]["position"]) and expanded[actor]["velocity"].is_equal_approx(short[actor]["velocity"]) and absf(float(expanded[actor]["pose_time"])-float(short[actor]["pose_time"]))<.0001,"same final movement and gait clock after editorial cut")
-	var shots: Array[float]=[0.8,1.7,2.8,3.7,5.6,7.2]
+	var shots: Array[float]=[0.8,2.8,4.1,5.5,8.0,10.1]
 	for i in range(shots.size()):
 		require(int(timeline.full_sample(shots[i],base)["phase"])==i,"all six authored story phases")
 	# Real portrait ratios, central 80% of both projected head positions on
@@ -59,7 +63,7 @@ func _check_pure_timeline()->void:
 	for aspect in [9.0/16.0,720.0/1604.0]:
 		for tick in range(roundi(Timeline.LAUNCH_START/STEP)):
 			var t:=float(tick)*STEP
-			if t>=2.5 and t<3.1:continue
+			if t>=Timeline.CUT_START and t<Timeline.REACTION_START:continue
 			var shot:=timeline.full_sample(t,base)
 			for actor in ["player","detective"]:
 				var p:=projected_head(shot,actor,aspect)
@@ -117,7 +121,7 @@ func _assert_stage_geometry(game:Node)->void:
 				break
 		var boxes:=_stage_boxes(world)
 		require(boxes.size()>0,"actual nearby platform and prop bounds were collected")
-		for t:float in [0.0,1.4,2.4,3.1,4.8,5.5]:
+		for t:float in [0.0,1.4,3.0,4.6,6.1,8.5]:
 			var shot:=timeline.full_sample(t,Vector3(0.0,4.8,6.8))
 			var eye:Vector3=shot["camera"]
 			for role in ["player","detective"]:
@@ -133,6 +137,14 @@ func _assert_stage_geometry(game:Node)->void:
 					require(blockers.is_empty(),"stage ray clear seed=%d t=%.2f %s: %s"%[seeds[j],t,role,str(blockers)])
 	game._reset_run(false,421337)
 	game._show_story(1)
+
+func _assert_prop_socket(game:Node,rig:Skeleton3D)->void:
+	var wrist:=rig.find_bone("Wrist.R")
+	require(wrist>=0,"story prop holder uses actual imported wrist joint")
+	if wrist<0:return
+	var world:Transform3D=rig.global_transform*rig.get_bone_global_pose(wrist)
+	var socket_distance:float=world.origin.distance_to(game._phone.global_position)
+	require(socket_distance>=0.05 and socket_distance<=0.12,"phone display socket rests in palm rather than wrist joint")
 
 func _assert_actual_head_projection(game:Node)->void:
 	var camera:Camera3D=game._camera
@@ -163,6 +175,7 @@ func _run()->void:
 	var runs:int=game._progress_data["runs"]
 	var segment:Vector3=game._track_segments[0].position
 	_assert_actual_head_projection(game)
+	_assert_prop_socket(game,game._owner_rig)
 	var home_elapsed:float=game._home_stage_elapsed
 	var home_actor:Vector3=game._player.position
 	var home_crowd_elapsed:float=game._crowd.elapsed
@@ -176,7 +189,7 @@ func _run()->void:
 	var next_id:int=game._progress_data["next_run_id"]
 	require(game._opening_full and is_equal_approx(game._opening_total,Timeline.TOTAL_SECONDS),"fresh user gets compact full story")
 	require(game._cinema_overlay.visible and game._phone.holder==game._phone.Holder.OWNER,"touch skip/pause present; owner begins holding prop")
-	ticks(game,roundi(2.6/STEP))
+	ticks(game,roundi((Timeline.TRANSFER_AT-0.2)/STEP))
 	require(game._opening_phase==Timeline.Phase.INCIDENT and game._phone.transfer_count==0 and not bool(game._progress_data.get("story_seen",false)),"incident not marked or transferred before abstract beat")
 	# Real pause/back/background lifecycle freezes the cinematic.
 	game._set_paused(true)
@@ -187,10 +200,11 @@ func _run()->void:
 	game._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 	require(game._paused and is_equal_approx(game._opening_elapsed,frozen),"background/resume keeps intentional pause")
 	game._set_paused(false)
-	ticks(game,roundi((3.3-2.6)/STEP))
+	ticks(game,roundi((Timeline.REACTION_START+0.2-(Timeline.TRANSFER_AT-0.2))/STEP))
 	require(game._phone.transfer_count==1 and game._phone.holder==game._phone.Holder.RUNNER,"abstract holder change under environmental cut")
+	_assert_prop_socket(game,game._runner_skeleton)
 	require(game._track_segments[0].position.is_equal_approx(segment) and game._distance==0.0,"cinematic leaves world/admission state stationary")
-	ticks(game,roundi((Timeline.TOTAL_SECONDS-STEP-3.3)/STEP))
+	ticks(game,roundi((Timeline.TOTAL_SECONDS-STEP-(Timeline.REACTION_START+0.2))/STEP))
 	require(game._opening_active and game._opening_phase==Timeline.Phase.HANDOFF,"original 2.4s launch remains last scene")
 	var prior:Vector3=game._track_segments[0].position-game._camera.position
 	ticks(game,1)
@@ -213,7 +227,7 @@ func _run()->void:
 	game._go_home()
 	# Replay Story is separate from Play Again. Skip at every phase,
 	# including immediately before and after the abstract holder event.
-	var skip_times:Array[float]=[0.8,1.7,2.7,3.3,4.2,5.6,7.4]
+	var skip_times:Array[float]=[0.8,2.8,3.9,4.8,6.1,8.0,10.2]
 	for i in range(skip_times.size()):
 		wallet=int(game._progress_data["coins_wallet"])
 		runs=int(game._progress_data["runs"])
@@ -249,7 +263,7 @@ func _run()->void:
 	runs=int(game._progress_data["runs"])
 	wallet=int(game._progress_data["coins_wallet"])
 	game._on_start_pressed()
-	ticks(game,roundi(2.6/STEP))
+	ticks(game,roundi((Timeline.TRANSFER_AT-0.2)/STEP))
 	game._go_home()
 	require(not bool(game._progress_data.get("story_seen",false)) and int(game._progress_data["runs"])==runs and int(game._progress_data["coins_wallet"])==wallet,"abandon leaves unbanked receipt and first-run preference intact")
 	require(game._phone.holder==game._phone.Holder.OWNER and game._phone.transfer_count==0,"abandon resets same phone")

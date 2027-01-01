@@ -2,8 +2,8 @@ extends RefCounted
 ## Call in the loading scene once. Pass the existing scene nodes.
 static func apply(sun: DirectionalLight3D, world: WorldEnvironment, probe: ReflectionProbe) -> void:
 	sun.rotation_degrees = Vector3(-39, -48, 0)
-	sun.light_energy = 1.18
-	sun.light_color = Color(1.0, 0.85, 0.66)
+	sun.light_energy = 1.28
+	sun.light_color = Color(1.0, 0.89, 0.75)
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 40.0
@@ -17,8 +17,8 @@ static func apply(sun: DirectionalLight3D, world: WorldEnvironment, probe: Refle
 	var sky_mat := PhysicalSkyMaterial.new()
 	sky_mat.rayleigh_coefficient = 2.0
 	sky_mat.mie_coefficient = 0.006
-	sky_mat.turbidity = 3.6
-	sky_mat.energy_multiplier = 1.65
+	sky_mat.turbidity = 2.6
+	sky_mat.energy_multiplier = 1.0
 	sky_mat.ground_color = Color(0.26, 0.21, 0.16)
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
@@ -32,19 +32,22 @@ static func apply(sun: DirectionalLight3D, world: WorldEnvironment, probe: Refle
 	# Retain per-pixel sun/contact shadows and separate sky reflections.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_sky_contribution = 0.29
-	env.ambient_light_color = Color(0.72,0.75,0.80)
-	env.ambient_light_energy = 0.40
+	env.ambient_light_color = Color(0.78,0.82,0.89)
+	env.ambient_light_energy = 0.52
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.88
+	env.tonemap_exposure = 0.94
 	env.tonemap_white = 1.8
 	env.fog_enabled = true
-	env.fog_density = 0.0022
-	env.fog_light_color = Color(0.68,0.66,0.56)
-	env.fog_sun_scatter = 0.10
-	env.fog_aerial_perspective = 0.35
+	env.fog_density = 0.0012
+	env.fog_light_color = Color(0.58,0.63,0.68)
+	env.fog_sun_scatter = 0.035
+	env.fog_aerial_perspective = 0.06
 	env.fog_sky_affect = 0.0
 	env.volumetric_fog_enabled = false
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.04
 	world.environment = env
 	if probe != null:
 		probe.update_mode = ReflectionProbe.UPDATE_ONCE
