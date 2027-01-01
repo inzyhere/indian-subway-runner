@@ -205,13 +205,15 @@ func pulse_coins() -> void:
 
 ## The gap and shield arguments are retained only for saved clients/tests.
 ## Story outcomes no longer depend on a pursuit meter or immunity charge.
-func update_context(distance: float, _gap: float, _shield: int = 0, boost_remaining: float = 0.0) -> void:
+func update_context(distance: float, _gap: float, _shield: int = 0, boost_remaining: float = 0.0, gear: String = "") -> void:
 	var whole_distance := floori(maxf(0.0,distance))
 	if whole_distance != _cached_distance:
 		_cached_distance = whole_distance
 		_distance_label.text = "%d m" % whole_distance
 	_update_mission()
 	var bonus := "BOOST %ds" % ceili(boost_remaining) if boost_remaining>0.0 else ""
+	if not gear.is_empty():
+		bonus=gear if bonus.is_empty() else gear+"\n"+bonus
 	if bonus != _cached_bonus:
 		_cached_bonus = bonus
 		_bonus_label.text = bonus

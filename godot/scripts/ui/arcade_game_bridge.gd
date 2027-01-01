@@ -179,7 +179,7 @@ func _run_projection() -> void:
 	_last_coin=coins
 	var duration:float=game._magnet_duration
 	hud.update_magnet(game._magnet_timer,duration)
-	hud.update_context(game._distance,maxf(0.0,game._gap),game._shield_charges,maxf(game._boost_timer,game._headstart_timer))
+	hud.update_context(game._distance,maxf(0.0,game._gap),game._shield_charges,maxf(game._boost_timer,game._headstart_timer),game._gear.label_text())
 
 func _show_results() -> void:
 	shell.show_results(game._distance,game._coin_count,game._run_new_best,_pending(),int(game._score))
