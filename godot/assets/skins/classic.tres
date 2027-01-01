@@ -8,7 +8,7 @@
 script = ExtResource("1")
 skin_id = "classic"
 display_name = "Inzy · Classic"
-description = "Rust commuter jacket and denim"
+description = "Teal rail jacket with a marigold kite patch"
 unlock_cost = 0
 is_unlocked = true
 mesh_scene = ExtResource("2")

@@ -98,6 +98,26 @@ func _run()->void:
 	game._check_collisions()
 	assert(not game._running and game._caught_active,"legacy shield cannot absorb first genuine impact")
 	assert(game._gameplay_pool.exhausted==0 and game._gameplay_pool.rejected_waves==0)
+	# Trigger each item via the real wallet/coin contact path.
+	game._reset_run(true,7)
+	for i in range(12):
+		game._spawn_coin(1,0.0)
+		game._collect_coin(game._coins.size()-1)
+	assert(game._gear.board.visible)
+	game._spawn_obstacle(1,"moving_coach",-6.9)
+	game._previous_feet=Vector3.ZERO
+	game._tick_displacement=.6
+	game._check_collisions()
+	assert(game._running and not game._gear.board.visible and game._gear.grace>0)
+	game._gear.tick(1.3,0)
+	for i in range(16):
+		game._spawn_coin(1,0.0)
+		game._collect_coin(game._coins.size()-1)
+	game._gear.tick(1.0,0)
+	game._update_player(STEP)
+	assert(game._gear.jet.visible and game._player.position.y>4.0)
+	game._reset_run(true,7)
+	assert(game._gear.charge==0 and not game._gear.jet.visible)
 	print("ARCADE_COACH_RUNTIME_PASS three stationary and three moving roof transfers")
 	game.queue_free()
 	await process_frame

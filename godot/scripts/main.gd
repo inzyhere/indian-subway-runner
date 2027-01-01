@@ -1959,7 +1959,6 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_jump_velocity = 0.0
 	_slide_timer = 0.0
 	_invulnerability = 0.0
-	_gear.reset()
 	_shield_charges = 0
 	_magnet_timer = 0.0
 	_headstart_timer = 0.0
