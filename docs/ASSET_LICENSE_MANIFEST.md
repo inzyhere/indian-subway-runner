@@ -7,6 +7,7 @@ new source is permitted.
 | Asset group | Actual source / rights record |
 |---|---|
 | Six playable identities, older outfits and eligible owner models | [MakeHuman source and rights](../godot/assets/models/makehuman/README.md), [original actor provenance](../godot/assets/models/makehuman/PROVENANCE.json), [legacy outfits](../godot/assets/models/makehuman/ARCADE_SKINS_PROVENANCE.json), [story roster](../godot/assets/models/makehuman/STORY_ROSTER_PROVENANCE.json), [Kabir/Kavya](../godot/assets/models/makehuman/OVERHAUL_ROSTER_PROVENANCE.json) |
+| Skyrail hoverboards, magnet, twin-canister jetpack and exhaust | Original procedural meshes by the Indian Subway Runner project, 2027-01-01. [Geometry and materials](../godot/scripts/world/skyrail_art.gd) and [board pose](../godot/scripts/player/board_pose.gd) are under the project MIT license. Reviewed with [gear tests](../godot/tests/gear_visual_test.gd). Local test files are excluded from this license and from Git. |
 | Genuine PBR environment materials and coach grade | [Poly Haven provenance](../godot/assets/textures/mobile_pbr/PROVENANCE.json), [grading and input/output SHA](VISUAL_AUDIT.md) |
 | Quaternius NPCs / motion | [Source and license](../godot/assets/models/quaternius/README.md) |
 | Rail stock material and LOD derivatives | [UV bake](../godot/assets/models/rail_island/UV_BAKE_PROVENANCE.json), [LOD](../godot/assets/models/rail_island/lod_mobile/LOD_PROVENANCE.json) |

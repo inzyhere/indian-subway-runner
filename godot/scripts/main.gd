@@ -82,7 +82,6 @@ const MODEL_STATION_KIT := "res://assets/models/modular20/SM_Station_Kit.glb"
 const MODEL_PROPS_KIT := "res://assets/models/SM_Props_RailwayKit.glb"
 const POWERUP_MODELS = {
 	"shield": "res://assets/models/SM_Powerup_Shield.glb",
-	"magnet": "res://assets/models/SM_Powerup_Magnet.glb",
 	"boost": "res://assets/models/SM_Powerup_Boost.glb",
 	"gift": "res://assets/models/SM_Powerup_MysteryGift.glb"
 }
@@ -94,7 +93,6 @@ const FALLBACK_MODELS = {
 	"high": "res://assets/models/SM_Obstacles_HighBarrier_001.obj",
 	"coin": "res://assets/models/SM_Collectibles_Coin_001.obj",
 	"shield": "res://assets/models/SM_PowerUps_Shield_001.obj",
-	"magnet": "res://assets/models/SM_PowerUps_Magnet_001.obj",
 	"boost": "res://assets/models/SM_PowerUps_Multiplier_001.obj"
 }
 
@@ -165,7 +163,6 @@ var _gift_count := 0
 var _gear := Skyrail.new()
 var _magnet_duration := 10.0
 var _magnet_visual: Node3D
-var _magnet_glow_material: StandardMaterial3D
 var _coin_pitch_streak := 0
 var _coin_pitch_left := 0.0
 var _pause_button: Button
@@ -849,6 +846,7 @@ func _build_world() -> void:
 		var rigs:=actor.find_children("*","Skeleton3D",true,false)
 		assert(not rigs.is_empty())
 		var rig:=rigs[0] as Skeleton3D
+		preload("res://scripts/player/board_pose.gd").install(animator,rig)
 		var expression=preload("res://scripts/player/inzy_expression.gd").new()
 		rig.add_child(expression)
 		var modifier=preload("res://scripts/player/stance_modifier.gd").new()
@@ -859,7 +857,7 @@ func _build_world() -> void:
 	if not _activate_game_skin(_progress.selected_runner()):
 		push_error("Invalid saved skin selection")
 		return
-	_gear.mount(_player)
+	_gear.mount(_player, "" if _progress.memory_only or _progress.read_only else _progress.directory)
 	_magnet_visual = _create_powerup("magnet")
 	_magnet_visual.name = "CarriedCoinMagnet"
 	_magnet_visual.scale = Vector3.ONE * 0.62
@@ -1224,6 +1222,7 @@ func _build_hud() -> void:
 	_pause_panel.visible = false
 	_arcade_menu = ArcadeMenu.new()
 	root.add_child(_arcade_menu)
+	_arcade_menu.gear = _gear
 	_arcade_menu.configure()
 	_arcade_menu.close_requested.connect(_close_arcade)
 	_arcade_menu.screen_requested.connect(_open_arcade)
@@ -2645,7 +2644,7 @@ func _update_player(delta: float) -> void:
 		_pose_action("stumble",clampf(0.35-_stumble_timer,0.0,0.35))
 	else:
 		if _gear.mode==Skyrail.BOARD:
-			_pose_action("jump",.14)
+			_pose_action("board_ride",fposmod(9.0-_gear.remaining,1.6))
 		else:
 			_play_animation(_player_anim, "run", _game_run_rate(_speed))
 	if int(cue["slide"])>0:
@@ -3392,21 +3391,14 @@ func _spawn_coin(lane: int,z: float,elevation: float=0.0,surface: String="ground
 func _create_powerup(kind:String) -> Node3D:
 	var node := Node3D.new()
 
+	if kind == "magnet":
+		# The carried item and every pooled route pickup share one mesh.
+		node.add_child(Skyrail.Art.part("CoinMagnet",_gear.magnet))
+		return node
 	var color := _powerup_color(kind)
 	var model := _instance_model(String(POWERUP_MODELS[kind]))
 	if model != null:
 		model.scale = Vector3(0.9, 0.9, 0.9)
-		if kind=="magnet":
-			var glow:=model.find_child("MagnetGlow",true,false) as MeshInstance3D
-			if glow!=null:
-				if _magnet_glow_material==null:
-					_magnet_glow_material=StandardMaterial3D.new()
-					_magnet_glow_material.albedo_color=Color(1.0,0.22,0.31)
-					_magnet_glow_material.roughness=0.6
-					_magnet_glow_material.emission_enabled=true
-					_magnet_glow_material.emission=Color(1.0,0.12,0.20)
-					_magnet_glow_material.emission_energy_multiplier=0.35
-				glow.material_override=_magnet_glow_material
 		node.add_child(model)
 	else:
 		var visual := MeshInstance3D.new()
@@ -3552,7 +3544,7 @@ func _check_collisions() -> void:
 					if _gear.deflect():
 						e["hit"]=true
 						if riding:
-							_announce("MONSOON BOARD • IMPACT SAVED",1.2)
+							_announce(_gear.selected.to_upper()+" BOARD • IMPACT SAVED",1.2)
 							_field_audio.feedback("powerup_expire")
 							_haptic_feedback(40)
 						continue
@@ -3703,7 +3695,7 @@ func _collect_coin(index: int) -> void:
 	_coin_count += 1
 	var unlocked := _gear.coin()
 	if unlocked!=0:
-		_announce("PATANG JET • SWEEP THE TRACK" if unlocked==Skyrail.JET else "MONSOON BOARD • ONE SAVE",1.7)
+		_announce("PATANG JET • SWEEP THE TRACK" if unlocked==Skyrail.JET else _gear.selected.to_upper()+" BOARD • ONE SAVE",1.7)
 		_field_audio.feedback("powerup_activate")
 		_haptic_feedback(25)
 	_score += 10.0 * float(_score_multiplier())
@@ -3894,6 +3886,7 @@ func _release_art_caches()->void:
 	SignalArt.clear_cache()
 	TrainGrounding.clear_cache()
 	StationDetail.clear_cache()
+	Skyrail.Art.clear_cache()
 	RupeeCoin.clear_cache()
 	preload("res://scripts/world/trim_atlas.gd").clear_cache()
 
