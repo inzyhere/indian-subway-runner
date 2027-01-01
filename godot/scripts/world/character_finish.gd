@@ -11,12 +11,26 @@ static func _material(role:String,slot:String,outfit:String,garment:String="")->
 	if _cache.has(key):
 		return _cache[key]
 	var texture_role:=("skin_"+garment) if not garment.is_empty() else role
-	var m:=PBR.create(load(ROOT+texture_role+"_base.webp") as Texture2D,load(ROOT+texture_role+"_orm.webp") as Texture2D,load(ROOT+texture_role+"_normal.webp") as Texture2D,Vector3.ONE,0.72 if slot=="cloth" else 0.46)
+	var normal_strength:=0.50
+	match slot:
+		"eye": normal_strength=0.16
+		"cloth": normal_strength=0.72
+		"skin": normal_strength=0.46
+		"shoe": normal_strength=0.65
+		"hair": normal_strength=0.50
+	var m:=PBR.create(load(ROOT+texture_role+"_base.webp") as Texture2D,load(ROOT+texture_role+"_orm.webp") as Texture2D,load(ROOT+texture_role+"_normal.webp") as Texture2D,Vector3.ONE,normal_strength)
 	m.resource_name="ActorPBR_"+role+"_"+slot
 	m.vertex_color_use_as_albedo=true
 	m.texture_repeat=false
 	# Avoid a polished wax appearance without costly subsurface scattering.
-	m.metallic_specular=0.28 if slot=="skin" else 0.18
+	# Dielectrics stay nonmetallic; ORM blue remains 0. A wet eye
+	# needs a controlled highlight, unlike diffuse skin, fabric, rubber.
+	match slot:
+		"eye": m.metallic_specular=0.48
+		"skin": m.metallic_specular=0.25
+		"cloth": m.metallic_specular=0.16
+		"shoe": m.metallic_specular=0.21
+		"hair": m.metallic_specular=0.31
 	if slot=="hair":
 		m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		m.alpha_scissor_threshold=0.44
@@ -40,7 +54,12 @@ static func apply_outfit(actor:Node3D,outfit:String,role:String="hero")->void:
 			if original==null:
 				continue
 			var label:=original.resource_name.to_lower()
-			var slot:="skin" if "actorskin" in label else ("cloth" if "actorcloth" in label else ("hair" if "actorhair" in label else ""))
+			var slot:=""
+			if "actoreye" in label: slot="eye"
+			elif "actorshoe" in label: slot="shoe"
+			elif "actorskin" in label: slot="skin"
+			elif "actorcloth" in label: slot="cloth"
+			elif "actorhair" in label: slot="hair"
 			if slot=="":
 				push_warning("Missing authored actor material slot: "+label)
 				continue

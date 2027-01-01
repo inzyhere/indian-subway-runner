@@ -16,6 +16,11 @@ func advance_many(manager: Node, count: int, chase: bool, magnet: bool, traffic:
 		manager.advance(0.15,chase,magnet,traffic,crowd)
 
 func _run() -> void:
+	# Legacy editor layouts are promoted without changing bus indices or preferences.
+	var music_index:=AudioServer.get_bus_index(&"Music")
+	AudioServer.set_bus_name(music_index,&"BGM")
+	Manager.ensure_bus_layout()
+	require(AudioServer.get_bus_index(&"Music")==music_index and AudioServer.get_bus_index(&"BGM")==-1,"legacy BGM layout migrates in place")
 	var world:=Node3D.new()
 	root.add_child(world)
 	var actor:=Node3D.new()
@@ -42,17 +47,22 @@ func _run() -> void:
 	manager.configure(music,field,story,night,actor)
 	manager.apply_settings(true,true)
 	require(AudioServer.get_bus_count()>=7 and AudioServer.get_bus_send(AudioServer.get_bus_index(&"Ambient"))==&"SFX","hierarchical audio buses")
-	require(music.bus==&"BGM" and field._station.bus==&"Ambient" and field._step.bus==&"Foley" and story._voice.bus==&"Voice","existing real streams routed")
+	require(music.bus==&"Music" and field._station.bus==&"Ambient" and field._step.bus==&"Foley" and story._voice.bus==&"Voice","existing real streams routed")
 	require(music.playing and is_equal_approx(music.volume_db,-30.0),"real music starts quietly")
 	var chain_count:=0
 	var filter_count:=0
-	var bgm_idx:=AudioServer.get_bus_index(&"BGM")
+	var bgm_idx:=AudioServer.get_bus_index(&"Music")
 	for i in range(AudioServer.get_bus_effect_count(bgm_idx)):
 		var effect:=AudioServer.get_bus_effect(bgm_idx,i)
 		if effect is AudioEffectCompressor and effect.sidechain==&"Voice": chain_count+=1
 		if effect is AudioEffectLowPassFilter: filter_count+=1
 	require(chain_count==1 and filter_count==1,"single independent voice sidechain and phase filter")
 	Manager._ensure_music_effects()
+	Manager.ensure_bus_layout()
+	var limiter_count:=0
+	for i in range(AudioServer.get_bus_effect_count(0)):
+		if AudioServer.get_bus_effect(0,i) is AudioEffectHardLimiter: limiter_count+=1
+	require(limiter_count==1,"master peak limiter registered exactly once")
 	require(AudioServer.get_bus_effect_count(bgm_idx)==2,"effects registration idempotent")
 	require(manager.admit_train_sound() and not manager.admit_train_sound(),"train onset bounded across adjacent coaches")
 	advance_many(manager,12,true,false)
@@ -85,6 +95,7 @@ func _run() -> void:
 	require(manager._traffic.size()==2 and manager.traffic_events==2,"bounded real truck pool both nearby")
 	require(manager._traffic_targets.has(truck) and manager._traffic_targets.has(second) and not manager._traffic_targets.has(pickup),"vehicle type correct")
 	require(manager._vendor.playing and manager.vendor_events==1 and manager._vendor_target==vendor,"field market bed at real visible stall")
+	require(manager._vendor_next-manager._clock>=16.0 and manager._vendor_next-manager._clock<=23.0,"vendor cooldown varied and bounded")
 	require(manager._magnet.playing and manager.magnet_starts==1 and manager._magnet.stream is AudioStreamOggVorbis and manager._magnet.stream.loop,"real transformer loop, not synthetic")
 	var original_children:=manager.get_child_count()
 	advance_many(manager,4,true,true,traffic,crowd)
@@ -105,13 +116,13 @@ func _run() -> void:
 	require(not music.stream_paused and manager._magnet.stream_paused,"OS foreground cannot unpause gameplay")
 	manager.set_lifecycle(false,false)
 	manager.apply_settings(false,true)
-	require(not music.playing and AudioServer.is_bus_mute(AudioServer.get_bus_index(&"BGM")) and not AudioServer.is_bus_mute(AudioServer.get_bus_index(&"SFX")),"BGM toggle independent")
+	require(not music.playing and AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Music")) and not AudioServer.is_bus_mute(AudioServer.get_bus_index(&"SFX")),"BGM toggle independent")
 	manager.apply_settings(true,false)
 	require(music.playing and AudioServer.is_bus_mute(AudioServer.get_bus_index(&"SFX")) and not manager._magnet.playing and not story._voice.playing and not field._step.playing,"effects toggle immediately silences spatial/voice/foley, not music")
 	manager.apply_settings(true,false,true,60,30,45)
 	require(AudioServer.get_bus_send(AudioServer.get_bus_index(&"Voice"))==&"Master","Voice routes independently from SFX")
 	require(not AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Voice")) and AudioServer.is_bus_mute(AudioServer.get_bus_index(&"SFX")),"voice independently enabled")
-	require(is_equal_approx(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(&"BGM")),linear_to_db(.60)),"music volume")
+	require(is_equal_approx(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(&"Music")),linear_to_db(.60)),"music volume")
 	manager.apply_settings(true,false,true)
 	field.reaction()
 	require(field._reaction.playing,"voice exclamation remains audible while effects muted")

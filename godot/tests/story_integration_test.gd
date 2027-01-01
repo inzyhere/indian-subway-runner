@@ -95,9 +95,15 @@ func _run() -> void:
 	require(not game._running and game._ui_flow.shell.current_screen()=="results" and game._ui_flow.shell.is_visible_in_tree(), "caught state exposes retry")
 	require(game._voice_caption.text.begins_with("फोन वापस"), "catch preempts platform speech")
 	game._chapter = 5
-	game._on_start_pressed()
-	require(game._opening_active and not game._running and game._chapter == 1 and game._distance == 0.0, "retry resets and repeats short story introduction")
-	for tick in range(144): game._physics_process(1.0/60.0)
+	var original_runner:int=game._player.get_instance_id()
+	var next_run:int=game._progress_data["next_run_id"]
+	var replay_start:=Time.get_ticks_msec()
+	game._ui_flow.shell.play_again_requested.emit()
+	var replay_ms:=Time.get_ticks_msec()-replay_start
+	require(not game._opening_active and game._running and game._chapter == 1 and game._distance == 0.0 and replay_ms<2000, "Play Again immediately enters responsive chase, host ms="+str(replay_ms))
+	var replay_id:int=game._progress_run_id
+	game._ui_flow.shell.play_again_requested.emit()
+	require(game._progress_run_id==replay_id and game._progress_data["next_run_id"]==next_run+1 and game._player.get_instance_id()==original_runner,"duplicate result signal cannot allocate another run or player")
 	require(game._running and game._phone.holder==game._phone.Holder.RUNNER,"same-world replay transfers narrative phone")
 	require(game._gap == 8.0 and not game._phone_recovered, "retry restores presentation-only chase distance and narrative state")
 	game._story_voice.reset()

@@ -41,10 +41,15 @@ func configure(owner: Node, canvas: CanvasLayer, legacy: Control, pages: Control
 	captions.add_theme_constant_override("outline_size",6)
 	captions.add_theme_font_size_override("font_size",28)
 	captions.hide()
+	hud.resized.connect(_layout_captions)
+	_layout_captions()
 	hud.pause_requested.connect(func(): game._set_paused(true))
 	shell.start_requested.connect(func(): game._on_start_pressed())
-	shell.play_again_requested.connect(func(): game._restart_story_intro())
-	shell.replay_story_requested.connect(func(): game._replay_story())
+	shell.play_again_requested.connect(func(): game._restart_playable_run())
+	shell.replay_story_requested.connect(func():
+		# Settings replay returns through the usual owner before starting.
+		if game._home_settings and not game._paused: game._close_menu()
+		game._replay_story())
 	shell.headstart_requested.connect(func(): game._start_headstart())
 	shell.characters_requested.connect(func(): game._open_arcade("characters"))
 	shell.shop_requested.connect(func(): game._open_arcade("store"))
@@ -84,6 +89,19 @@ func refresh_safe_area()->void:
 	for control in [hud,shell,game._arcade_menu if game!=null else null]:
 		if is_instance_valid(control) and control.has_method("_layout_safe_area"):
 			control.call("_layout_safe_area")
+	_layout_captions()
+
+func _layout_captions()->void:
+	if not is_instance_valid(captions) or not is_instance_valid(hud): return
+	var margins:=Vector4i(Style.u(14),Style.u(14),Style.u(14),Style.u(14))
+	if OS.has_feature("mobile"):
+		var holes:Array[Rect2i]=[]
+		for cut in DisplayServer.get_display_cutouts(): holes.append(Rect2i(cut))
+		margins=Style.safe_margins(hud.size,Rect2i(DisplayServer.window_get_position(),DisplayServer.window_get_size()),DisplayServer.get_display_safe_area(),holes)
+	captions.offset_left=margins.x
+	captions.offset_right=-margins.z
+	captions.offset_top=-222-margins.w
+	captions.offset_bottom=-142-margins.w
 
 func reset_projection() -> void:
 	_mode=""

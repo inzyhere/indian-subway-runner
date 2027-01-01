@@ -3,6 +3,7 @@ extends RefCounted
 ## recycled sections. World-scale UVs from the original track/platform kit.
 const ROOT := "res://assets/textures/mobile_pbr/"
 const PBR=preload("res://scripts/world/pbr_material.gd")
+const Projected=preload("res://scripts/world/projected_contact.gd")
 static var _materials: Dictionary = {}
 static func surface(key: String) -> StandardMaterial3D:
 	if _materials.has(key):
@@ -47,8 +48,10 @@ static func decorate_track(kit: Node3D) -> void:
 		var label := String(mesh.name)
 		if label == "BallastBed":
 			mesh.material_override = surface("ballast")
+			Projected.mark_receiver(mesh)
 		elif label.ends_with("Drain"):
 			mesh.material_override = surface("concrete")
+			Projected.mark_receiver(mesh)
 
 static func decorate_platform(kit: Node3D) -> void:
 	for node in kit.find_children("*","MeshInstance3D",true,false):
@@ -56,6 +59,7 @@ static func decorate_platform(kit: Node3D) -> void:
 		var label := String(mesh.name)
 		if label.begins_with("Platform"):
 			mesh.material_override = surface("platform")
+			Projected.mark_receiver(mesh)
 		elif label.begins_with("CanopyRoof"):
 			mesh.material_override = surface("canopy")
 		elif label.begins_with("Lamp"):

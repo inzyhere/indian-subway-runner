@@ -46,6 +46,7 @@ var _pause_restart: Button
 var _credits_stack: VBoxContainer
 var _credits_scroll: ScrollContainer
 var _credits_button: Button
+var _settings_replay: Button
 var _settings_from_pause := false
 var _settings_notice := ""
 var _wallet: Label
@@ -362,6 +363,11 @@ func _build_modal() -> void:
 	_add_option("Graphics quality","graphics_quality",["Low","Medium","High"],["low","medium","high"])
 	_add_option("Subtitles","subtitles",["Off","English","Hindi"],["off","english","hindi"])
 	_add_toggle("Haptic feedback","haptics")
+	_settings_replay=Style.button("REPLAY STORY",false,"reload",Style.NAVY_LIGHT)
+	_settings_replay.name="ReplayStoryFromSettings"
+	_settings_replay.pressed.connect(func():
+		if _screen=="settings" and not _settings_from_pause: replay_story_requested.emit())
+	_settings_stack.add_child(_settings_replay)
 	_credits_button = Style.button("CREDITS",false,"star",Style.SKY)
 	_credits_button.name = "Credits"
 	_credits_button.pressed.connect(_show_credits)
@@ -574,6 +580,7 @@ func _skin_toggle(control:CheckButton)->void:
 	for key in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_focus_color"]:
 		control.add_theme_color_override(key,Style.PAPER)
 	control.add_theme_font_override("font",Style.BODY_FONT)
+	control.accessibility_name=control.text
 	control.add_theme_icon_override("checked",preload("res://assets/ui/arcade/toggle-on.png"))
 	control.add_theme_icon_override("unchecked",preload("res://assets/ui/arcade/toggle-off.png"))
 
@@ -693,6 +700,7 @@ func _show_settings_panel(home_settings: bool,music: bool,effects: bool,notice: 
 	_credits_stack.hide()
 	_settings_scroll.visible=home_settings
 	_settings_stack.visible = home_settings
+	_settings_replay.visible=home_settings and not _settings_from_pause
 	_pause_settings.visible = not home_settings
 	_pause_restart.visible=not home_settings
 	_music_toggle.set_pressed_no_signal(music)

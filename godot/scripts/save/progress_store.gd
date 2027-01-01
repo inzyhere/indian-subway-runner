@@ -207,6 +207,11 @@ func load_progress() -> Dictionary:
 	elif bad:
 		recovery = "backup_recovered" if active_slot >= 0 else "both_unreadable"
 		read_only = active_slot < 0
+	elif active_slot < 0:
+		# A preferences-only install or deleted progress journal can keep a
+		# known free identity. Locked entitlements require a valid journal.
+		# Don't overwrite/repair a corrupt or future-version journal.
+		data["selected_outfit"]=PlayerSelection.recover_missing_journal(directory,data["owned_outfits"])
 	selected_runner()
 	return data.duplicate(true)
 

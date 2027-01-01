@@ -5,7 +5,7 @@ const MENU = preload("res://scenes/ui/arcade_shell.tscn")
 var failures := 0
 var audio_events: Array[Dictionary] = []
 var preferences:Dictionary={}
-var calls := {"pause":0, "start":0, "characters":0, "shop":0, "missions":0, "open":0, "ack":0, "play_again":0, "resume":0, "headstart":0, "settings":0, "records":0, "gifts":0, "home":0, "retry_save":0, "audio":0}
+var calls := {"pause":0, "start":0, "characters":0, "shop":0, "missions":0, "open":0, "ack":0, "play_again":0, "resume":0, "headstart":0, "settings":0, "records":0, "gifts":0, "home":0, "retry_save":0, "audio":0, "replay_story":0}
 
 func _initialize() -> void:
 	call_deferred("_run_test")
@@ -26,6 +26,7 @@ func _run_test() -> void:
 	root.add_child(menu)
 	hud.pause_requested.connect(func(): count("pause"))
 	menu.start_requested.connect(func(): count("start"))
+	menu.replay_story_requested.connect(func(): count("replay_story"))
 	menu.characters_requested.connect(func(): count("characters"))
 	menu.shop_requested.connect(func(): count("shop"))
 	menu.missions_requested.connect(func(): count("missions"))
@@ -144,6 +145,10 @@ func _run_test() -> void:
 	controls["haptics"].button_pressed=false
 	check(preferences=={"voices":false,"music_volume":60,"graphics_quality":"high","subtitles":"english","haptics":false},"new settings emit validated typed requests")
 	check(body.get_node("SettingsScroll") is ScrollContainer,"settings scroll rather than overflowing")
+	var settings_replay:Button=body.get_node("SettingsScroll/AudioSettings/ReplayStoryFromSettings")
+	check(settings_replay.visible,"Replay Story reachable from home settings")
+	settings_replay.pressed.emit()
+	check(calls.replay_story==1,"Settings replay emits only authoritative request")
 	action.pressed.emit()
 	check(calls.resume==1,"Settings Back signal")
 	menu.show_pause(true,true)
@@ -154,6 +159,9 @@ func _run_test() -> void:
 	check(calls.settings==2,"Pause Settings uses authoritative navigation")
 	menu.show_settings(false,true,"",true)
 	check(action.text=="BACK TO PAUSE","Settings explicit paused return choice")
+	check(not settings_replay.visible,"Paused settings cannot abandon the current run")
+	settings_replay.pressed.emit()
+	check(calls.replay_story==1,"Hidden replay does not bypass active run")
 	body.get_node("SettingsScroll/AudioSettings/Credits").pressed.emit()
 	check(menu.current_screen()=="credits" and body.get_node("CreditsBody").visible and not body.get_node("SettingsScroll/AudioSettings").visible,"Credits is its own screen")
 	check(menu.handle_back() and menu.current_screen()=="settings" and calls.resume==1,"Credits Back returns to Settings without resume")
