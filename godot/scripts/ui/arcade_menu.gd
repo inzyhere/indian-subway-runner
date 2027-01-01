@@ -22,6 +22,9 @@ signal clicked
 signal magnet_upgrade_requested
 signal token_redeem_requested(id: String)
 
+const Skyrail = preload("res://scripts/player/skyrail.gd")
+const BoardPicker = preload("res://scripts/ui/board_picker.gd")
+var gear: Skyrail
 var current := ""
 var _state: Dictionary = {}
 var _result: Dictionary = {}
@@ -304,6 +307,11 @@ func _render() -> void:
 			_stat_card("next","Headstarts",str(int(_state.get("headstarts",0))))
 			_add_text("POWER-UPS")
 			_magnet_card()
+			if gear != null and gear.designs.size() > 1:
+				var picker := BoardPicker.new()
+				_card(Style.PAPER,Style.SKY).add_child(picker)
+				picker.configure(gear)
+				picker.clicked.connect(clicked.emit)
 			_add_text("RUNNER COLLECTION")
 			_build_roster(true)
 		"records":

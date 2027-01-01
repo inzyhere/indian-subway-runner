@@ -2,10 +2,13 @@ extends RefCounted
 ## Charge is earned from actual coin contacts, not wallet purchases.
 const BOARD := 1
 const JET := 2
-const INK := Color("12304b")
-const JADE := Color("10e4ca")
-const MARIGOLD := Color("ff9d22")
-const IVORY := Color("fff4cc")
+const Art = preload("res://scripts/world/skyrail_art.gd")
+const LOCAL := "res://assets/gear_local/"
+var designs: Dictionary = {}
+var selected := ""
+var deck: MeshInstance3D
+var magnet: ArrayMesh
+var _preference := ""
 var mode := 0
 var next := BOARD
 var charge := 0
@@ -16,44 +19,102 @@ var board := Node3D.new()
 var jet := Node3D.new()
 var exhaust := Node3D.new()
 
-func mount(actor:Node3D)->void:
-	board.name="MonsoonDeck"
-	jet.name="PatangPack"
+# Only discover art already packaged with the game. A saved value is a display
+# name, never a file path. Loading other designs waits for an explicit preview.
+func mount(actor: Node3D, folder: String = "") -> void:
+	_preference = folder.path_join("skyrail.cfg") if not folder.is_empty() else ""
+	if DirAccess.dir_exists_absolute(LOCAL):
+		var files := ResourceLoader.list_directory(LOCAL)
+		files.sort()
+		for file in files:
+			if not file.ends_with(".tres") or not file.left(2).is_valid_int() or file.substr(2,1) != "_":
+				continue
+			var title := file.get_basename().substr(3).replace("_"," ").strip_edges()
+			if not title.is_empty() and title.length() <= 32:
+				designs[title] = LOCAL + file
+	if designs.is_empty():
+		_builtins()
+	var saved := ConfigFile.new()
+	if not _preference.is_empty() and saved.load(_preference) == OK:
+		var choice: Variant = saved.get_value("gear","board","")
+		if choice is String and designs.has(choice):
+			selected = choice
+	if selected.is_empty():
+		selected = designs.keys()[0]
+	var face := preview(selected)
+	if face == null:
+		_builtins()
+		selected = Art.BOARDS[0]
+		face = preview(selected)
+	board.name = "Hoverboard"
+	jet.name = "PatangPack"
 	actor.add_child(board)
 	actor.add_child(jet)
 	jet.add_child(exhaust)
-	_block(board,Vector3(0,.01,0),Vector3(.59,.11,1.38),INK)
-	_block(board,Vector3(0,.072,0),Vector3(.14,.02,1.36),IVORY)
-	for side:float in [-1.0,1.0]:
-		_block(board,Vector3(.28*side,-.025,0),Vector3(.062,.08,1.42),JADE,true)
-		_block(board,Vector3(0,.06,side*.76),Vector3(.52,.11,.22),MARIGOLD).rotation.x=-side*.32
-		_block(board,Vector3(.19*side,-.065,.66),Vector3(.075,.04,.58),JADE,true)
-		_block(jet,Vector3(side*.29,0,0),Vector3(.19,.56,.21),MARIGOLD)
-		_block(jet,Vector3(side*.29,-.26,0),Vector3(.23,.12,.24),INK)
-		_block(jet,Vector3(side*.42,.14,0),Vector3(.36,.09,.14),IVORY).rotation.z=side*.56
-		_block(exhaust,Vector3(side*.29,-.26,0),Vector3(.115,.51,.12),JADE,true)
-	_block(jet,Vector3.ZERO,Vector3(.43,.58,.28),INK)
-	_block(jet,Vector3(0,0,.15),Vector3(.275,.275,.045),JADE,true).rotation.z=PI/4.0
-	_block(jet,Vector3(0,0,.18),Vector3(.16,.16,.04),MARIGOLD).rotation.z=PI/4.0
-	exhaust.position.y=-.32
-	jet.position=Vector3(0,1.14,.26)
+	deck = Art.part("Deck", face)
+	board.add_child(deck)
+	_align_deck()
+	magnet = _custom(LOCAL+"magnet.tres")
+	if magnet == null:
+		magnet = Art.mesh_for("magnet")
+	var pack := _custom(LOCAL+"jet.tres")
+	if pack != null:
+		exhaust.scale.x = .74
+	else:
+		pack = Art.mesh_for("jet")
+	jet.add_child(Art.part("Canisters",pack))
+	exhaust.add_child(Art.part("Plumes",Art.mesh_for("exhaust")))
+	exhaust.position.y = -.386
+	jet.position = Vector3(0,1.14,.30)
 	reset()
 
-func _block(parent:Node3D,at:Vector3,size:Vector3,tint:Color,lit:bool=false)->MeshInstance3D:
-	var part:=MeshInstance3D.new()
-	var mesh:=BoxMesh.new()
-	mesh.size=size
-	var mat:=StandardMaterial3D.new()
-	mat.albedo_color=tint
-	mat.roughness=.36
-	mat.emission_enabled=lit
-	if lit: mat.emission=tint
-	mesh.material=mat
-	part.mesh=mesh
-	part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	part.position=at
-	parent.add_child(part)
-	return part
+func _builtins() -> void:
+	designs.clear()
+	for title in Art.BOARDS:
+		designs[title] = ""
+
+func _custom(path: String) -> ArrayMesh:
+	if not ResourceLoader.exists(path,"ArrayMesh"):
+		return null
+	var mesh := load(path) as ArrayMesh
+	if mesh == null or mesh.get_surface_count() != 1:
+		return null
+	var mat := mesh.surface_get_material(0) as StandardMaterial3D
+	if mat == null or mat.albedo_texture == null:
+		return null
+	return mesh
+
+func preview(title: String) -> ArrayMesh:
+	if not designs.has(title):
+		return null
+	var path: String = designs[title]
+	return Art.mesh_for(title) if path.is_empty() else _custom(path)
+
+func _align_deck() -> void:
+	# Original rig sole markers range from .061 to .070 in the riding pose.
+	# Local deck surfaces are normalized around .047 in model space.
+	deck.position.y = 0.0 if designs[selected] == "" else .018
+
+func equip(title: String) -> Error:
+	if mode != 0 or not is_instance_valid(deck):
+		return ERR_BUSY
+	var face := preview(title)
+	if face == null:
+		return ERR_INVALID_DATA
+	if not _preference.is_empty():
+		var saved := ConfigFile.new()
+		saved.set_value("gear","board",title)
+		var temp := _preference+".tmp"
+		var err := saved.save(temp)
+		if err != OK:
+			return err
+		err = DirAccess.rename_absolute(ProjectSettings.globalize_path(temp),ProjectSettings.globalize_path(_preference))
+		if err != OK:
+			return err
+	selected = title
+	deck.mesh = face
+	_align_deck()
+	return OK
 
 func reset()->void:
 	mode=0

@@ -2,3 +2,6 @@
 builds/
 android/
 *.tmp
+
+# Local art input. Keep test packs out of repository history.
+/assets/gear_local/
