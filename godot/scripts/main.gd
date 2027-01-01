@@ -6,6 +6,7 @@ const GameplayPool = preload("res://scripts/world/gameplay_pool.gd")
 const MobileQuality = preload("res://scripts/world/mobile_quality.gd")
 const FrameBudget = preload("res://scripts/world/frame_budget.gd")
 const MobileLighting = preload("res://scripts/world/mobile_lighting.gd")
+const Skyrail = preload("res://scripts/player/skyrail.gd")
 const RunnerJuice = preload("res://scripts/player/runner_juice.gd")
 const FieldAudio = preload("res://scripts/audio/field_audio.gd")
 const AudioManager = preload("res://scripts/audio/audio_manager.gd")
@@ -161,6 +162,7 @@ var _progress_run_id := 0
 var _pending_run_save: Dictionary = {}
 var _use_headstart_next_run := false
 var _gift_count := 0
+var _gear := Skyrail.new()
 var _magnet_duration := 10.0
 var _magnet_visual: Node3D
 var _magnet_glow_material: StandardMaterial3D
@@ -481,6 +483,7 @@ func _physics_process(delta: float) -> void:
 		if _story_voice.play_event("platform_seven"):
 			_pa_pending = false
 	_gap = min(12.0, _gap + dt * 0.18)
+	_gear.tick(dt,_juice.bank)
 	_update_player(dt)
 	_sync_magnet_visual()
 	_tick_displacement = _speed * dt
@@ -856,6 +859,7 @@ func _build_world() -> void:
 	if not _activate_game_skin(_progress.selected_runner()):
 		push_error("Invalid saved skin selection")
 		return
+	_gear.mount(_player)
 	_magnet_visual = _create_powerup("magnet")
 	_magnet_visual.name = "CarriedCoinMagnet"
 	_magnet_visual.scale = Vector3.ONE * 0.62
@@ -1398,6 +1402,7 @@ func _go_home() -> void:
 		return
 	_gesture.cancel_all()
 	_motor.cancel_pending_input()
+	_gear.reset()
 	_skin_manager.set_running(false)
 	_owner_manager.set_running(false)
 	if _running:
@@ -1936,6 +1941,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 		if wires != null:
 			wires.visible = true
 	_run_seed = int(_generation["seed"])
+	_gear.reset()
 	_skin_manager.set_running(false)
 	_owner_manager.set_running(false)
 	# Reassert the persisted identity on every reset; only the owner is seeded.
@@ -2367,6 +2373,7 @@ func _begin_caught() -> void:
 	if not _running or _caught_active:
 		return
 	_running=false
+	_gear.reset()
 	_caught_active=true
 	if is_instance_valid(_stumble_vignette): _stumble_vignette.modulate.a=0.0
 	_haptic_feedback(70)
@@ -2485,6 +2492,7 @@ func _end_run() -> void:
 	if not was_caught:
 		_run_new_best=int(_score)>int(_progress_data["best_score"])
 	_running = false
+	_gear.reset()
 	_skin_manager.set_running(false)
 	_owner_manager.set_running(false)
 	_headstart_timer=0.0
@@ -2532,11 +2540,11 @@ func _move_lane(direction: int) -> void:
 			_field_audio.cloth()
 
 func _jump() -> void:
-	if _running:
+	if _running and _gear.mode!=Skyrail.JET:
 		_motor.request_jump()
 
 func _slide() -> void:
-	if _running:
+	if _running and _gear.mode!=Skyrail.JET:
 		_motor.request_slide()
 
 # Hold the last low roll tick only while the standing volume would hit
@@ -2604,14 +2612,14 @@ func _update_player(delta: float) -> void:
 	_slide_timer = float(_motor.slide_ticks) / 60.0
 	var sliding: bool = _motor.slide_ticks > 0
 	var contact_lift:=lerpf(PLAYER_Y,0.018,smoothstep(0.0,0.30,_support_solver.floor_y))
-	_player.position = Vector3(_motor.x, contact_lift + _support_solver.y, 0.0)
+	_player.position = Vector3(_motor.x, contact_lift + _support_solver.y + _gear.lift, 0.0)
 	_player_body.scale = Vector3.ONE * CHARACTER_SCALE
 	var cue: Dictionary = _pursuit.update(_motor.x,_motor.y,_roof_floor,_motor.slide_ticks,_motor.air_ticks,_motor.vx,_gap,_speed,delta)
 	_pursuer.position = Vector3(float(cue["x"]),PLAYER_Y+float(cue["y"])+float(cue["floor"]),float(cue["z"]))
 	# Velocity drives visual bank and yaw only; collision still uses the motor.
 	var impact: float = _support_solver.landing_speed
 	_juice.tick(delta,_motor.vx,_speed,_motor.y<=0.0,sliding,impact)
-	var grounded_run: bool = not sliding and _support_solver.grounded and _stumble_timer<=0.0
+	var grounded_run: bool = _gear.mode==0 and not sliding and _support_solver.grounded and _stumble_timer<=0.0
 	var sprint_pitch := lerpf(0.045,0.105,smoothstep(3.8,MAX_SPEED,_speed)) if grounded_run else 0.0
 	_player_body.rotation.x = lerpf(_player_body.rotation.x,sprint_pitch,1.0-exp(-delta*12.0))
 	_pursuer.rotation.x = lerpf(_pursuer.rotation.x,0.0,1.0-exp(-delta*12.0))
@@ -2619,7 +2627,9 @@ func _update_player(delta: float) -> void:
 	_player_body.rotation.y = lerpf(_player_body.rotation.y,PI-clampf(_motor.vx*0.010,-0.16,0.16),1.0-exp(-delta*15.0))
 	_pursuer.rotation.z = lerpf(_pursuer.rotation.z,clampf(float(cue["vx"])*0.020,-0.20,0.20),1.0-exp(-delta*17.0))
 
-	if sliding:
+	if _gear.mode==Skyrail.JET:
+		_pose_action("jump",.32)
+	elif sliding:
 		_pose_action("roll", RunnerMotor.roll_pose_time(_motor.slide_ticks))
 		if _player_anim.assigned_animation == "roll" and _motor.slide_ticks < 24 and _motor.slide_ticks > 10:
 			_capture_roll_seen = true
@@ -2634,7 +2644,10 @@ func _update_player(delta: float) -> void:
 	elif _stumble_timer>0.0 and _player_anim.has_animation("stumble"):
 		_pose_action("stumble",clampf(0.35-_stumble_timer,0.0,0.35))
 	else:
-		_play_animation(_player_anim, "run", _game_run_rate(_speed))
+		if _gear.mode==Skyrail.BOARD:
+			_pose_action("jump",.14)
+		else:
+			_play_animation(_player_anim, "run", _game_run_rate(_speed))
 	if int(cue["slide"])>0:
 		_pose_actor_action(_pursuer_anim,"slide",RunnerMotor.roll_pose_time(int(cue["slide"])))
 		_capture_pursuer_action = true
@@ -2651,14 +2664,14 @@ func _update_player(delta: float) -> void:
 		phase=fposmod(_player_anim.current_animation_position/maxf(_player_anim.current_animation_length,.001),1.0)
 	if is_instance_valid(_stance_modifier):
 		_stance_modifier.feed(_support_solver.grounded,phase,maxf(.128,_roof_floor),grounded_run,_juice.bank,-_juice.bank*.5)
-	_field_audio.sync_anim(_player_anim, not _support_solver.grounded, _roof_floor > 0.05)
+	_field_audio.sync_anim(_player_anim, _gear.mode!=0 or not _support_solver.grounded, _roof_floor > 0.05)
 	_camera.fov = lerpf(_camera.fov,_juice.target_fov(_speed),1.0-exp(-delta*2.8))
 	# Follow the last true support softly across lane gaps and roof jumps;
 	# falling away from a high roof must not leave camera stranded at 3.2m.
 	var supported_y: float = _support_solver.floor_y
 	var air_delta: float = _support_solver.y - supported_y
 	var lift_goal := supported_y + (0.20 * minf(air_delta,1.5) if air_delta >= 0.0 else 0.75 * air_delta)
-	_camera_lift = lerpf(_camera_lift, maxf(0.0,lift_goal), 1.0-exp(-delta*7.5))
+	_camera_lift = lerpf(_camera_lift, maxf(0.0,lift_goal+_gear.lift*.83), 1.0-exp(-delta*7.5))
 	_camera.position = _camera_base + Vector3(float(cue["camera_x"]), _camera_lift, 0.0)
 	_camera.position+=_juice.camera_offset(_speed,grounded_run,clampf(_camera_shake/0.35,0.0,1.0))
 	_camera.rotation_degrees = Vector3(-18.0, 0.0, 0.0)
@@ -3509,8 +3522,8 @@ func _check_collisions() -> void:
 		var previous: Vector3 = entry.get("previous_position",node.position-Vector3(0,0,_tick_displacement))
 		if maxf(previous.z,node.position.z)<-0.62 or minf(previous.z,node.position.z)>0.62:
 			continue
-		var p0 := _previous_feet - (previous-Vector3.UP*0.95)
-		var p1 := Vector3(_motor.x,_motor.y+_roof_floor,0.0) - (node.position-Vector3.UP*0.95)
+		var p0 := _previous_feet + Vector3.UP*_gear.lift - (previous-Vector3.UP*0.95)
+		var p1 := Vector3(_motor.x,_motor.y+_roof_floor+_gear.lift,0.0) - (node.position-Vector3.UP*0.95)
 		var time := Contacts.interval(p0,p1,Vector3(-0.65,-0.9,-0.62),Vector3(.65,1.28,.62))
 		if time < INF:
 			events.append({"t":time,"rank":1,"id":entry["id"],"entry":entry})
@@ -3535,6 +3548,14 @@ func _check_collisions() -> void:
 		match int(event["rank"]):
 			0:
 				if not bool(e["hit"]):
+					var riding := _gear.mode==Skyrail.BOARD
+					if _gear.deflect():
+						e["hit"]=true
+						if riding:
+							_announce("MONSOON BOARD • IMPACT SAVED",1.2)
+							_field_audio.feedback("powerup_expire")
+							_haptic_feedback(40)
+						continue
 					if _is_train_side_scrape(event) and _stumble_recovery<=0.0:
 						_resolve_side_scrape(event)
 						break # remaining pickups/contacts sampled the discarded lateral trajectory
@@ -3680,6 +3701,11 @@ func _collect_coin(index: int) -> void:
 	elif node.get_meta("pickup_surface","ground")=="roof":
 		_roof_coins+=1
 	_coin_count += 1
+	var unlocked := _gear.coin()
+	if unlocked!=0:
+		_announce("PATANG JET • SWEEP THE TRACK" if unlocked==Skyrail.JET else "MONSOON BOARD • ONE SAVE",1.7)
+		_field_audio.feedback("powerup_activate")
+		_haptic_feedback(25)
 	_score += 10.0 * float(_score_multiplier())
 	_coin_pitch_streak = mini(8,_coin_pitch_streak+1)
 	_coin_pitch_left = 0.30
@@ -3688,7 +3714,7 @@ func _collect_coin(index: int) -> void:
 		# Retain pooled node briefly, but remove it from pickup eligibility.
 		entry["collected"]=true
 		entry["pop_left"]=0.15
-		node.position=Vector3(_motor.x,_motor.y+_roof_floor+0.95,0)
+		node.position=Vector3(_motor.x,_motor.y+_roof_floor+0.95+_gear.lift,0)
 		node.scale=Vector3.ONE*1.18
 	else:
 		_gameplay_pool.release(node)
@@ -3727,7 +3753,7 @@ func _sync_magnet_visual() -> void:
 		_magnet_visual.position=_player_body.transform*Vector3(0.36,1.1,-0.28)
 
 func _update_coin_motion(delta: float) -> void:
-	var target := Vector3(_motor.x,_motor.y+_roof_floor+0.95,0.0)
+	var target := Vector3(_motor.x,_motor.y+_roof_floor+0.95+_gear.lift,0.0)
 	var scroll := _speed*delta
 	var attraction := 1.0-exp(-12.0*delta)
 	for i in range(_coins.size()-1,-1,-1):
@@ -3744,7 +3770,7 @@ func _update_coin_motion(delta: float) -> void:
 				node.scale=Vector3.ONE*(1.18*float(entry["pop_left"])/0.15)
 			continue
 		node.position.z+=scroll
-		if _magnet_timer>0.0 and target.distance_squared_to(node.position)<=196.0:
+		if (_magnet_timer>0.0 or _gear.mode==Skyrail.JET) and target.distance_squared_to(node.position)<=196.0:
 			entry["flying"]=true
 		if bool(entry.get("flying",false)):
 			entry["flight_time"]=float(entry["flight_time"])+delta
