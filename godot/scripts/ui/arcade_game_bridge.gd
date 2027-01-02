@@ -181,8 +181,18 @@ func _run_projection() -> void:
 	hud.update_magnet(game._magnet_timer,duration)
 	hud.update_context(game._distance,maxf(0.0,game._gap),game._shield_charges,maxf(game._boost_timer,game._headstart_timer),game._gear.label_text())
 
+	# Update the same HUD controls on every platform. The objective replaces
+	# the normal mission only for a challenge, so the layout never grows.
+	hud.update_challenge(game._rules,game._booster_ticks,game._gear)
+
 func _show_results() -> void:
 	shell.show_results(game._distance,game._coin_count,game._run_new_best,_pending(),int(game._score))
+	if not game._rules.headline().is_empty():
+		shell._title.text=game._rules.headline()
+	if game._rules.mode!="classic":
+		shell._summary.text+="\n"+String(game._rules.MODES[game._rules.mode][0])
+	elif game._rules.peak>=5:
+		shell._summary.text+="\nBest chain  ×%d" % game._rules.peak
 	shell.set_save_failed(_save_failed())
 	if _has_reveal() and not _save_failed():
 		shell.show_reward(game._progress_data["last_reveal"],_pending())

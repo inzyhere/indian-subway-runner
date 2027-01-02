@@ -6,6 +6,9 @@ const INK := Color("12304b")
 const JADE := Color("10e4ca")
 const MARIGOLD := Color("ff9d22")
 const IVORY := Color("fff4cc")
+var manual := false
+var board_level := 0
+var jet_level := 0
 var mode := 0
 var next := BOARD
 var charge := 0
@@ -65,13 +68,23 @@ func reset()->void:
 	board.hide()
 	jet.hide()
 
+func configure(passport:Dictionary, competitive:bool)->void:
+	board_level=0 if competitive else int(passport.get("board",0))
+	jet_level=0 if competitive else int(passport.get("jet",0))
+	manual=not competitive and passport.get("kit")=="manual"
+	next=JET if not competitive and passport.get("kit")=="flight" else BOARD
+
 func target()->int:
-	return 12 if next==BOARD else 16
+	return 12-board_level if next==BOARD else 16-jet_level
 
 func coin()->int:
 	if mode!=0 or grace>0.0: return 0
-	charge+=1
-	if charge<target(): return 0
+	charge=mini(target(),charge+1)
+	if manual: return 0
+	return activate()
+
+func activate()->int:
+	if charge<target() or mode!=0 or grace>0.0: return 0
 	mode=next
 	next=JET if mode==BOARD else BOARD
 	remaining=9.0 if mode==BOARD else 7.0
@@ -110,4 +123,5 @@ func deflect()->bool:
 func label_text()->String:
 	if mode!=0: return ("JET " if mode==JET else "BOARD ")+str(ceili(remaining))+"s"
 	if grace>0.0: return "CLEAR"
+	if manual and charge>=target(): return "DOUBLE TAP"
 	return ("BOARD " if next==BOARD else "JET ")+str(charge)+"/"+str(target())

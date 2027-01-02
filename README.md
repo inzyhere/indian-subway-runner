@@ -1,8 +1,8 @@
 # Indian Subway Runner
 
-> **Last updated:** 2026-11-25  
-> **Status vocabulary:** Planned / In progress / Implemented / Tested / Verified.  
-> **Overall position:** the expanded Godot 4 gameplay with story chapters, trains, power-ups, progressive difficulty, and 13 authored animated/textured GLB assets passes clean headless smoke, gameplay capture, and Android export/release; device retest and human visual sign-off are still pending.
+**V22 test build · 2 January 2027**
+
+Open [Rail pass and challenge guide](docs/RAIL_PASS_V22.md) for the new game modes, track generation, gear, photo mode, local progress and tests. The Android build runs offline. Facebook, friends, opt-in scores and backups have a [separate test service](services/rail-social/README.md) that is disabled by default. The public build keeps this repository's asset set.
 
 ## Vision
 
@@ -22,7 +22,7 @@ Identity comes from original Indian environments, humour, trains, and station li
 | Pinned CI version | Godot `4.7.2-stable` |
 | Active project root | `godot/` |
 | Platform | Android debug APK for side-load verification |
-| Rendering | Godot 3D with compatibility-first settings |
+| Rendering | Godot 4 Mobile renderer with Vulkan on Android |
 | 3D assets | Original procedural GLB kits/models generated in `Tools/Blender/Scripts/generate_visual_glbs.py`, with OBJ fallback |
 | Audio | Original WAV music and SFX copied from the preserved Unity project where useful |
 | CI | GitHub Actions, secret-free; GitHub Release delivery |
@@ -34,7 +34,7 @@ No Unity credential, Unity license, Unity serial, Unity password, GitHub secret,
 
 **Prohibited for active gameplay:** modifying or deleting the preserved Unity project, requesting or storing Unity credentials, and using copyrighted Subway Surfers assets, decompiled output, scraped audio, celebrity voice clones, or protected game content.
 
-## Current status
+## Historical status before V22
 
 | Area | Status | Truthful note |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ No Unity credential, Unity license, Unity serial, Unity password, GitHub secret,
 
 The headless smoke, gameplay capture, and Android export/release paths are **Tested**, but the `1.0.0` APK has not been retested on the device and the owner has not yet given visual sign-off; no gameplay or device behaviour is **Verified**. Full detail lives in [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
-## Environment blocker summary
+## Historical environment notes
 
 This shell is `aarch64` Termux. It has Git and `gh` installed, Android tools such as `aapt`/`aapt2`/`zipalign`, Java, and `adb`; it has **no local Godot binary, no `sdkmanager`, and no connected Android device**. `ANDROID_HOME` and `ANDROID_SDK_ROOT` are unset. GDScript, project files, YAML, Markdown, and directory structure can be authored and statically checked here; Godot import, export, and device runs cannot.
 

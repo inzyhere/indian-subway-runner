@@ -1,5 +1,16 @@
 extends Node3D
 
+const RunRules=preload("res://scripts/player/run_rules.gd")
+const RailPass=preload("res://scripts/save/rail_pass.gd")
+const Rhythm=preload("res://scripts/world/route_rhythm.gd")
+var _rules := RunRules.new()
+var _tour_stop := -1
+var _booster_ticks := 0
+var _start_day := 0
+var _challenge_hub:Control
+var _track_camera:Control
+
+
 const LoadingOverlay = preload("res://scripts/startup/loading_overlay.gd")
 const ModularArt = preload("res://scripts/world/modular_art_chunks.gd")
 const GameplayPool = preload("res://scripts/world/gameplay_pool.gd")
@@ -339,6 +350,7 @@ func _ready() -> void:
 		_capture_original_audio = "--capture-original-audio" in OS.get_cmdline_user_args()
 	_progress.memory_only = not progress_persistence_enabled
 	_progress.load_progress()
+	_progress.abandon_run()
 	_progress_data = _progress.data
 	randomize()
 	_rng.seed = randi()
@@ -433,7 +445,9 @@ func _physics_process(delta: float) -> void:
 			_slide()
 		_capture_bridge_drive()
 		_capture_route_drive()
-	for action in _gesture.drain():
+	var to_lane:float = float(LANES[_motor.lane]) - _motor.x
+	var blocked := int(signf(to_lane)) if absf(to_lane)>0.3 else 0
+	for action in _gesture.drain(dt,blocked):
 		match action:
 			"left": _move_lane(-1)
 			"right": _move_lane(1)
@@ -471,7 +485,7 @@ func _physics_process(delta: float) -> void:
 			_speed = minf(START_SPEED,_speed+dt*2.2)
 		else:
 			var target:=score_speed_target(_score) if _run_elapsed>=WARMUP_SECONDS else START_SPEED
-			_speed = move_toward(_speed,target,dt*(1.8 if _speed>target else 0.020))
+			_speed = Rhythm.pace(_speed,target,_run_elapsed,dt)
 	_tick_score_delta = dt * _speed * float(_score_multiplier())
 	_score += _tick_score_delta
 	_headstart_timer=maxf(0.0,_headstart_timer-dt)
@@ -492,10 +506,22 @@ func _physics_process(delta: float) -> void:
 	_physics_contact_tick=true
 	_check_collisions()
 	_physics_contact_tick=false
+	if _running:
+		_booster_ticks=maxi(0,_booster_ticks-1)
+		_rules.advance(floori(_distance),_coin_count,_roof_coins+_bridge_coins,int(_score))
+		if not _rules.result.is_empty():
+			_end_run()
+			return
 	if _running and _distance>=_next_chapter_score:
 		_advance_chapter()
 	_update_hud()
 	_update_story_phone()
+
+func _trigger_gear()->void:
+	if not _running or _paused or not _gear.manual: return
+	if _gear.activate()!=0:
+		_field_audio.feedback("powerup_activate")
+		_haptic_feedback(25)
 
 func _configure_gestures() -> void:
 	_gesture.cancel_all()
@@ -583,6 +609,12 @@ func _notification(what: int) -> void:
 
 func _handle_game_back()->bool:
 	if not _startup_ready: return true
+	if is_instance_valid(_track_camera) and _track_camera.visible:
+		_track_camera.back()
+		return true
+	if is_instance_valid(_challenge_hub) and _challenge_hub.visible:
+		_challenge_hub.back()
+		return true
 	if _ui_flow.shell!=null and _ui_flow.shell.visible and _ui_flow.shell.handle_back():
 		return true
 	if is_instance_valid(_arcade_menu) and _arcade_menu.visible:
@@ -599,6 +631,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if key==KEY_ESCAPE and _handle_game_back():
 			get_viewport().set_input_as_handled()
 			return
+		if is_instance_valid(_challenge_hub) and _challenge_hub.visible: return
 		if _ui_flow.shell!=null and _ui_flow.shell.visible and not _ui_flow.can_leave():
 			return
 		if _ui_flow._mode=="gifts":
@@ -625,6 +658,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_start_pressed()
 			return
 		match key:
+			KEY_B: _trigger_gear()
 			KEY_LEFT, KEY_A: _gesture.enqueue("left")
 			KEY_RIGHT, KEY_D: _gesture.enqueue("right")
 			KEY_SPACE, KEY_UP, KEY_W: _gesture.enqueue("jump")
@@ -637,6 +671,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if e.canceled:
 			_gesture.cancel_all()
 		elif e.pressed:
+			if e.double_tap and _gear.manual: _trigger_gear()
 			_gesture.press(e.index)
 			get_viewport().set_input_as_handled()
 
@@ -1233,6 +1268,12 @@ func _build_hud() -> void:
 	_arcade_menu.selection_requested.connect(_select_outfit)
 	_arcade_menu.clicked.connect(func(): _field_audio.action("ui"))
 	_ui_flow.configure(self,_hud,root,_arcade_menu)
+	_challenge_hub=preload("res://scripts/ui/rail_hub.gd").new()
+	_hud.add_child(_challenge_hub)
+	_challenge_hub.configure(self)
+	_track_camera=preload("res://scripts/ui/track_camera.gd").new()
+	_hud.add_child(_track_camera)
+	_track_camera.configure(self)
 	_cinema_overlay=StoryOverlay.new()
 	_hud.add_child(_cinema_overlay)
 	_cinema_overlay.skip_requested.connect(_skip_story_intro)
@@ -1255,11 +1296,13 @@ func _begin_progress_run() -> bool:
 		_status_label.text = "Cannot start: selected runner unavailable."
 		return false
 	var use_headstart := _use_headstart_next_run
-	_progress_run_id = _progress.begin_run(use_headstart,_current_preferences(),_generation)
+	_progress_run_id = _progress.begin_run(use_headstart,_current_preferences(),_generation,_rules.fixed_course() or _rules.mode=="practice")
 	if _progress_run_id <= 0:
 		_status_label.text = "Cannot start: progress save unavailable."
 		return false
 	_use_headstart_next_run=false
+	_gear.configure(_progress.data.get("passport",{}),_rules.fixed_course() or _rules.mode=="practice")
+	_booster_ticks=60*20 if _progress.data.get("active_booster",false) else 0
 	_progress_data=_progress.data
 	_refresh_progress_status()
 	return true
@@ -1268,14 +1311,15 @@ func _save_finished_run() -> bool:
 	if _pending_run_save.is_empty():
 		if _progress_run_id <= 0:
 			return false
-		_pending_run_save={"score":int(_score),"distance":_distance,"coins":_coin_count,"gifts":_gift_count,"id":_progress_run_id,"settings":_current_preferences()}
+		_pending_run_save={"score":int(_score),"distance":_distance,"coins":_coin_count,"gifts":_gift_count,"id":_progress_run_id,"settings":_current_preferences(),
+			"stats":_rules.stats(_roof_coins+_bridge_coins,_run_seed)}
 	return _retry_pending_save()
 
 func _retry_pending_save() -> bool:
 	if _pending_run_save.is_empty():
 		return true
 	var run := _pending_run_save
-	if not _progress.finish_run(int(run["score"]),float(run["distance"]),int(run["coins"]),int(run["gifts"]),int(run["id"]),run["settings"]):
+	if not _progress.finish_run(int(run["score"]),float(run["distance"]),int(run["coins"]),int(run["gifts"]),int(run["id"]),run["settings"],run.get("stats",{})):
 		return false
 	_pending_run_save.clear()
 	_progress_run_id=0
@@ -1391,11 +1435,11 @@ func _restart_paused_run()->void:
 			_ui_flow.reset_projection()
 			_ui_flow.sync()
 			return
-	_go_home()
+	_go_home(true)
 	if not _pending_run_save.is_empty(): return
 	_start_story_intro()
 
-func _go_home() -> void:
+func _go_home(keep_mode:bool=false) -> void:
 	if _caught_active:
 		_end_run()
 	if not _ui_flow.can_leave():
@@ -1416,6 +1460,13 @@ func _go_home() -> void:
 			_ui_flow.reset_projection()
 			_ui_flow.sync()
 			return
+	if _opening_active and _progress_run_id>0:
+		if not _progress.abandon_run(): return
+		_progress_data=_progress.data
+		_progress_run_id=0
+	if not keep_mode:
+		_rules.mode="classic"
+		_tour_stop=-1
 	var needs_reset := _score>0.0 or _gap<=0.0 or _opening_active or _paused
 	if needs_reset:
 		_reset_run(false)
@@ -1689,7 +1740,7 @@ func _redeem_skin_from_store(id:String)->void:
 	_arcade_menu.refresh(_progress_data,"Unlocked with a skin token!")
 
 func _score_multiplier()->int:
-	return 2 if _boost_timer>0.0 or _headstart_timer>0.0 else 1
+	return 2 if _boost_timer>0.0 or _headstart_timer>0.0 or _booster_ticks>0 else 1
 
 func _start_headstart()->void:
 	if _running or _opening_active or _caught_active or not _ui_flow.can_leave() or int(_progress_data.get("headstarts",0))<=0:
@@ -1833,6 +1884,14 @@ func _capture_frame(index: int) -> void:
 
 func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio: bool = false) -> void:
 	var previous_generation:=_generation
+	_start_day=RailPass.today()
+	if seed_override<0: seed_override=_rules.seed_for(_start_day)
+	if seed_override<0 and _tour_stop>=0:
+		for attempt in range(512):
+			var candidate:=_tour_stop*5701+attempt
+			if int(RunGeneration.describe(candidate).station)==_tour_stop:
+				seed_override=candidate
+				break
 	var showcase:=_capture_witness_enabled or "--capture-gameplay" in OS.get_cmdline_user_args()
 	if seed_override>=0:
 		_generation=RunGeneration.describe(seed_override,showcase)
@@ -1942,6 +2001,10 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 			wires.visible = true
 	_run_seed = int(_generation["seed"])
 	_gear.reset()
+	_rules.reset(int(_generation.station),_start_day)
+	_route.fixed_course=_rules.fixed_course()
+	_gear.configure(_progress_data.get("passport",{}),_rules.fixed_course() or _rules.mode=="practice")
+	if not auto_start: _booster_ticks=0
 	_skin_manager.set_running(false)
 	_owner_manager.set_running(false)
 	# Reassert the persisted identity on every reset; only the owner is seeded.
@@ -2016,6 +2079,13 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_sync_music()
 	_update_story_phone()
 	_ui_flow.sync()
+
+func _launch_event(mode:String, ticket:int=1, stop:int=-1)->void:
+	if mode not in RunRules.MODES or _running or _opening_active or _paused or _caught_active or not _ui_flow.can_leave(): return
+	_rules.mode=mode
+	_rules.ticket=clampi(ticket,1,999999)
+	_tour_stop=stop if stop in range(8) else -1
+	_restart_story_intro("short" if bool(_progress_data.get("story_seen",false)) else "auto")
 
 func _on_start_pressed() -> void:
 	if not _ui_flow.can_leave() or _running or _opening_active or _caught_active or _home_settings:
@@ -2514,7 +2584,7 @@ func _end_run() -> void:
 	_gap = 0.0
 	_gap_label.text = "PHONE RECOVERED"
 	_status_label.text = "Phone recovered. Tap to run again." if saved else "Phone recovered. Progress could not be saved."
-	_story_voice.play_event("caught")
+	if _rules.result.is_empty(): _story_voice.play_event("caught")
 	_field_audio.set_active(false)
 	_field_audio.set_menu_ambience(true)
 	# Personal best remains a visual badge. A caught result is not applause.
@@ -2537,6 +2607,7 @@ func _move_lane(direction: int) -> void:
 		var previous_lane: int = _motor.lane
 		_motor.move(direction)
 		if previous_lane != _motor.lane:
+			_rules.switches+=1
 			_field_audio.cloth()
 
 func _jump() -> void:
@@ -2592,9 +2663,11 @@ func _update_player(delta: float) -> void:
 	# Previous sweep samples were captured before the new pose.
 	var action: String = _motor.consume_pending(_support_solver.grounded,delta,_support_solver.can_jump())
 	if action == "jump":
+		_rules.jumps+=1
 		_field_audio.action("jump",_roof_floor>0.05)
 		_field_audio.cloth()
 	elif action == "slide":
+		_rules.rolls+=1
 		_field_audio.action("roll",_roof_floor>0.05)
 		_field_audio.cloth()
 	var landing_from_fast_fall: bool = _motor.fast_fall_slide
@@ -2603,6 +2676,7 @@ func _update_player(delta: float) -> void:
 	_motor.step_lateral(delta,_roll_clearance_blocked(delta))
 	_update_roof_support(delta,previous_x,jump_requested,landing_from_fast_fall)
 	if landing_from_fast_fall and _motor.slide_ticks == RunnerMotor.SLIDE_TICKS:
+		_rules.rolls+=1
 		_field_audio.action("roll",_roof_floor>0.05)
 		_field_audio.cloth()
 	_field_audio.exertion(delta,_speed)
@@ -3011,6 +3085,16 @@ func _update_world(delta: float) -> void:
 	# Distance coordinates make route/pickups independent of frame rate or boost.
 	while _route.is_ready(_distance):
 		var wave:Dictionary=_route.peek()
+		if _rules.mode=="quiet":
+			# The verified ground corridor stays coin-free. Optional detours
+			# carry the only coins. No automatic magnet can end this event.
+			var risky := 0
+			var occupied := [int(wave.entry_lane)]
+			for step in wave.witness: occupied.append(int(step.lane))
+			while risky < 3 and risky in occupied: risky+=1
+			wave.pickups.clear()
+			if risky<3:
+				RoutePlanner._coins(wave.pickups,risky,float(wave.start)+4.0)
 		_route.commit_ready(_speed,_spawn_wave(wave))
 
 func _spawn_opening_course(origin_z: float) -> void:
@@ -3701,7 +3785,8 @@ func _collect_coin(index: int) -> void:
 	elif node.get_meta("pickup_surface","ground")=="roof":
 		_roof_coins+=1
 	_coin_count += 1
-	var unlocked := _gear.coin()
+	_score+=_rules.coin()
+	var unlocked := 0 if _rules.mode in ["endurance","quiet"] else _gear.coin()
 	if unlocked!=0:
 		_announce("PATANG JET • SWEEP THE TRACK" if unlocked==Skyrail.JET else "MONSOON BOARD • ONE SAVE",1.7)
 		_field_audio.feedback("powerup_activate")
@@ -3726,12 +3811,12 @@ func _apply_powerup(kind: String) -> void:
 			_boost_timer = maxf(_boost_timer,3.0)
 			_announce("POWER-UP: SCORE BOOST", 1.6)
 		"magnet":
-			_magnet_duration = 10.0 + 2.0 * float(_progress_data.get("magnet_level",0))
+			_magnet_duration = 10.0 + 2.0 * float(0 if _rules.fixed_course() else _progress_data.get("magnet_level",0))
 			_magnet_timer = _magnet_duration
 			_sync_magnet_visual()
 			_announce("POWER-UP: COIN MAGNET", 1.6)
 		"boost":
-			_boost_timer = 5.0
+			_boost_timer = maxf(_boost_timer,5.0)
 			_announce("POWER-UP: SPRINT BOOST", 1.6)
 		"gift":
 			if _gift_count + int(_progress_data["pending_boxes"].size()) >= ProgressStore.MAX_BOXES:
@@ -3741,6 +3826,7 @@ func _apply_powerup(kind: String) -> void:
 		_:
 			return
 	_score += 10.0 * float(_score_multiplier())
+	_rules.powers+=1
 	_field_audio.feedback("magnet_activate" if kind=="magnet" else "powerup_activate")
 	_story_voice.play_event("powerup")
 	_haptic_feedback(25)

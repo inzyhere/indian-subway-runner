@@ -1,5 +1,5 @@
 extends RefCounted
-const MAX_COMMANDS := 1
+const MAX_COMMANDS := 4
 const BUFFER_SECONDS := 0.15
 const TICK := 1.0 / 60.0
 const AXIS_RATIO := 1.35
@@ -15,7 +15,7 @@ func configure(short_edge: float, _dpi: float) -> void:
 	threshold = clampf(0.045 * short_edge, 24.0, 82.0)
 
 func press(index: int) -> void:
-	if active == -1 and ignored.is_empty():
+	if active == -1 and not ignored.has(index):
 		active = index
 		latched = false
 		displacement = Vector2.ZERO
@@ -46,26 +46,31 @@ func enqueue(action: String) -> void:
 		queue.append(action)
 		_remaining.append(BUFFER_SECONDS)
 
-func drain(h: float = TICK) -> Array[String]:
+func drain(h: float = TICK, blocked_direction:int = 0) -> Array[String]:
 	var actions: Array[String] = []
 	var horizontal := false
 	var vertical := false
-	while not queue.is_empty():
-		if _remaining[0] < -0.000001:
-			queue.pop_front()
-			_remaining.pop_front()
+	# Service the two axes independently. A second lateral swipe can wait
+	# for centre crossing without starving a jump or a fast fall.
+	var i := 0
+	while i < queue.size():
+		if _remaining[i] < -0.000001:
+			queue.remove_at(i)
+			_remaining.remove_at(i)
 			continue
-		var action: String = queue[0]
+		var action:String = queue[i]
 		var lateral := action in ["left", "right"]
-		if (lateral and horizontal) or (not lateral and vertical):
-			break
-		queue.pop_front()
-		_remaining.pop_front()
-		actions.append(action)
+		var blocked := lateral and blocked_direction == (1 if action == "right" else -1)
+		var waiting := (lateral and (horizontal or blocked)) or (not lateral and vertical)
 		horizontal = horizontal or lateral
 		vertical = vertical or not lateral
-	for i in range(_remaining.size()):
-		_remaining[i]-=h
+		if waiting:
+			_remaining[i] -= h
+			i += 1
+		else:
+			actions.append(action)
+			queue.remove_at(i)
+			_remaining.remove_at(i)
 	return actions
 
 func cancel_all() -> void:

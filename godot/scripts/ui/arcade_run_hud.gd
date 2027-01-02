@@ -241,3 +241,26 @@ func _update_mission() -> void:
 	_last_progress = progress
 	_goal_bar.value = progress
 	_goal_text.text = "GOAL REACHED" if progress == _goal.target else "%s  %d / %d" % [_goal.short, progress, _goal.target]
+
+func update_challenge(rules:RefCounted,booster:int,gear:RefCounted)->void:
+	var line:String=rules.line()
+	if not line.is_empty():
+		_goal_panel.show()
+		_goal_bar.max_value=rules.target
+		_goal_bar.value=rules.progress
+		_goal_text.text=line
+		_last_progress=-1
+	elif gear.manual and gear.charge>=gear.target():
+		_goal_panel.show()
+		_goal_text.text="DOUBLE TAP FOR GEAR"
+		_last_progress=-1
+	elif booster>0:
+		_goal_panel.show()
+		_goal_text.text="DOUBLE SCORE   %ds" % ceili(booster/60.0)
+		_last_progress=-1
+	elif rules.streak>=5 and rules.ticks-rules.last_coin<=48:
+		_goal_panel.show()
+		_goal_text.text="COIN CHAIN   ×%d" % rules.streak
+		_last_progress=-1
+	elif _goal.is_empty():
+		_goal_panel.hide()

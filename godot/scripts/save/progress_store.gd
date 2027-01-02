@@ -1,6 +1,7 @@
 extends RefCounted
 ## Offline-only earned rewards. Two checksummed generations; not cheat protection.
 const VERSION := 3
+const RailPass = preload("res://scripts/save/rail_pass.gd")
 const PlayerSelection = preload("res://scripts/save/player_selection.gd")
 const RunGeneration = preload("res://scripts/world/run_generation.gd")
 const MAX_COUNT := 1000000000
@@ -35,7 +36,7 @@ static func defaults() -> Dictionary:
 		"seed": rng.randi(), "next_box_id": 1, "next_run_id": 1,
 		"active_run": 0, "last_finished_run": 0, "active_headstart": false, "music": true, "effects": true,
 		"voices":true,"music_volume":100,"effects_volume":100,"voice_volume":100,"graphics_quality":"medium","subtitles":"off","haptics":true,"story_seen":false,
-		"recent_generations":[]
+		"passport":RailPass.empty(), "recent_generations":[]
 	}
 
 static func _whole(n: Variant, maximum: int = MAX_COUNT) -> bool:
@@ -75,6 +76,7 @@ static func _valid_payload(value: Variant) -> bool:
 	for key: String in PREFERENCE_DEFAULTS:
 		if value.has(key) and not valid_preference(key,value[key]):
 			return false
+	if value.has("passport") and not RailPass.valid(value.passport): return false
 	var history:Variant=value.get("recent_generations",[])
 	if not history is Array or history.size()>RunGeneration.HISTORY_LENGTH:
 		return false
@@ -96,6 +98,7 @@ static func _valid_payload(value: Variant) -> bool:
 		return false
 	if not value.get("music") is bool or not value.get("effects") is bool or not value.get("active_headstart") is bool:
 		return false
+	if not value.get("active_booster",false) is bool or (value.get("active_booster",false) and int(value.active_run)==0): return false
 	if value["active_headstart"] and int(value["active_run"]) == 0:
 		return false
 	var owned: Variant = value.get("owned_outfits")
@@ -124,6 +127,7 @@ static func _valid_payload(value: Variant) -> bool:
 ## JSON decodes numbers as float; validate first, then normalize counters.
 static func _normalize_payload(value: Dictionary) -> Dictionary:
 	var result := value.duplicate(true)
+	result.passport=RailPass.normalize(result.passport) if result.has("passport") else RailPass.empty()
 	result["recent_generations"]=result.get("recent_generations",[])
 	for row in result["recent_generations"]:
 		for field in ["version","seed","station","formation"]: row[field]=int(row[field])
@@ -291,7 +295,7 @@ static func _migrate_legacy(old: Dictionary, version: int) -> Dictionary:
 	return migrated
 
 ## Opening a fresh run abandons any interrupted, unbanked prior run.
-func begin_run(use_headstart: bool = false, settings: Dictionary = {}, generation_descriptor:Dictionary={}) -> int:
+func begin_run(use_headstart: bool = false, settings: Dictionary = {}, generation_descriptor:Dictionary={}, competitive:bool=false) -> int:
 	if int(data["next_run_id"]) >= MAX_COUNT or (use_headstart and int(data["headstarts"]) == 0):
 		return 0
 	var next := data.duplicate(true)
@@ -301,6 +305,11 @@ func begin_run(use_headstart: bool = false, settings: Dictionary = {}, generatio
 	if not generation_descriptor.is_empty():
 		next["recent_generations"]=RunGeneration.remember(next.get("recent_generations",[]),generation_descriptor)
 	next["active_run"] = id
+	next["active_booster"] = false
+	if not competitive and next.has("passport") and int(next.passport.armed)==1 and int(next.passport.booster)>0:
+		next.passport.armed=0
+		next.passport.booster-=1
+		next["active_booster"]=true
 	next["active_headstart"] = use_headstart
 	if use_headstart:
 		next["headstarts"] = int(next["headstarts"]) - 1
@@ -326,7 +335,7 @@ static func reward_for(seed_value: int, id: int) -> Dictionary:
 		amount = 1
 	return {"id": id, "kind": kind, "amount": amount}
 
-func finish_run(score: int, distance: float, coins: int, gifts: int, run_id: int, settings: Dictionary = {}) -> bool:
+func finish_run(score: int, distance: float, coins: int, gifts: int, run_id: int, settings: Dictionary = {}, stats:Dictionary={}) -> bool:
 	if run_id <= 0:
 		return false
 	if run_id == int(data["last_finished_run"]):
@@ -339,6 +348,10 @@ func finish_run(score: int, distance: float, coins: int, gifts: int, run_id: int
 	next["active_run"] = 0
 	next["active_headstart"] = false
 	next["last_finished_run"] = run_id
+	next["active_booster"]=false
+	if not stats.is_empty():
+		if not RailPass.Rules.MODES.has(stats.get("mode")) or not RailPass._num(stats.get("stamp"),7): return false
+		RailPass.record(next,stats,clampi(int(distance),0,MAX_COUNT),clampi(coins,0,MAX_COUNT),clampi(score,0,MAX_COUNT))
 	return commit(next)
 
 func _finished_candidate(score: int, distance: float, coins: int, gifts: int, settings: Dictionary) -> Dictionary:
@@ -475,4 +488,14 @@ func set_audio_settings(music: bool, effects: bool) -> bool:
 	var next := data.duplicate(true)
 	next["music"] = music
 	next["effects"] = effects
+	return commit(next)
+
+## The previous process may have closed during an unbanked run. Retire
+## that receipt without inventing a score or consuming another booster.
+func abandon_run() -> bool:
+	if int(data.active_run)==0: return true
+	var next := data.duplicate(true)
+	next.active_run=0
+	next.active_headstart=false
+	next["active_booster"]=false
 	return commit(next)

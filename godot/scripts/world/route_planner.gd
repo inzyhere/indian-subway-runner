@@ -1,6 +1,7 @@
 extends RefCounted
 ## Authored virtual arcade beat patterns. +distance corresponds to scrolling
 ## world +Z. One authoritative distance cursor; only trains add own motion.
+const Rhythm=preload("res://scripts/world/route_rhythm.gd")
 const RunGeneration=preload("res://scripts/world/run_generation.gd")
 const IntroCourse=preload("res://scripts/world/intro_course.gd")
 const RoofCourse=preload("res://scripts/world/roof_course.gd")
@@ -34,6 +35,7 @@ var _pending:Dictionary={}
 var _showcase:=false
 var _bag:Array[int]=[]
 var _previous_pattern:=-1
+var fixed_course := false
 var connector_count:=0
 
 func reset(seed_value:int,first_start:float=FIRST_CENTER,showcase:bool=false)->void:
@@ -68,7 +70,7 @@ func commit_ready(speed:float,accepted:bool)->void:
 	_next_start=float(_pending["end"])
 	if accepted:
 		_prior_lane=int(_pending["exit_lane"])
-		_previous_pattern=int(_pending.get("pattern_id",-1))
+		_previous_pattern=int(_pending.get("family",-1))
 	else:
 		connector_count+=1
 	_index+=1
@@ -79,18 +81,22 @@ func _make_next(speed:float)->Dictionary:
 	if not _showcase:
 		var offset:=posmod(_index,9)
 		if offset==0:
-			_bag=RunGeneration.wave_order(_seed,int(_index/9))
-			if _bag[0]==_previous_pattern:
-				var temp:=_bag[0]
-				_bag[0]=_bag[1]
-				_bag[1]=temp
+			_bag=Rhythm.order(_seed,int(_index/9),_previous_pattern)
 		pattern_id=_bag[offset]
-	var p:=plan_pattern(_index,_next_start,speed,_prior_lane,_seed,-1 if _showcase else pattern_id)
+	var family := pattern_id
+	if not _showcase:
+		pattern_id=Rhythm.variant(_seed,_index,family)
+	# The daily and friend courses cannot change shape with individual scores.
+	var pace := clampf(speed,MIN_SPEED,MAX_SPEED)
+	if fixed_course: pace=clampf(MIN_SPEED + _next_start/180.0,MIN_SPEED,MAX_SPEED)
+	var p:=plan_pattern(_index,_next_start,pace,_prior_lane,_seed,-1 if _showcase else pattern_id)
+	if not _showcase: _rewards(p,family)
 	if not certify(p):
 		push_warning("Certified route rejected; using clear connector")
 		p=_initial(_next_start,beat_spacing(speed),_prior_lane,"Safe connector",1)
 		p["index"]=_index
 		pattern_id=-1
+	p["family"]=family
 	p["pattern_id"]=pattern_id
 	return p
 
@@ -130,6 +136,7 @@ static func plan_pattern(index:int,start:float,speed:float,prior_lane:int,seed_v
 		5: p=_pattern_e(start,b,prior_lane)
 		6: p=_pattern_f(start,b,prior_lane)
 		7: p=_pattern_g(start,b,prior_lane,parity)
+		9,10,11,12,13,14: p=_alternate(pattern_override,start,b,prior_lane,parity)
 		_: p=_pattern_h(start,b,prior_lane,parity)
 	p["index"]=index
 	if (index%18!=0 if pattern_override<0 else int(index/9)%2!=0) and String(p["name"]).begins_with("A"):
@@ -413,3 +420,64 @@ static func certify(p: Dictionary) -> bool:
 			return false
 		previous_end=float(w["at"])+radius
 	return true
+
+# A bounded set of new obstacle arrangements. All use the same geometric
+# verifier, pooled meshes and actual 60 Hz input witnesses as the other waves.
+static func _alternate(id:int, start:float, b:float, prior:int, parity:int) -> Dictionary:
+	var p := _initial(start,b,prior,["Crossing","Return","Freight","Island","Underpass","Hops"][id-9],3)
+	var near := _neighbor(prior,parity)
+	var far := _other(prior,near)
+	var mid := start + 1.5 * b
+	var first := mid - b
+	var last := mid + b
+	match id:
+		9,10:
+			var end := _neighbor(near,parity+1) if id == 9 else prior
+			_gate(p.hazards,prior,first,false)
+			_switch(p.witness,near,first+1.9)
+			p.hazards.append(_event("engine",far,mid))
+			p.hazards.append(_event("high",prior,mid))
+			_switch(p.witness,end,mid+5.6)
+			_gate(p.hazards,end,last,true)
+			p.exit_lane = end
+			_coins(p.pickups,prior,first)
+			_coins(p.pickups,near,mid)
+			_coins(p.pickups,end,last)
+		11,12:
+			p.hazards.append(_event("train",far,mid))
+			p.hazards.append(_event("metro" if id == 11 else "engine",near,mid))
+			var rail := far if id == 11 else near
+			p.hazards.append(_event("low",rail,first))
+			p.hazards.append(_event("high",rail,last))
+			for at in [first,mid,last]: _coins(p.pickups,prior,at)
+		13,14:
+			for i in range(2):
+				var at := start + b * (0.8 + 1.6 * i)
+				var high := (id == 13 and i == 0)
+				p.hazards.append(_event("high" if high else "low",prior,at))
+				_skill(p.witness,"roll" if high else "jump",prior,at)
+				p.hazards.append(_event("low" if high else "high",near,at))
+				if high: _coins(p.pickups,prior,at)
+			p.hazards.append(_event("train",far,mid))
+			_coins(p.pickups,prior,mid)
+	return p
+
+func _rewards(p:Dictionary, family:int) -> void:
+	# Powers used to exist in the inventory with no normal course placement.
+	# Put them on the proven line away from jumps, never inside stock.
+	var at := float(p.start)
+	var lane := int(p.entry_lane)
+	var kind := ""
+	match family:
+		1:
+			kind = "boost"
+			at += 19.0
+		4:
+			kind = "shield" # existing score badge
+			lane = int(p.exit_lane)
+			at = float(p.end) - 6.0
+		5:
+			kind = "magnet"
+			at += float(p.beat) * 0.5
+	if not kind.is_empty():
+		p.pickups.append(_pickup(kind,LANES[lane],at,0.85))
