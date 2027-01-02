@@ -57,6 +57,7 @@ static func valid(value:Variant) -> bool:
 	if value.board>MAX_LEVEL or value.jet>MAX_LEVEL or value.armed>1 or value.streak>7 or value.tour>8: return false
 	if value.stamps>255 or value.tiers>255 or value.daily_mask>7 or value.badges>=1<<BADGES.size(): return false
 	for mode in Rules.MODES:
+		if mode in ["monsoon","gantry","live"] and not value.scores.has(mode):continue
 		if not _num(value.scores.get(mode)): return false
 	for key in ["recent","board_scores"]:
 		var rows:Variant = value.get(key)
@@ -71,7 +72,7 @@ static func normalize(raw:Dictionary) -> Dictionary:
 	for k in p:
 		if k in ["scores","recent","board_scores"]: continue
 		p[k]=String(raw[k]) if k in ["name","kit"] else int(raw[k])
-	for mode in p.scores: p.scores[mode]=int(raw.scores[mode])
+	for mode in p.scores: p.scores[mode]=int(raw.scores.get(mode,0))
 	for k in ["recent","board_scores"]:
 		p[k]=raw[k].duplicate(true)
 		for row in p[k]:

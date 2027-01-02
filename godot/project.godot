@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="Indian Subway Runner"
-config/version="1.0.0"
+config/version="1.0.23-test"
 run/main_scene="res://startup.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://assets/ui/launcher/main.png"
@@ -46,3 +46,9 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=2
 reflections/reflection_atlas/reflection_size.mobile=128
 scaling_3d/scale=0.90
 textures/default_filters/anisotropic_filtering_level=3
+textures/default_filters/use_nearest_mipmap_filter=false
+textures/default_filters/texture_mipmap_bias=0.0
+
+[rail]
+
+social/origin=""

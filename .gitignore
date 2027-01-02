@@ -60,3 +60,18 @@ local.properties
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Original runtime models and portraits materialized from the in-tree archives.
+!/content/*.zip
+/godot/assets/models/v19/**/*.png
+/godot/assets/models/v19/**/*.glb
+/godot/assets/models/v19/**/*.import
+/godot/assets/models/v20/**/*.png
+/godot/assets/models/v20/**/*.glb
+/godot/assets/models/v20/**/*.import
+/godot/assets/models/v21/**/*.png
+/godot/assets/models/v21/**/*.glb
+/godot/assets/models/v21/**/*.import
+/godot/assets/skins/v19/portraits/
+/godot/**/*.gd.uid
+/godot/**/*.import

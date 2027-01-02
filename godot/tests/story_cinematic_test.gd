@@ -88,7 +88,30 @@ func _add_stage_box(boxes:Array[Dictionary],mesh:Mesh,transform:Transform3D,labe
 	var local:=mesh.get_aabb()
 	if local.size.length_squared()<0.000001:return
 	if not STAGE_TEST_REGION.intersects(transform*local):return
-	boxes.append({"bounds":local,"inverse":transform.affine_inverse(),"label":label})
+	# A single imported regional mesh groups disconnected scenery on both
+	# sides of the track. Its aggregate AABB spans the entire camera stage.
+	# For these merged batches, test the actual triangles before flagging a hit.
+	var faces:=PackedVector3Array()
+	if local.size.length()>6.0:
+		var all_faces:=mesh.get_faces()
+		for i in range(0,all_faces.size(),3):
+			var triangle:=AABB(transform*all_faces[i],Vector3.ZERO).expand(transform*all_faces[i+1]).expand(transform*all_faces[i+2])
+			if STAGE_TEST_REGION.grow(1.0).intersects(triangle):
+				faces.append_array(all_faces.slice(i,i+3))
+	boxes.append({"bounds":local,"inverse":transform.affine_inverse(),"label":label,
+		"merged":local.size.length()>6.0,"faces":faces})
+
+func _blocks(entry:Dictionary,eye:Vector3,target:Vector3)->bool:
+	var box:AABB=entry.bounds
+	var inv:Transform3D=entry.inverse
+	var a:=inv*eye
+	var b:=inv*target
+	if box.intersects_segment(a,b)==null:return false
+	if not entry.merged:return true
+	var faces:PackedVector3Array=entry.faces
+	for k in range(0,faces.size(),3):
+		if Geometry3D.segment_intersects_triangle(a,b,faces[k],faces[k+1],faces[k+2])!=null:return true
+	return false
 
 func _stage_boxes(world:Node)->Array[Dictionary]:
 	var boxes:Array[Dictionary]=[]
@@ -130,9 +153,7 @@ func _assert_stage_geometry(game:Node)->void:
 					var target:=feet+offset
 					var blockers:Array[String]=[]
 					for entry in boxes:
-						var box:AABB=entry["bounds"]
-						var inv:Transform3D=entry["inverse"]
-						if box.intersects_segment(inv*eye,inv*target)!=null:
+						if _blocks(entry,eye,target):
 							blockers.append(entry["label"])
 					require(blockers.is_empty(),"stage ray clear seed=%d t=%.2f %s: %s"%[seeds[j],t,role,str(blockers)])
 	game._reset_run(false,421337)

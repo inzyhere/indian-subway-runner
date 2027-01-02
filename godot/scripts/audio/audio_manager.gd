@@ -9,7 +9,7 @@ const PAUSE_MUSIC_DB := -34.0
 const DUCK_DB := 5.0
 const TRAIN_SOUND_COOLDOWN := 3.0
 const FILTER_HOME_HZ := 3200.0
-const FILTER_RUN_HZ := 6700.0
+const FILTER_RUN_HZ := 5400.0
 const FILTER_CINEMA_HZ := 4300.0
 const FILTER_PAUSE_HZ := 950.0
 const FILTER_RESULTS_HZ := 1700.0
@@ -55,6 +55,7 @@ var _paused := false
 var _backgrounded := false
 var _clock := 0.0
 var _last_vendor := -100000.0
+var _vendor_next := 0.0
 var _base_db := HOME_MUSIC_DB
 var _duck_db := 0.0
 var _duck_seconds := 0.0
@@ -66,9 +67,13 @@ var caught_events := 0
 var recovery_events := 0
 
 static func ensure_bus_layout() -> void:
+	# Migrate an old editor bus layout in place; preference keys have not changed.
+	var old:=AudioServer.get_bus_index(&"BGM")
+	if old>=0 and AudioServer.get_bus_index(&"Music")<0:
+		AudioServer.set_bus_name(old,&"Music")
 	# The resource is loaded at project startup. Tests/embedded tools can call
 	# this idempotent fallback; it does not destroy existing buses/effects.
-	for pair: Array in [["BGM","Master"],["SFX","Master"],["Ambient","SFX"],["Voice","Master"],["Foley","SFX"],["UI","SFX"]]:
+	for pair: Array in [["Music","Master"],["SFX","Master"],["Ambient","SFX"],["Voice","Master"],["Foley","SFX"],["UI","SFX"]]:
 		var bus_name: String = pair[0]
 		var index := AudioServer.get_bus_index(bus_name)
 		if index < 0:
@@ -76,12 +81,23 @@ static func ensure_bus_layout() -> void:
 			index = AudioServer.bus_count-1
 			AudioServer.set_bus_name(index,bus_name)
 		AudioServer.set_bus_send(index,pair[1])
+	_ensure_master_limiter()
 
-# Keep historical BGM bus ID for existing saves and all routes. The Voice
+# Music is the primary route; persisted preference keys remain unchanged. The Voice
 # sidechain is signal-driven (not an invented cue), with gentle compression
 # in addition to the existing bounded transient foley duck envelope.
+## A small master headroom safety net; no gain boost or loudness maximizer.
+static func _ensure_master_limiter() -> void:
+	var master:=AudioServer.get_bus_index(&"Master")
+	for i in range(AudioServer.get_bus_effect_count(master)):
+		if AudioServer.get_bus_effect(master,i) is AudioEffectHardLimiter:
+			return
+	var limiter:=AudioEffectHardLimiter.new()
+	limiter.ceiling_db=-1.0
+	AudioServer.add_bus_effect(master,limiter)
+
 static func _ensure_music_effects() -> AudioEffectLowPassFilter:
-	var index := AudioServer.get_bus_index(&"BGM")
+	var index := AudioServer.get_bus_index(&"Music")
 	var filter: AudioEffectLowPassFilter
 	var compressor: AudioEffectCompressor
 	for i in range(AudioServer.get_bus_effect_count(index)):
@@ -118,7 +134,7 @@ func configure(music: AudioStreamPlayer,field: Node,story: Node,night: AudioStre
 	_night=night
 	_player=player
 	_generic_sfx=generic_sfx
-	_music.bus=&"BGM"
+	_music.bus=&"Music"
 	_music.volume_db=HOME_MUSIC_DB
 	if is_instance_valid(_night):
 		_night.bus=&"Ambient"
@@ -172,7 +188,7 @@ func apply_settings(music_enabled: bool,sfx_enabled: bool,voice_enabled: Variant
 	_sfx_enabled=sfx_enabled and effects_volume>0
 	# Two-argument callers preserve the historical combined-control contract.
 	_voice_enabled=(sfx_enabled if voice_enabled==null else bool(voice_enabled)) and voice_volume>0
-	for pair:Array in [["BGM",music_volume],["SFX",effects_volume],["Voice",voice_volume]]:
+	for pair:Array in [["Music",music_volume],["SFX",effects_volume],["Voice",voice_volume]]:
 		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(pair[0]),linear_to_db(maxf(0.0001,float(clampi(pair[1],0,100))/100.0)))
 	_sync_bus_mutes()
 	_field.set_enabled(_sfx_enabled)
@@ -214,7 +230,7 @@ func set_lifecycle(paused: bool,backgrounded: bool) -> void:
 func _sync_bus_mutes() -> void:
 	# Bus mute is an immediate safety net even if a 3D player has only queued
 	# its playback and the audio server has not mixed the first frame yet.
-	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"BGM"),not _music_enabled or _backgrounded)
+	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Music"),not _music_enabled or _backgrounded)
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"SFX"),not _sfx_enabled or _paused or _backgrounded)
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Voice"),not _voice_enabled or _paused or _backgrounded)
 
@@ -386,7 +402,7 @@ func _refresh_spatial(traffic_rows: Array,crowd_rows: Array) -> void:
 			road_horn_events+=1
 			# Vary cooldown predictably without affecting gameplay PRNG.
 			_road_horn_next=_clock+11.0+float((road_horn_events*7)%5)
-	if _vendor_stream!=null and not _vendor.playing and _clock-_last_vendor>=VENDOR_COOLDOWN:
+	if _vendor_stream!=null and not _vendor.playing and _clock>=_vendor_next:
 		var nearest: Node3D
 		var best:=VENDOR_RANGE*VENDOR_RANGE
 		for row: Dictionary in crowd_rows:
@@ -407,6 +423,8 @@ func _refresh_spatial(traffic_rows: Array,crowd_rows: Array) -> void:
 			_vendor_target=nearest
 			_last_vendor=_clock
 			vendor_events+=1
+			# Deterministic 16-23 s variation; never consume gameplay RNG.
+			_vendor_next=_clock+VENDOR_COOLDOWN+float((vendor_events*5)%8)
 
 func _update_magnet(dt: float,active: bool) -> void:
 	if _magnet_stream==null or not is_instance_valid(_player):
@@ -446,6 +464,7 @@ func reset_sources() -> void:
 	_road_horn_next=5.0
 	_clock=0.0
 	_last_vendor=-100000.0
+	_vendor_next=0.0
 	_duck_seconds=0.0
 	_spatial_accumulator=0.0
 
@@ -465,10 +484,10 @@ func shutdown() -> void:
 	_magnet_stream=null
 	if is_instance_valid(_story) and _story.cue_started.is_connected(_on_cue):
 		_story.cue_started.disconnect(_on_cue)
-	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"BGM"),false)
+	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Music"),false)
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"SFX"),false)
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Voice"),false)
-	for route:String in ["BGM","SFX","Voice"]:
+	for route:String in ["Music","SFX","Voice"]:
 		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(route),0.0)
 
 func _exit_tree() -> void:

@@ -1,12 +1,22 @@
 extends SceneTree
 const Lighting=preload("res://scripts/world/mobile_lighting.gd")
 const Budget=preload("res://scripts/world/frame_budget.gd")
+const Projected=preload("res://scripts/world/projected_contact.gd")
 func _initialize()->void:
 	call_deferred("_run")
 func _run()->void:
 	assert(ProjectSettings.get_setting("rendering/renderer/rendering_method")=="mobile")
 	assert(ProjectSettings.get_setting("rendering/renderer/rendering_method.mobile")=="mobile")
 	assert(ProjectSettings.get_setting("rendering/anti_aliasing/quality/screen_space_aa")==1)
+	assert(ProjectSettings.get_setting("rendering/textures/vram_compression/import_etc2_astc"))
+	assert(ProjectSettings.get_setting("rendering/textures/default_filters/anisotropic_filtering_level")==3)
+	assert(not ProjectSettings.get_setting("rendering/textures/default_filters/use_nearest_mipmap_filter"))
+	for key in ["ballast","concrete","rail_steel","coach_paint"]:
+		var cfg:=ConfigFile.new()
+		assert(cfg.load("res://assets/textures/mobile_pbr/"+key+"_base.jpg.import")==OK)
+		assert(cfg.get_value("params","compress/mode")==2)
+		assert(cfg.get_value("params","compress/high_quality"))
+		assert(cfg.get_value("params","mipmaps/generate"))
 	assert(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size.mobile")==2048)
 	assert(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile")==2)
 	var sun:=DirectionalLight3D.new()
@@ -23,6 +33,17 @@ func _run()->void:
 	assert(env.environment.fog_sky_affect==0.0 and is_equal_approx(env.environment.fog_aerial_perspective,0.06))
 	assert(env.environment.fog_density<=0.0015 and env.environment.ambient_light_energy>=0.50)
 	assert(probe.update_mode==ReflectionProbe.UPDATE_ONCE and not probe.enable_shadows)
+	var projected:=Projected.make("ProjectionGeometryTest",Projected.PLAYER_SIZE,true,.64)
+	assert(projected.texture_albedo!=null and projected.cull_mask==Projected.RECEIVER_LAYER)
+	assert(Projected.TRAIN_LIMIT+2<=8)
+	for top in [.128,.52,3.2,4.26]:
+		var receiver:=AABB(Vector3(-.5,top-.2,-.5),Vector3(1,.2,1))
+		var center:=Vector3(0,top+.014,0)
+		assert(Projected.receiver_intersects(center,projected.size,receiver))
+		receiver.position.x=2.0
+		assert(not Projected.receiver_intersects(center,projected.size,receiver))
+	projected.free()
+	Projected.clear_cache()
 	var b:=Budget.new()
 	b.enabled=true
 	for i in range(100):

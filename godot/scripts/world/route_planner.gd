@@ -36,6 +36,7 @@ var _showcase:=false
 var _bag:Array[int]=[]
 var _previous_pattern:=-1
 var fixed_course := false
+var event_mode:=""
 var connector_count:=0
 
 func reset(seed_value:int,first_start:float=FIRST_CENTER,showcase:bool=false)->void:
@@ -90,6 +91,8 @@ func _make_next(speed:float)->Dictionary:
 	var pace := clampf(speed,MIN_SPEED,MAX_SPEED)
 	if fixed_course: pace=clampf(MIN_SPEED + _next_start/180.0,MIN_SPEED,MAX_SPEED)
 	var p:=plan_pattern(_index,_next_start,pace,_prior_lane,_seed,-1 if _showcase else pattern_id)
+	if not _showcase and event_mode in ["gantry","monsoon"] and _index%3==1:
+		p=event_pattern(event_mode,_index,_next_start,pace,_prior_lane)
 	if not _showcase: _rewards(p,family)
 	if not certify(p):
 		push_warning("Certified route rejected; using clear connector")
@@ -481,3 +484,18 @@ func _rewards(p:Dictionary, family:int) -> void:
 			at += float(p.beat) * 0.5
 	if not kind.is_empty():
 		p.pickups.append(_pickup(kind,LANES[lane],at,0.85))
+
+# Two mandatory, separated beats. The outside lanes remain usable with the
+# same gesture. Obstacle volumes and the independent route check stay active.
+static func event_pattern(mode:String,index:int,start:float,speed:float,lane:int)->Dictionary:
+	var step:=maxf(31.0,beat_spacing(speed)*1.4)
+	var p:=_initial(start,step,lane,"Monsoon crossing" if mode=="monsoon" else "Signal sprint",3)
+	p.index=index
+	for i in range(2):
+		var high:bool=(mode=="gantry") if i==0 else (index%2==0)
+		var at:=start+step*(i+1)
+		for track in range(3):
+			p.hazards.append(_event("high" if high else "low",track,at))
+		_skill(p.witness,"roll" if high else "jump",lane,at)
+		_coins(p.pickups,lane,at-8.0)
+	return p

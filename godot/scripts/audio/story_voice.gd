@@ -4,6 +4,14 @@ extends Node
 ## Production assets go in the curated, rights-reviewed story directory only.
 signal caption_requested(text: String, duration: float)
 signal cue_started(id: String, audio_playing: bool)
+const RailBank=preload("res://scripts/audio/rail_voice_bank.gd")
+var _rail_bank=RailBank.new()
+var _rail_chapter:=""
+var _rail_runner:=""
+var _rail_owner:=""
+var _rail_index:=0
+var _active_rail:Dictionary={}
+var _ambient_cue:=""
 
 const CUES := {
 	# Original scripted subtitles only until a matching authorized performer
@@ -53,6 +61,7 @@ const ENGLISH_CAPTIONS := {
 }
 func caption_text(language:String,text:String)->String:
 	if text.is_empty() or language=="off": return ""
+	if not _active_rail.is_empty():return _rail_bank.caption(_active_rail,language)
 	return String(ORIGINAL_ENGLISH_CAPTIONS.get(active_id,ENGLISH_CAPTIONS.get(active_id,""))) if language=="english" else text
 
 const REAL_ROOT := "res://assets/audio/environment/real/"
@@ -84,10 +93,32 @@ func configure(music: AudioStreamPlayer) -> void:
 	_voice.bus = &"Voice" if AudioServer.get_bus_index(&"Voice")>=0 else &"Master"
 	add_child(_voice)
 
+func interrupt_rail_ambient() -> void:
+	if _rail_chapter.is_empty() or active_id not in ["vendor_chai","platform_seven","next_station"]:return
+	_active_rail.clear()
+	_remaining=0.0
+	_active_priority=-1
+	active_id=""
+	if is_instance_valid(_voice):
+		_voice.stop()
+		_voice.stream=null
+	caption_requested.emit("",0.0)
+
 func reset() -> void:
+	# A quick retry must not replay a nearby ambient line immediately.
+	var saved_ambient:Dictionary={}
+	var prior_pa:=float(_groups.get("pa",-100000.0))-_now
+	if not _rail_chapter.is_empty():
+		for id in ["vendor_chai","platform_seven","next_station"]:
+			if _last.has(id):saved_ambient[id]=float(_last[id])-_now
+	_active_rail.clear()
+	_rail_index=0
 	_now = 0.0
 	_last.clear()
 	_groups.clear()
+	if not _rail_chapter.is_empty():
+		_last.merge(saved_ambient,true)
+		if prior_pa>=-40.0:_groups["pa"]=prior_pa
 	_remaining = 0.0
 	_active_priority = -1
 	active_id = ""
@@ -106,6 +137,7 @@ func set_audio_enabled(value: bool) -> void:
 		# Captions remain active, and enabling audio later does not replay an old cue.
 
 func set_audio_paused(value: bool) -> void:
+	if value:interrupt_rail_ambient()
 	if is_instance_valid(_voice):
 		_voice.stream_paused = value
 
@@ -137,10 +169,40 @@ func advance_mix(dt: float) -> void:
 	if is_instance_valid(_music) and not _external_mix:
 		_music.volume_db = _music_base - _duck
 
+func set_rail_context(chapter:String,runner:String,owner:String)->void:
+	if chapter!=_rail_chapter:interrupt_rail_ambient()
+	_rail_chapter=chapter
+	_rail_runner=runner
+	_rail_owner=owner
+	if not chapter.is_empty():_rail_bank.prepare()
+
+func _rail_override(id:String)->Dictionary:
+	if _rail_chapter.is_empty():return {}
+	match id:
+		"phone_owner_reacts":return _rail_bank.cue(_rail_owner+"_owner_intro")
+		"chase_start","run_start":return _rail_bank.cue(_rail_runner+"_runner_intro")
+		"caught_confirmed":return _rail_bank.cue(_rail_runner+"_runner_recovery")
+		"phone_recovered","caught":return _rail_bank.cue(_rail_owner+"_owner_recovery")
+		"vendor_chai":
+			if not _ambient_cue.is_empty():return _rail_bank.cue(_ambient_cue)
+		"platform_seven","next_station":
+			var row=_rail_bank.contextual(_rail_chapter,_rail_index)
+			_rail_index+=1
+			return row
+	return {}
+
+func play_rail_ambient(cue_id:String)->bool:
+	if _rail_chapter.is_empty() or _rail_bank.cue(cue_id).is_empty():return false
+	_ambient_cue=cue_id
+	var played:=play_event("vendor_chai")
+	_ambient_cue=""
+	return played
+
 func play_event(id: String) -> bool:
 	if not CUES.has(id):
 		return false
 	var cue: Dictionary = CUES[id]
+	var rail:=_rail_override(id)
 	var priority := int(cue["priority"])
 	if _remaining > 0.0 and priority <= _active_priority:
 		return false
@@ -155,16 +217,17 @@ func play_event(id: String) -> bool:
 		_groups[group] = _now
 	_active_priority = priority
 	active_id = id
+	_active_rail=rail
 	_remaining = float(cue["duration"])
 	if is_instance_valid(_voice):
 		_voice.stop()
-		_voice.stream = _resolve_stream(id)
+		_voice.stream = _rail_bank.approved_audio(rail) if not rail.is_empty() else _resolve_stream(id)
 		if _voice.stream != null:
 			_remaining = maxf(_remaining, _voice.stream.get_length() + 0.25)
 			if _audio_enabled:
 				_voice.play()
 	cue_started.emit(id, is_instance_valid(_voice) and _voice.playing)
-	caption_requested.emit(String(cue["text"]), _remaining)
+	caption_requested.emit(String(rail.get("text","")) if not rail.is_empty() else String(cue["text"]), _remaining)
 	return true
 
 func _resolve_stream(id: String) -> AudioStream:

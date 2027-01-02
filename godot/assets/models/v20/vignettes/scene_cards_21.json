@@ -1,0 +1,329 @@
+[
+  {
+    "id": "01",
+    "phase": "before_boarding",
+    "title": "Forgotten tiffin",
+    "props": [
+      "v_tiffin_body",
+      "v_tiffin_lid",
+      "v_stall_stand"
+    ],
+    "stage": "public_stall",
+    "visual_start": "owner gesture then lid found; visual swap may be silent",
+    "visual_end": "stop event after item visibly resolved",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "02",
+    "phase": "before_boarding",
+    "title": "Chai round",
+    "props": [
+      "v_chai_cup",
+      "v_chai_glass",
+      "v_chai_lid",
+      "v_chai_tray"
+    ],
+    "stage": "public_circulation",
+    "visual_start": "vendor slows; nearby cup detail",
+    "visual_end": "end when flow resumes",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "03",
+    "phase": "before_boarding",
+    "title": "Lost meeting point",
+    "props": [
+      "v_phone_dummy"
+    ],
+    "stage": "station_clock",
+    "visual_start": "phone down; optional visible wave",
+    "visual_end": "end on greeting",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "04",
+    "phase": "before_boarding",
+    "title": "Information queue",
+    "props": [
+      "v_phone_dummy",
+      "v_sample_ticket"
+    ],
+    "stage": "public_information",
+    "visual_start": "look at invented display",
+    "visual_end": "end with generic directional gesture",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "05",
+    "phase": "before_boarding",
+    "title": "Help with baggage",
+    "props": [
+      "v_case_wheeled",
+      "v_case_brief",
+      "v_baggage_trolley"
+    ],
+    "stage": "public_circulation",
+    "visual_start": "offer; optional decline; no hardcoded contact",
+    "visual_end": "preserve same prop owner and end on decline",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "06",
+    "phase": "before_boarding",
+    "title": "Rain reaches roof",
+    "props": [
+      "v_umbrella_open",
+      "v_umbrella_folded",
+      "v_stall_stand"
+    ],
+    "stage": "covered_station",
+    "visual_start": "umbrella swap on stage; weather gate",
+    "visual_end": "end when props stowed or weather changes",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "07",
+    "phase": "before_boarding",
+    "title": "Closed kiosk",
+    "props": [
+      "v_stall_shutter"
+    ],
+    "stage": "closed_public_stall",
+    "visual_start": "closed shutter staging only",
+    "visual_end": "end after pass; no live vendor",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "08",
+    "phase": "in_transit",
+    "title": "Boarding wave",
+    "props": [
+      "v_chair_car_stage",
+      "v_sleeper_car_stage",
+      "v_case_wheeled"
+    ],
+    "stage": "fictional_carriage_stage",
+    "visual_start": "brief idle/step visual; no operational access",
+    "visual_end": "end if staged aisle clear",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "09",
+    "phase": "in_transit",
+    "title": "Seat exchange",
+    "props": [
+      "v_chair_seat_group",
+      "v_sleeper_berth_group",
+      "v_duffel"
+    ],
+    "stage": "fictional_carriage_stage",
+    "visual_start": "look toward seating and lift bag cue",
+    "visual_end": "end after seating continuity established",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "10",
+    "phase": "in_transit",
+    "title": "Ticket check",
+    "props": [
+      "v_phone_dummy",
+      "v_sample_ticket"
+    ],
+    "stage": "fictional_carriage_stage",
+    "visual_start": "invented blank screen or slip gesture",
+    "visual_end": "acknowledge once; no repeat",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "11",
+    "phase": "in_transit",
+    "title": "Delayed departure",
+    "props": [
+      "v_book_open",
+      "v_phone_dummy",
+      "v_chair_car_stage"
+    ],
+    "stage": "fictional_carriage_stage",
+    "visual_start": "quiet book/phone activity; generic mood",
+    "visual_end": "no actual delay claim",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "12",
+    "phase": "in_transit",
+    "title": "River or valley",
+    "props": [
+      "v_window_day",
+      "v_sleeper_car_stage"
+    ],
+    "stage": "fictional_carriage_stage",
+    "visual_start": "look out abstract window",
+    "visual_end": "end when view no longer visible",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "13",
+    "phase": "in_transit",
+    "title": "Tunnel and exit",
+    "props": [
+      "v_window_dark",
+      "v_window_day",
+      "v_chair_car_stage"
+    ],
+    "stage": "fictional_carriage_stage",
+    "visual_start": "day/dark reflection swap; no route access details",
+    "visual_end": "end at restored visual daylight",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "14",
+    "phase": "in_transit",
+    "title": "Night carriage",
+    "props": [
+      "v_phone_dim",
+      "v_book_closed",
+      "v_shawl_draped",
+      "v_sleeper_car_stage"
+    ],
+    "stage": "fictional_carriage_stage",
+    "visual_start": "quiet fabric/book gesture",
+    "visual_end": "end if scene brightens; sleep ambience",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "15",
+    "phase": "arrival",
+    "title": "Arrival",
+    "props": [
+      "v_case_wheeled",
+      "v_duffel",
+      "v_bundle"
+    ],
+    "stage": "arrival_plaza",
+    "visual_start": "pull-case visual cue; greeting",
+    "visual_end": "end with arrival greeting",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "16",
+    "phase": "arrival",
+    "title": "Stuck wheel",
+    "props": [
+      "v_case_wheeled"
+    ],
+    "stage": "arrival_plaza",
+    "visual_start": "brief case tilt as decorative prop; no play lane",
+    "visual_end": "one recovery; never loop struggle",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "17",
+    "phase": "arrival",
+    "title": "Missing item",
+    "props": [
+      "v_shawl_folded",
+      "v_shawl_draped",
+      "v_duffel",
+      "v_sleeper_berth_group"
+    ],
+    "stage": "fictional_carriage_stage",
+    "visual_start": "glance; reveal shawl on luggage",
+    "visual_end": "stop search immediately when found",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "18",
+    "phase": "arrival",
+    "title": "Exit surge",
+    "props": [
+      "v_cleaning_mop",
+      "v_cleaning_broom",
+      "v_cleaning_bucket",
+      "v_accessible_seat"
+    ],
+    "stage": "public_exit",
+    "visual_start": "cleaner waits out of circulation and resumes",
+    "visual_end": "leave fictional clear passage",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "19",
+    "phase": "arrival",
+    "title": "Local pickup",
+    "props": [
+      "v_phone_dummy",
+      "v_case_wheeled",
+      "v_accessible_seat"
+    ],
+    "stage": "arrival_plaza",
+    "visual_start": "wave toward stationary decorative vehicle",
+    "visual_end": "end before departure",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "20",
+    "phase": "arrival",
+    "title": "Festival return",
+    "props": [
+      "v_festival_decoration",
+      "v_bundle",
+      "v_duffel"
+    ],
+    "stage": "arrival_plaza",
+    "visual_start": "generic scenic paper decor; verified occasion only",
+    "visual_end": "one greeting; no faith or majority assumption",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  },
+  {
+    "id": "21",
+    "phase": "arrival",
+    "title": "Interrupted run",
+    "props": [],
+    "stage": "all",
+    "visual_start": "fade old props and gestures; never resume in new city",
+    "visual_end": "clear active vignette and keep cooldown",
+    "optional_silent_version": true,
+    "spawn_in_play_lane": false,
+    "ownership_rule": "no exact physical hand contact claim; use separate authored animation/anchors"
+  }
+]

@@ -15,6 +15,9 @@ jobs:
       GODOT_VERSION: 4.7.2-stable
     steps:
       - uses: actions/checkout@v4
+
+      - name: Verify and unpack game models
+        run: python3 tools/prepare_content.py
       - name: Install Xvfb and encoding tools
         run: |
           sudo apt-get update

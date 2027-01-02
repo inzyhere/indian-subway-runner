@@ -1,22 +1,22 @@
 extends RefCounted
-## Slate / cobalt / saffron arcade design system. CC0 icons, OFL fonts; shared nine-slice textures.
+## Cream / sky / emerald / gold arcade design system. CC0 icons, OFL fonts; shared nine-slice textures.
 const WHITE := Color.WHITE
-const INK := Color("#141A24")
-const PAPER := Color("#F4F6F9")
-const SKY := Color("#2563EB")
-const GOLD := Color("#F59E0B")
+const INK := Color("#143452")
+const PAPER := Color("#F8FAFC")
+const SKY := Color("#0EA5E9")
+const GOLD := Color("#FACC15")
 const TERRACOTTA := Color("#EF4444")
-const SUBTLE := Color("#DCE4EE")
-const NAVY_LIGHT := Color("#1E3A5F")
-const MUTED := Color("#8290A6")
+const SUBTLE := Color("#D9E8F2")
+const NAVY_LIGHT := Color("#1682BC")
+const MUTED := Color("#506C86")
 const LegacyIcons = preload("res://scripts/ui/arcade_theme.gd")
 const SCALE := 1.5
 const SHOW_FONT = preload("res://assets/fonts/BarlowCondensed_700Bold_Italic.ttf")
 const BODY_FONT = preload("res://assets/fonts/Nunito_700Bold.ttf")
 const HINDI_FONT = preload("res://assets/fonts/NotoSansDevanagari-Bold.ttf")
 const STATION_WALL = preload("res://assets/ui/arcade/station-wall.svg")
-const VIOLET := Color("#304F78")
-const GREEN := Color("#10B981")
+const VIOLET := Color("#2463A8")
+const GREEN := Color("#22C55E")
 static var _style_textures: Dictionary={}
 
 static func u(value: float) -> int:
@@ -88,7 +88,7 @@ static func box(fill: Color, radius: int, pad: int = 10, border: Color = Color.T
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
 	style.set_corner_radius_all(u(radius))
-	style.set_border_width_all(u(1.5) if border.a > 0.0 else 0)
+	style.set_border_width_all(u(2) if border.a > 0.0 else 0)
 	style.border_color = border
 	style.content_margin_left = u(pad)
 	style.content_margin_right = u(pad)
@@ -117,9 +117,10 @@ static func button(value: String, primary: bool = false, symbol: String = "", ac
 	result.focus_mode = Control.FOCUS_ALL
 	result.add_theme_font_size_override("font_size", u(17))
 	result.add_theme_font_override("font",BODY_FONT if not primary else SHOW_FONT)
-	var fill := accent if accent.a>0.0 else (GOLD if primary else INK)
-	var text_color := INK if fill in [GOLD,GREEN,PAPER,SUBTLE] else PAPER
-	result.add_theme_color_override("font_outline_color",Color("#141A24") if text_color==PAPER else Color("#FFDC91"))
+	var fill := accent if accent.a>0.0 else (GREEN if primary else SKY)
+	var text_color := INK if fill in [GOLD,GREEN,PAPER,SUBTLE,SKY] else PAPER
+	if fill==TERRACOTTA: text_color=PAPER
+	result.add_theme_color_override("font_outline_color",Color("#143452") if text_color==PAPER else fill.lightened(0.12))
 	result.add_theme_constant_override("outline_size",1)
 	result.add_theme_color_override("font_color", text_color)
 	result.add_theme_color_override("font_hover_color", text_color)
@@ -131,6 +132,9 @@ static func button(value: String, primary: bool = false, symbol: String = "", ac
 	result.add_theme_stylebox_override("pressed", button_box(fill,true))
 	result.add_theme_stylebox_override("disabled", arcade_box("button-paper-pressed",8))
 	result.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, 15, 8, GOLD if fill.get_luminance()<0.32 else INK))
+	if value.is_empty() and not symbol.is_empty():
+		var hints:Dictionary={"cog":"Settings","pause":"Pause","arrow-left":"Back","arrow-right":"Next","next":"Next","reload":"Retry"}
+		result.accessibility_name=String(hints.get(symbol,symbol.capitalize()))
 	if not symbol.is_empty():
 		result.icon = LegacyIcons.icon(symbol)
 		result.expand_icon = true
@@ -181,6 +185,7 @@ static func panel(name_value: String, fill: Color, radius: int, pad: int, edge: 
 	elif fill==SKY: panel_asset="panel-cyan"
 	elif fill==TERRACOTTA: panel_asset="panel-pink"
 	elif fill==INK: panel_asset="panel-navy"
+	elif fill in [NAVY_LIGHT,VIOLET]: panel_asset="panel-purple"
 	elif fill==GREEN: panel_asset="panel-green"
 	result.add_theme_stylebox_override("panel",arcade_box(panel_asset,pad))
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE

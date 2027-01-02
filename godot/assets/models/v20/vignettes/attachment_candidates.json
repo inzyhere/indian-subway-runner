@@ -1,0 +1,157 @@
+{
+  "scope": "Candidate local Godot Y-up points derived from modeled handles/body for cosmetic hand prop positioning. Not measurements of NPC hand contact, no tested character-specific attachment; adjust animation and model transforms in stage only.",
+  "points": {
+    "v_tiffin_body": {
+      "godot_local_position": [
+        0,
+        0.47,
+        0
+      ],
+      "rotation_not_verified": true
+    },
+    "v_tiffin_lid": {
+      "godot_local_position": [
+        0,
+        0.056,
+        0
+      ],
+      "rotation_not_verified": true
+    },
+    "v_chai_cup": {
+      "godot_local_position": [
+        0,
+        0.055,
+        0
+      ],
+      "rotation_not_verified": true
+    },
+    "v_chai_glass": {
+      "godot_local_position": [
+        0,
+        0.055,
+        0
+      ],
+      "rotation_not_verified": true
+    },
+    "v_chai_lid": {
+      "godot_local_position": [
+        0,
+        0.015,
+        0
+      ],
+      "rotation_not_verified": true
+    },
+    "v_chai_tray": {
+      "godot_local_position": [
+        0,
+        0.035,
+        0
+      ],
+      "rotation_not_verified": true
+    },
+    "v_umbrella_open": {
+      "godot_local_position": [
+        0,
+        0.075,
+        0
+      ],
+      "rotation_not_verified": true
+    },
+    "v_umbrella_folded": {
+      "godot_local_position": [
+        0,
+        0.075,
+        0
+      ],
+      "rotation_not_verified": true
+    },
+    "v_book_closed": {
+      "godot_local_position": [
+        0,
+        0.023,
+        0
+      ],
+      "rotation_not_verified": true
+    },
+    "v_book_open": {
+      "godot_local_position": [
+        0,
+        0.032,
+        0
+      ],
+      "rotation_not_verified": true
+    },
+    "v_phone_dummy": {
+      "godot_local_position": [
+        0,
+        0.012,
+        0
+      ],
+      "rotation_not_verified": true
+    },
+    "v_phone_dim": {
+      "godot_local_position": [
+        0,
+        0.012,
+        0
+      ],
+      "rotation_not_verified": true
+    },
+    "v_shawl_folded": {
+      "godot_local_position": [
+        0,
+        0.1,
+        0
+      ],
+      "rotation_not_verified": true
+    },
+    "v_shawl_draped": {
+      "godot_local_position": [
+        0,
+        0.08,
+        0
+      ],
+      "rotation_not_verified": true
+    },
+    "v_case_wheeled": {
+      "godot_local_position": [
+        0,
+        0.78,
+        -0.071
+      ],
+      "rotation_not_verified": true
+    },
+    "v_case_brief": {
+      "godot_local_position": [
+        0,
+        0.61,
+        0
+      ],
+      "rotation_not_verified": true
+    },
+    "v_duffel": {
+      "godot_local_position": [
+        0,
+        0.36,
+        0
+      ],
+      "rotation_not_verified": true
+    },
+    "v_bundle": {
+      "godot_local_position": [
+        0,
+        0.29,
+        0
+      ],
+      "rotation_not_verified": true
+    },
+    "v_sample_ticket": {
+      "godot_local_position": [
+        0,
+        0.006,
+        0
+      ],
+      "rotation_not_verified": true
+    }
+  }
+}

@@ -1,0 +1,650 @@
+{
+  "verified": true,
+  "cards": {
+    "S01": [
+      {
+        "npc": "P02",
+        "role": "stall owner",
+        "action": "raise_box",
+        "start": 0.0,
+        "end": 2.7,
+        "clip": "vignette_s01",
+        "clip_duration_s": 3.4,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P03",
+        "role": "co-owner",
+        "action": "show_lid",
+        "start": 0.8,
+        "end": 3.1,
+        "clip": "vignette_s01",
+        "clip_duration_s": 3.4,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P01",
+        "role": "traveller",
+        "action": "turn_ack",
+        "start": 1.25,
+        "end": 3.4,
+        "clip": "vignette_s01",
+        "clip_duration_s": 3.4,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S02": [
+      {
+        "npc": "P30",
+        "role": "chai vendor",
+        "action": "cup_offer",
+        "start": 0.0,
+        "end": 3.2,
+        "clip": "vignette_s02",
+        "clip_duration_s": 3.2,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P06",
+        "role": "customer",
+        "action": "small_ack",
+        "start": 1.1,
+        "end": 3.0,
+        "clip": "vignette_s02",
+        "clip_duration_s": 3.2,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S03": [
+      {
+        "npc": "P11",
+        "role": "lost traveller",
+        "action": "phone_wave",
+        "start": 0.0,
+        "end": 3.8,
+        "clip": "vignette_s03",
+        "clip_duration_s": 3.8,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P15",
+        "role": "companion",
+        "action": "wave",
+        "start": 1.5,
+        "end": 3.6,
+        "clip": "vignette_s03",
+        "clip_duration_s": 3.8,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S04": [
+      {
+        "npc": "P27",
+        "role": "newcomer",
+        "action": "look_ask",
+        "start": 0.0,
+        "end": 3.2,
+        "clip": "vignette_s04",
+        "clip_duration_s": 3.4,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P16",
+        "role": "queue helper",
+        "action": "point",
+        "start": 0.9,
+        "end": 3.4,
+        "clip": "vignette_s04",
+        "clip_duration_s": 3.4,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S05": [
+      {
+        "npc": "P29",
+        "role": "porter",
+        "action": "offer_wait",
+        "start": 0.0,
+        "end": 4.0,
+        "clip": "vignette_s05",
+        "clip_duration_s": 4.0,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P26",
+        "role": "traveller",
+        "action": "decline_ack",
+        "start": 1.6,
+        "end": 3.8,
+        "clip": "vignette_s05",
+        "clip_duration_s": 4.0,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S06": [
+      {
+        "npc": "P08",
+        "role": "traveller",
+        "action": "umbrella_fold",
+        "start": 0.0,
+        "end": 3.0,
+        "clip": "vignette_s06",
+        "clip_duration_s": 3.4,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P23",
+        "role": "cafe manager",
+        "action": "stand_slide",
+        "start": 0.6,
+        "end": 3.4,
+        "clip": "vignette_s06",
+        "clip_duration_s": 3.4,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P18",
+        "role": "companion",
+        "action": "rain_cover",
+        "start": 1.2,
+        "end": 3.1,
+        "clip": "vignette_s06",
+        "clip_duration_s": 3.4,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S07": [
+      {
+        "npc": "P02",
+        "role": "stall worker",
+        "action": "shutter_close",
+        "start": 0.0,
+        "end": 2.9,
+        "clip": "vignette_s07",
+        "clip_duration_s": 3.4,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P03",
+        "role": "co-worker",
+        "action": "glance_pass",
+        "start": 0.9,
+        "end": 3.3,
+        "clip": "vignette_s07",
+        "clip_duration_s": 3.4,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P08",
+        "role": "passing traveller",
+        "action": "glance_pass",
+        "start": 1.4,
+        "end": 3.4,
+        "clip": "vignette_s07",
+        "clip_duration_s": 3.4,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S08": [
+      {
+        "npc": "P14",
+        "role": "passenger",
+        "action": "step_back",
+        "start": 0.0,
+        "end": 3.1,
+        "clip": "vignette_s08",
+        "clip_duration_s": 3.1,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P06",
+        "role": "waiting companion",
+        "action": "yield_hand",
+        "start": 0.8,
+        "end": 2.9,
+        "clip": "vignette_s08",
+        "clip_duration_s": 3.1,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S09": [
+      {
+        "npc": "P14",
+        "role": "seat offer",
+        "action": "seat_offer",
+        "start": 0.0,
+        "end": 3.8,
+        "clip": "vignette_s09",
+        "clip_duration_s": 3.8,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P10",
+        "role": "companion",
+        "action": "bag_shift",
+        "start": 1.2,
+        "end": 3.7,
+        "clip": "vignette_s09",
+        "clip_duration_s": 3.8,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S10": [
+      {
+        "npc": "P28",
+        "role": "examiner",
+        "action": "ticket_wait",
+        "start": 0.0,
+        "end": 3.6,
+        "clip": "vignette_s10",
+        "clip_duration_s": 3.6,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P20",
+        "role": "passenger",
+        "action": "show_ticket",
+        "start": 0.9,
+        "end": 3.4,
+        "clip": "vignette_s10",
+        "clip_duration_s": 3.6,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S11": [
+      {
+        "npc": "P19",
+        "role": "caller",
+        "action": "phone_call",
+        "start": 0.0,
+        "end": 3.6,
+        "clip": "vignette_s11",
+        "clip_duration_s": 3.6,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P20",
+        "role": "reader",
+        "action": "book_open",
+        "start": 0.6,
+        "end": 3.4,
+        "clip": "vignette_s11",
+        "clip_duration_s": 3.6,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S12": [
+      {
+        "npc": "P24",
+        "role": "researcher",
+        "action": "scenic_look",
+        "start": 0.0,
+        "end": 3.2,
+        "clip": "vignette_s12",
+        "clip_duration_s": 3.2,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P20",
+        "role": "companion",
+        "action": "scenic_nod",
+        "start": 0.8,
+        "end": 3.0,
+        "clip": "vignette_s12",
+        "clip_duration_s": 3.2,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S13": [
+      {
+        "npc": "P11",
+        "role": "passenger",
+        "action": "window_glance",
+        "start": 0.0,
+        "end": 2.8,
+        "clip": "vignette_s13",
+        "clip_duration_s": 2.8,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S14": [
+      {
+        "npc": "P12",
+        "role": "companion",
+        "action": "shawl_close",
+        "start": 0.4,
+        "end": 3.5,
+        "clip": "vignette_s14",
+        "clip_duration_s": 3.5,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P20",
+        "role": "reader",
+        "action": "book_close",
+        "start": 0.0,
+        "end": 3.2,
+        "clip": "vignette_s14",
+        "clip_duration_s": 3.5,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S15": [
+      {
+        "npc": "P01",
+        "role": "arrived traveller",
+        "action": "case_arrival",
+        "start": 0.0,
+        "end": 3.4,
+        "clip": "vignette_s15",
+        "clip_duration_s": 3.4,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P06",
+        "role": "relative",
+        "action": "wave",
+        "start": 1.0,
+        "end": 3.2,
+        "clip": "vignette_s15",
+        "clip_duration_s": 3.4,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S16": [
+      {
+        "npc": "P13",
+        "role": "traveller",
+        "action": "case_check",
+        "start": 0.0,
+        "end": 2.9,
+        "clip": "vignette_s16",
+        "clip_duration_s": 2.9,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P29",
+        "role": "nearby helper",
+        "action": "small_ack",
+        "start": 1.1,
+        "end": 2.6,
+        "clip": "vignette_s16",
+        "clip_duration_s": 2.9,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S17": [
+      {
+        "npc": "P12",
+        "role": "searching traveller",
+        "action": "search_item",
+        "start": 0.0,
+        "end": 3.3,
+        "clip": "vignette_s17",
+        "clip_duration_s": 3.5,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P16",
+        "role": "companion",
+        "action": "show_item",
+        "start": 1.1,
+        "end": 3.5,
+        "clip": "vignette_s17",
+        "clip_duration_s": 3.5,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S18": [
+      {
+        "npc": "P31",
+        "role": "cleaning team",
+        "action": "cleaner_wait",
+        "start": 0.0,
+        "end": 3.8,
+        "clip": "vignette_s18",
+        "clip_duration_s": 3.8,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P22",
+        "role": "wheelchair user",
+        "action": "wheelchair_wait",
+        "start": 0.65,
+        "end": 3.75,
+        "genuinely_seated": true,
+        "clip": "vignette_s18",
+        "clip_duration_s": 3.8,
+        "clip_starts_at": 0.0,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P18",
+        "role": "passing traveller",
+        "action": "yield_hand",
+        "start": 1.0,
+        "end": 3.4,
+        "clip": "vignette_s18",
+        "clip_duration_s": 3.8,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S19": [
+      {
+        "npc": "P19",
+        "role": "traveller",
+        "action": "phone_wave",
+        "start": 0.0,
+        "end": 3.5,
+        "clip": "vignette_s19",
+        "clip_duration_s": 3.8,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P32",
+        "role": "driver",
+        "action": "driver_offer",
+        "start": 1.5,
+        "end": 3.8,
+        "clip": "vignette_s19",
+        "clip_duration_s": 3.8,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S20": [
+      {
+        "npc": "P17",
+        "role": "arrived traveller",
+        "action": "wave",
+        "start": 0.0,
+        "end": 3.5,
+        "clip": "vignette_s20",
+        "clip_duration_s": 3.7,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P07",
+        "role": "relative",
+        "action": "greet",
+        "start": 0.7,
+        "end": 3.7,
+        "clip": "vignette_s20",
+        "clip_duration_s": 3.7,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      },
+      {
+        "npc": "P09",
+        "role": "relative",
+        "action": "small_ack",
+        "start": 1.15,
+        "end": 3.5,
+        "clip": "vignette_s20",
+        "clip_duration_s": 3.7,
+        "clip_starts_at": 0.0,
+        "genuinely_seated": false,
+        "prop_contact": "pantomime; runtime owns actual prop/position",
+        "loop": false
+      }
+    ],
+    "S21": []
+  },
+  "sha256": {
+    "P01": "3c9a6587ba33a203b35a0f9c164ad531f8f6175d67f2a50a6642801e996c1075",
+    "P02": "ff11e0e6115fe1dbc213a7906bb801b51698ee569b1d07d7718b9e0bd2a5de3b",
+    "P03": "4a5366fd625cf1de728b7f0c6c3cec0f28cf876c418e51790df07fc3edbe5c26",
+    "P06": "48801a16eb156b07aee7a1a2685ac958f58061a17e2989d5aa35c9fc0aae6a00",
+    "P07": "449e7df3eefd6d35e25a04163c2fa1b3570402172f32958311e6e1b07789fd0c",
+    "P08": "ce4751dc3a542d4f7089f48218127086c1bdab55f641820a68c0788a1891bcd3",
+    "P09": "70015daa8869c12d76dd26901ea3c6ab152c22a00879c58b76a2a1760d4c140c",
+    "P10": "b216fae090b70b770efdddf4bacf580ee9a112e968288aea35b5320a21ef4ecb",
+    "P11": "390afc2eaedb07d2195503e96bcd8e4fb893807f82aa83587b3bb5c0019e2133",
+    "P12": "f95d272d7a50586d4637bd252b63cd29a1f8e98ad67a044ed3888d704afbc57f",
+    "P13": "176cea9e3af00da7c7a30ad56b57e45a74847ea468b20d867eae277272cfdfdf",
+    "P14": "5210be7938c83fb585ca486c1ed5050742e7a4c86eca577cb2afc0f23f28ea93",
+    "P15": "559e93d0b640151c0d6d89f478010822dbf1ec209742794d3ca449861becbeb2",
+    "P16": "82af3c17573e37e816b2fa6c647f641a8cb2af4b72abae9e3c866877cf4ea041",
+    "P17": "b981176cfb9c78b42e67c7d89671ff1bb5b68885b5ae9459e06441642e2fbae2",
+    "P18": "f282034284dec63a4d2bf015bcc6abf4c9b32693ef99eb4953477be37497de66",
+    "P19": "454ce6987be48110ad8e90fcad2a1ef4d364c0166212bcc105b9d429e4fe0ab8",
+    "P20": "89c9a2fb48faaf58fd8d54e4baded59eaba59ed6b94334ea29c27cff15f7fecd",
+    "P22": "f0be63096524e6755fe24c266b4f035ad99f94ae33aa86e5b199064d4898dd87",
+    "P23": "1a0d89ddbf0f65fd9b0387e0934912407e1581b2fcad4583a4c9b2b9131bdcbb",
+    "P24": "92448cd9dc9f8cae25a1c690f1f5e72a357a5ec2c359c90c6ec9bdb3dbe89c4d",
+    "P26": "d5d889783562dd048999d1cdccf6699973b6ffc2c5cff9fc9125487f12020cac",
+    "P27": "4ad358d4074265b56ed8e0531d266d829c2f110984a596d13cd90bb4cd7fc19e",
+    "P28": "25e80e1550de701d5683abde5601c96ed7ba7e80d0b66279a72992597e0b6f27",
+    "P29": "89d044f013f23bddac2236f23e2b9dbece75824c81c7953512566ea7d1e7e32c",
+    "P30": "e2a80a7605b6a3ae362d6d39e19095d6a647b4705ae9e4f9adfc2ee32ca9230f",
+    "P31": "68c39fb32fecec32e503745a679426c113c5504cdef09b60aa2e98dfd7de4840",
+    "P32": "25b0efcb1244ff77361364b281968ef218bbf387745efea80c3ede0fada57862"
+  },
+  "count": 44,
+  "notes": "All 44 Blender authored short role clips preserve original geometry, texture coordinates, skin weights and base animations. Pantomime only; no exact prop contact."
+}

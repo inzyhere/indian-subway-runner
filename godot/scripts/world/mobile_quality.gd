@@ -62,24 +62,28 @@ func observe(dt:float)->bool:
 		if scale>.851:
 			scale=.85
 			return true
-		if scale>.751:
-			scale=.75
-			return true
+		# Below .85, preserve texture sampling/silhouettes by sacrificing
+		# distant soft shadow coverage before the next resolution tier.
 		if shadow_distance>35.0:
 			shadow_distance=35.0
+			return true
+		if scale>.801:
+			scale=.80
+			return true
+		if scale>.751:
+			scale=.75
 			return true
 		if scale>.671:
 			scale=.67
 			return true
-	if _good_windows>=12:
+	if _good_windows>=10:
 		_good_windows=0
-		if scale<.749:
-			scale=.75
+		# Rebuild crisp 3D sampling first. Shadow-distance restoration is
+		# last so a recovering device does not trade detail for far shadows.
+		if scale<_ceiling-.001:
+			scale=minf(_ceiling,.75 if scale<.749 else scale+.05)
 			return true
 		if shadow_distance<_shadow_ceiling:
 			shadow_distance=_shadow_ceiling
-			return true
-		if scale<_ceiling-.001:
-			scale=minf(_ceiling,scale+.10)
 			return true
 	return false

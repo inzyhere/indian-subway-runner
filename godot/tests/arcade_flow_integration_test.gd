@@ -2,6 +2,14 @@ extends SceneTree
 var failures := 0
 var output_dir := ""
 func _initialize() -> void:
+	# V22Legacy exercises the former catalog on the supported migration path.
+	# The V19 and map integration suites load the shipped manifest separately.
+	var legacy_roster=preload("res://scripts/world/character_roster_v19.gd")
+	legacy_roster._ready_checked=true
+	legacy_roster._ready=false
+	var legacy_map=preload("res://scripts/world/rail_chapter_catalog.gd")
+	legacy_map._checked=true
+	legacy_map._enabled=false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--capture-ui-dir="):
 			output_dir=arg.trim_prefix("--capture-ui-dir=")

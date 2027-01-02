@@ -50,6 +50,48 @@ func _run()->void:
 			if game._running: game._physics_process(STEP)
 		require(game._caught_active and not game._running,"second side scrape terminal, same train")
 		require(game._last_contact_metal,"second scrape records metal")
+	# Seven seconds without another collision rearms a first-stumble, rather
+	# than secretly giving the player one lifetime strike for the entire run.
+	prepare(game)
+	game._spawn_obstacle(2,"train",0.0)
+	game._move_lane(1)
+	for i in range(14):
+		if game._running: game._physics_process(STEP)
+	require(game._running and game._stumble_recovery>0.0,"recovery test starts after first side scrape")
+	for i in range(440): game._physics_process(STEP)
+	require(game._running and game._stumble_recovery<=0.0,"seven-second recovery expires while running")
+	game._spawn_obstacle(2,"train",0.0)
+	game._move_lane(1)
+	for i in range(14):
+		if game._running: game._physics_process(STEP)
+	require(game._running and game._stumble_recovery>0.0,"next side scrape after recovery is a fresh first stumble")
+	# All scripted train bodies, including a bridge/course consist, should
+	# permit precisely one clean side scrape, not suppress bridge collisions.
+	for kind:String in ["train","metro","engine","coach","ramp_coach","moving_coach","consist"]:
+		prepare(game)
+		game._spawn_obstacle(2,kind,-3.0)
+		game._move_lane(1)
+		for i in range(14):
+			if game._running: game._physics_process(STEP)
+		require(game._running and game._stumble_recovery>6.0,"side zone remains recoverable: "+kind)
+	prepare(game)
+	game._spawn_obstacle(2,"consist",-12.0,1.0,true)
+	game._move_lane(1)
+	for i in range(14):
+		if game._running: game._physics_process(STEP)
+	require(game._running and game._stumble_recovery>6.0,"climbable consist body side receives stumble")
+	# The old run-time allocation produced a visible first-use hitch.
+	var initial_vignette:ColorRect=game._stumble_vignette
+	require(is_instance_valid(initial_vignette) and initial_vignette.modulate.a>=0.0,"vignette already allocated")
+	prepare(game)
+	require(game._stumble_vignette==initial_vignette and is_zero_approx(initial_vignette.modulate.a),"vignette reset without allocation")
+	# Hold score constant/high and validate the actual intro launch branch.
+	game._speed=game.OpeningMotion.ENTRY_SPEED
+	game._score=8000.0
+	for i in range(600): game._physics_process(STEP)
+	require(game._running and game._speed>9.44 and game._speed<9.52,"ten seconds into genuine launch is still onboarding")
+	for i in range(900): game._physics_process(STEP)
+	require(game._running and game._speed>=17.98 and game._speed<=18.01,"entry reaches cruise at 25 seconds total")
 	prepare(game)
 	game._speed=18.0
 	game._score=1200.0
@@ -65,6 +107,19 @@ func _run()->void:
 	prepare(game)
 	var reset_ms:=Time.get_ticks_msec()-before
 	require(game._player==original_node and reset_ms<2000,"in-place warm restart; actual host ms="+str(reset_ms))
+	# Natural warmup can no longer be certified solely with an empty route:
+	# exercise the real short story handoff, first jump/roll, coach-chain
+	# roof transfer and bridge wave under the slower speed curve.
+	game._go_home()
+	game._capture_witness_enabled=true
+	game._reset_run(false,421337)
+	game._show_story(1)
+	game._start_story_intro(421337,"short")
+	game._skip_story_intro()
+	for i in range(2100):
+		if not game._running: break
+		game._physics_process(STEP)
+	require(game._running and game._capture_low_cleared and game._capture_high_cleared and game._capture_roof_transfer and game._distance>450.0,"authentic 35s warmup route retains safe jump, roll and roof transfer")
 	game._prepare_capture_shutdown()
 	game.queue_free()
 	await process_frame

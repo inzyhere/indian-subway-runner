@@ -5,6 +5,14 @@ const Catalog=preload("res://scripts/world/skin_catalog.gd")
 var checks:=0
 var failures:=0
 func _initialize()->void:
+	# V22Legacy exercises the former catalog on the supported migration path.
+	# The V19 and map integration suites load the shipped manifest separately.
+	var legacy_roster=preload("res://scripts/world/character_roster_v19.gd")
+	legacy_roster._ready_checked=true
+	legacy_roster._ready=false
+	var legacy_map=preload("res://scripts/world/rail_chapter_catalog.gd")
+	legacy_map._checked=true
+	legacy_map._enabled=false
 	call_deferred("_run")
 func require(ok:bool,message:String)->void:
 	checks+=1
@@ -38,6 +46,30 @@ func _run()->void:
 	var recovered:=Store.new(base); recovered.load_progress()
 	require(recovered.selected_runner()=="meera" and not recovered.data["owned_outfits"].has("kabir"),"stale config does not equip locked asset")
 	require(cfg.load(path)==OK and cfg.get_value("other","sentinel","")=="keep me" and cfg.get_value("player","selected_outfit","")=="meera","repair retains unrelated settings sections")
+	# A valid identity-only preference is honored if both journal slots
+	# genuinely do not exist (e.g., restoring Android preferences only).
+	var no_journal:=base.path_join("prefs_only")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(no_journal))
+	var saved:=ConfigFile.new()
+	saved.set_value("player","selected_character_id","female_02")
+	saved.save(no_journal.path_join("settings.cfg"))
+	var recovered_preferences:=Store.new(no_journal)
+	recovered_preferences.load_progress()
+	require(recovered_preferences.selected_runner()=="anaya","known free identity survives preferences-only recovery")
+	saved.clear()
+	saved.set_value("player","selected_character_id","male_03")
+	saved.save(no_journal.path_join("settings.cfg"))
+	var locked_preferences:=Store.new(no_journal)
+	locked_preferences.load_progress()
+	require(locked_preferences.selected_runner()=="classic" and not locked_preferences.data["owned_outfits"].has("kabir"),"missing journal cannot grant paid identity")
+	saved.clear()
+	saved.set_value("player","selected_character_id",["invalid"])
+	saved.save(no_journal.path_join("settings.cfg"))
+	var invalid_preferences:=Store.new(no_journal)
+	invalid_preferences.load_progress()
+	require(invalid_preferences.selected_runner()=="classic","invalid ConfigFile identity falls back deterministically")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(no_journal.path_join("settings.cfg")))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(no_journal))
 	# Exercise actual prewarmed game path and verify no seed changes the actor instance.
 	var game:Node=(load("res://main.tscn") as PackedScene).instantiate()
 	game.presentation_audio_enabled=false
@@ -47,12 +79,15 @@ func _run()->void:
 	await process_frame
 	game._select_outfit("meera")
 	var chosen:Node3D=game._skin_manager.actor("meera")
+	var fixed_owner:Node3D=game._owner_manager.actor("rohan")
 	for seed_value in [11,103,919,5121,33617,773421,1000001,7654321]:
 		game._reset_run(false,seed_value)
 		require(game._player_body==chosen and chosen.visible and game._progress.selected_runner()=="meera","actual seeded home/restart preserves exact actor")
-		require(Catalog.valid_pair("meera",game._selected_owner),"seeded owner remains distinct")
+		require(Catalog.valid_pair("meera",game._selected_owner),"owner remains distinct")
+		require(game._selected_owner=="rohan" and game._pursuer==fixed_owner and fixed_owner.visible,"different world seed retains exact story owner")
 		game._begin_chase(seed_value)
 		require(game._running and game._player_body==chosen,"actual run uses equipped actor")
+		require(game._pursuer==fixed_owner and game._selected_owner=="rohan","run starts with same story owner")
 		game._go_home()
 	game.queue_free();await process_frame
 	for file in ["settings.cfg","runner_progress_0.json","runner_progress_1.json"]:

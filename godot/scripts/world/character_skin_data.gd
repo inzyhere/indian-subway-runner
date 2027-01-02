@@ -13,7 +13,7 @@ extends Resource
 ## Character identity is separate from costume ID. These fields are immutable.
 @export var character_id:String="inzy"
 @export var roles:PackedStringArray=PackedStringArray(["runner"])
-@export var rig_profile:String="inzy_v1"
+@export var rig_profile:String="inzy_native_indian_v17"
 @export var material_role:String="hero"
 @export var voice_bank:String="adult_male"
 @export var phone_socket_left:StringName=&"Wrist.L"

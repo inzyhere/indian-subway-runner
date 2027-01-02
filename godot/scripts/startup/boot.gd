@@ -2,12 +2,25 @@ extends Node
 ## Thread-load heavyweight startup assets while the same overlay remains
 ## in the root viewport until the game completes its main-thread preparation.
 const Overlay = preload("res://scripts/startup/loading_overlay.gd")
+const Catalog = preload("res://scripts/world/skin_catalog.gd")
 const MAIN := "res://main.tscn"
 var force_threaded_for_test := false
 var _started_at := 0
 var _overlay: Overlay
 var _retained: Array[Resource] = []
 var _job_paths: Array[String] = []
+
+## Queue only current scene resources, not unused legacy avatar preloads.
+static func resource_paths() -> Array[String]:
+	var paths:Array[String] = [
+		"res://assets/models/modular20/SM_Track_Kit.glb",
+		"res://assets/models/modular20/SM_Platform_Kit.glb",
+		"res://assets/models/modular20/SM_Station_Kit.glb",
+		"res://assets/models/SM_Props_RailwayKit.glb",
+		"res://assets/models/SM_Obstacle_PlatformBarrier_Low.glb",
+		"res://assets/models/SM_Obstacle_LuggageStack_High.glb"]
+	paths.append_array(Catalog.resource_paths())
+	return paths
 
 func _ready() -> void:
 	_started_at = Time.get_ticks_msec()
@@ -36,15 +49,7 @@ func _begin() -> void:
 	# Parse the actual game scripts on the main thread after assets are ready;
 	# threaded script-graph loading caused zero-ref ObjectDB shutdown warnings
 	# in the tested Godot 4.8 runtime. Retain resources until handoff.
-	_job_paths = ["res://assets/models/makehuman/runner.glb","res://assets/models/makehuman/detective.glb",
-		"res://assets/models/modular20/SM_Track_Kit.glb",
-		"res://assets/models/modular20/SM_Platform_Kit.glb",
-		"res://assets/models/modular20/SM_Station_Kit.glb",
-		"res://assets/models/SM_Props_RailwayKit.glb",
-		"res://assets/models/SM_Obstacle_PlatformBarrier_Low.glb",
-		"res://assets/models/SM_Obstacle_LuggageStack_High.glb"]
-	for id in ["classic","metro","monsoon","sunset","aarav","meera","anaya","kabir","kavya","rohan"]:
-		_job_paths.append("res://assets/skins/%s.tres"%id)
+	_job_paths = resource_paths()
 	# Keep one request outstanding at a time. Godot 4.7.2's headless renderer
 	# can race RID creation when multiple GLB scenes load on different workers.
 	# The UI still yields while each actual resource loads.

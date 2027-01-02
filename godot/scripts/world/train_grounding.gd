@@ -5,12 +5,15 @@ const Profiles = preload("res://scripts/world/hazard_profiles.gd")
 const Aligned = preload("res://scripts/world/aligned_track.gd")
 const Coach = preload("res://scripts/world/arcade_coach.gd")
 const Datum = preload("res://scripts/world/rail_datum.gd")
+const Projected = preload("res://scripts/world/projected_contact.gd")
 const SHADOW_Y := .139 # .014m above highest measured sleeper; below rail head .34
 const RAIL_HEAD_HALF_WIDTH := Datum.HEAD_HALF_WIDTH
 static var _mesh: PlaneMesh
 static var _material: ShaderMaterial
 static var _vertices: Dictionary = {}
 static var _startup_reports: Dictionary = {}
+static var _selected: Array[MultiMeshInstance3D]=[]
+static var _scores: PackedFloat32Array=[]
 
 # One placement rule: tread plane = rail datum, visual top bounded by
 # the existing independent hazard profile. Metro preserves its historical top.
@@ -133,12 +136,13 @@ static func _prepare() -> void:
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 varying float opacity_strength;
+instance uniform float opacity_multiplier : hint_range(0.0, 1.0) = 1.0;
 void vertex() { opacity_strength = INSTANCE_CUSTOM.x; }
 void fragment() {
 	vec2 p=abs(UV*2.0-1.0);
 	float falloff=(1.0-smoothstep(0.38,1.0,p.x))*(1.0-smoothstep(0.67,1.0,p.y));
 	ALBEDO=vec3(.037,.029,.023);
-	ALPHA=falloff*opacity_strength;
+	ALPHA=falloff*opacity_strength*opacity_multiplier;
 }
 """
 	_material=ShaderMaterial.new()
@@ -159,6 +163,8 @@ static func attach(parent: Node3D, art: Node3D, kind: String) -> MultiMeshInstan
 	var transforms: Array[Transform3D] = []
 	var opacity: PackedFloat32Array = []
 	for report in reports:
+		if not bool(report["all_grounded"]):
+			push_error("Unverified rolling-stock wheel/rail contact: "+kind)
 		var b: AABB = report["bounds"]
 		var c:=b.get_center()
 		transforms.append(Transform3D(Basis.from_scale(Vector3(b.size.x*1.16,1,b.size.z*1.02)),Vector3(c.x,SHADOW_Y,c.z)))
@@ -186,13 +192,77 @@ static func attach(parent: Node3D, art: Node3D, kind: String) -> MultiMeshInstan
 	shadow.visibility_range_end=52.0
 	shadow.visibility_range_end_margin=4.0
 	shadow.set_meta("grounding_reports",reports)
+	# Mark the existing train/arcade-deck meshes after their reflection layer
+	# assignment; actors never receive this contact projection. Keep all
+	# original geometry/collision/visual transforms intact.
+	for item in parent.find_children("*","MeshInstance3D",true,false):
+		Projected.mark_receiver(item as MeshInstance3D)
 	parent.add_child(shadow)
+	if Projected.supported() and not reports.is_empty():
+		var union:AABB=reports[0]["bounds"]
+		for report in reports:
+			union=union.merge(report["bounds"])
+		var c:=union.get_center()
+		var size:=Vector3(union.size.x*1.16,Projected.TRAIN_DEPTH,union.size.z*1.02)
+		var decal:=Projected.make("ProjectedUnderbody",size,false,.44)
+		decal.position=Vector3(c.x,SHADOW_Y,c.z)
+		decal.hide() # Only four nearest train roots are enabled per update.
+		shadow.add_child(decal)
 	return shadow
 
+# Strict projection budget avoids Mobile's per-mesh eight-decal limit.
+# Existing multimesh contact quads remain on all other trains. The four
+# slots are reused; setters run only when a train enters/leaves the budget.
+static func update_projected_shadows(obstacles:Array, camera_z:float)->void:
+	if not Projected.supported():
+		return
+	if _selected.size()!=Projected.TRAIN_LIMIT:
+		_selected.resize(Projected.TRAIN_LIMIT)
+		_scores.resize(Projected.TRAIN_LIMIT)
+	_selected.fill(null)
+	_scores.fill(INF)
+	for entry in obstacles:
+		var node:=entry.get("node") as Node3D
+		if not is_instance_valid(node) or not node.visible:
+			continue
+		var shadows:=node.get_node_or_null("TrainGroundContact") as MultiMeshInstance3D
+		if shadows==null:
+			continue
+		var decal:=shadows.get_node_or_null("ProjectedUnderbody") as Decal
+		if decal==null:
+			continue
+		# Distance to projected train extent, not car center; a long
+		# consist can be near the camera while its center is off-screen.
+		var delta:=maxf(0.0,absf(node.global_position.z+decal.position.z-camera_z)-decal.size.z*.5)
+		if delta>33.0: continue
+		for i in range(Projected.TRAIN_LIMIT):
+			if delta>=_scores[i]: continue
+			for j in range(Projected.TRAIN_LIMIT-1,i,-1):
+				_selected[j]=_selected[j-1]
+				_scores[j]=_scores[j-1]
+			_selected[i]=shadows
+			_scores[i]=delta
+			break
+	for entry in obstacles:
+		var node:=entry.get("node") as Node3D
+		if not is_instance_valid(node):
+			continue
+		var shadows:=node.get_node_or_null("TrainGroundContact") as MultiMeshInstance3D
+		if shadows==null:
+			continue
+		var decal:=shadows.get_node_or_null("ProjectedUnderbody") as Decal
+		var enabled:=shadows in _selected
+		if decal!=null and decal.visible!=enabled:
+			decal.visible=enabled
+			shadows.set_instance_shader_parameter("opacity_multiplier",.72 if enabled else 1.0)
+	_selected.fill(null)
 
 # Release script-owned references when the scene exits; scene meshes keep their own references.
 static func clear_cache()->void:
 	_vertices.clear()
 	_startup_reports.clear()
+	_selected.clear()
+	_scores.clear()
 	_mesh=null
 	_material=null
+	Projected.clear_cache()

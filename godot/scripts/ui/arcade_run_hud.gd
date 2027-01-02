@@ -5,8 +5,10 @@ signal pause_requested
 
 const Style = preload("res://scripts/ui/arcade_shell_theme.gd")
 
+const GearGauge = preload("res://scripts/ui/gear_gauge.gd")
 const Goals = preload("res://scripts/ui/mission_progress.gd")
 var _goal_panel: PanelContainer
+var _gear_gauge: Control
 var _goal_text: Label
 var _goal_bar: ProgressBar
 var _goal: Dictionary = {}
@@ -62,19 +64,19 @@ func _ready() -> void:
 	pause.focus_mode = Control.FOCUS_NONE
 	pause.pressed.connect(func(): pause_requested.emit())
 	left.add_child(pause)
-	_magnet_panel = Style.panel("MagnetChip", Style.INK, 15, 8,Style.SKY)
+	_magnet_panel = Style.panel("MagnetChip", Style.PAPER, 15, 8,Style.SKY)
 	_magnet_panel.custom_minimum_size = Style.v(136, 0)
 	left.add_child(_magnet_panel)
 	var magnet_col := VBoxContainer.new()
 	magnet_col.name = "MagnetStack"
 	magnet_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_magnet_panel.add_child(magnet_col)
-	_magnet_label = Style.label("MAGNET  10s", 14,Style.PAPER)
+	_magnet_label = Style.label("MAGNET  10s", 14,Style.INK)
 	_magnet_label.name = "MagnetLabel"
 	var magnet_row:=HBoxContainer.new()
 	magnet_col.add_child(magnet_row)
 	var magnet_icon:=TextureRect.new()
-	magnet_icon.texture=preload("res://assets/ui/arcade/magnet.png")
+	magnet_icon.texture=preload("res://assets/ui/original_gear/magnet.svg")
 	magnet_icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	magnet_icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	magnet_icon.custom_minimum_size=Style.v(25,25)
@@ -92,8 +94,8 @@ func _ready() -> void:
 	_magnet_bar.add_theme_stylebox_override("fill", Style.arcade_box("stat-fill",0))
 	magnet_col.add_child(_magnet_bar)
 	_magnet_panel.hide()
-	_bonus_panel = Style.panel("OtherPowers",Style.INK,13,7)
-	_bonus_label = Style.label("",13,Style.PAPER)
+	_bonus_panel = Style.panel("OtherPowers",Style.SKY,13,7)
+	_bonus_label = Style.label("",13,Style.INK)
 	_bonus_panel.add_child(_bonus_label)
 	left.add_child(_bonus_panel)
 	_bonus_panel.hide()
@@ -108,7 +110,7 @@ func _ready() -> void:
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	right.add_theme_constant_override("separation", Style.u(6))
 	top.add_child(right)
-	var score_panel := Style.panel("ScorePill", Style.INK, 15, 9)
+	var score_panel := Style.panel("ScorePill", Style.PAPER, 15, 9)
 	right.add_child(score_panel)
 	var score_row := HBoxContainer.new()
 	score_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -118,14 +120,14 @@ func _ready() -> void:
 	score_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	score_col.add_theme_constant_override("separation", 0)
 	score_row.add_child(score_col)
-	score_col.add_child(Style.label("SCORE", 12, Style.GOLD))
-	_score_label = Style.display_label("0", 24,Style.WHITE)
+	score_col.add_child(Style.label("SCORE", 12, Style.NAVY_LIGHT))
+	_score_label = Style.display_label("0", 24,Style.INK)
 	_score_label.name = "ScoreValue"
 	score_col.add_child(_score_label)
 	var badge := Style.panel("MultiplierBadge", Style.SKY, 12, 7)
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	score_row.add_child(badge)
-	_mult_label = Style.display_label("×1", 18,Style.PAPER)
+	_mult_label = Style.display_label("×1", 18,Style.INK)
 	_mult_label.name = "MultiplierValue"
 	badge.add_child(_mult_label)
 
@@ -135,22 +137,32 @@ func _ready() -> void:
 	_coins_label = Style.display_label("₹ 0", 20, Style.INK, HORIZONTAL_ALIGNMENT_RIGHT)
 	_coins_label.name = "CoinValue"
 	coin_panel.add_child(_coins_label)
-	var distance_panel := Style.panel("DistancePill",Style.INK,14,7)
+	var distance_panel := Style.panel("DistancePill",Style.PAPER,14,7)
 	distance_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 	distance_panel.size_flags_vertical = Control.SIZE_SHRINK_END
-	_distance_label = Style.display_label("0 m",16,Style.WHITE)
+	_distance_label = Style.display_label("0 m",16,Style.INK)
 	_distance_label.name = "DistanceValue"
 	distance_panel.add_child(_distance_label)
 	right.add_child(distance_panel)
 	# Keep the route, gestures and subtitle area clear. All widgets are built once.
-	_goal_panel = Style.panel("MissionTracker",Style.INK,12,8)
-	_goal_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_goal_panel.size_flags_vertical = Control.SIZE_SHRINK_END
-	_safe.add_child(_goal_panel)
+	var bottom := VBoxContainer.new()
+	bottom.name = "BottomHUD"
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	bottom.size_flags_vertical = Control.SIZE_SHRINK_END
+	bottom.add_theme_constant_override("separation",Style.u(6))
+	_safe.add_child(bottom)
+	_gear_gauge=GearGauge.new()
+	_gear_gauge.name="GearGauge"
+	_gear_gauge.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	bottom.add_child(_gear_gauge)
+	_gear_gauge.hide()
+	_goal_panel = Style.panel("MissionTracker",Style.PAPER,12,8)
+	bottom.add_child(_goal_panel)
 	var tracker := VBoxContainer.new()
 	tracker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_goal_panel.add_child(tracker)
-	_goal_text = Style.display_label("", 15, Style.PAPER)
+	_goal_text = Style.display_label("", 15, Style.INK)
 	_goal_text.custom_minimum_size.x = Style.u(126)
 	tracker.add_child(_goal_text)
 	_goal_bar = ProgressBar.new()
@@ -218,6 +230,10 @@ func update_context(distance: float, _gap: float, _shield: int = 0, boost_remain
 		_cached_bonus = bonus
 		_bonus_label.text = bonus
 		_bonus_panel.visible = not bonus.is_empty()
+
+func update_gear(mode:int,next_mode:int,charge:int,target:int,remaining:float,grace:float) -> void:
+	_gear_gauge.show()
+	_gear_gauge.update_gear(mode,next_mode,charge,target,remaining,grace)
 
 func set_mission(data: Dictionary) -> void:
 	_goal = Goals.next_live_goal(data)

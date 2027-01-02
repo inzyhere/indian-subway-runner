@@ -79,6 +79,9 @@ static func install(player:AnimationPlayer,skeleton:Skeleton3D,identity:String="
 		return false
 	var lib:=player.get_animation_library(&"")
 	var idle:=lib.get_animation(&"idle")
+	# Actual individually authored Blender motion, with older in-place fallback only if absent.
+	if preload("res://scripts/world/rail_chapter_catalog.gd").enabled():
+		preload("res://scripts/world/story_actor_motion_v20.gd").try_install(player,skeleton,identity)
 	for clip in CLIPS:
 		if lib.has_animation(clip):
 			continue

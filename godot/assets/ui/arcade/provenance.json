@@ -141,5 +141,11 @@
     "source": "Project-original slate/cobalt/saffron rounded nine-slice surfaces replacing the original colored frames, original size contract retained",
     "license": "CC0-1.0",
     "toggle_note": "Recolored existing Gumdrop toggles; Gumdrop CC0 icons unchanged"
+  },
+  "v11_surface_override": {
+    "scope": "button-*, panel-*, title-ribbon",
+    "source": "Project-original bright gradient 9-slices (tools/art/build_bright_arcade_surfaces.py), preserving upstream GDevelop icon assets and size contract",
+    "license": "CC0-1.0",
+    "gift_note": "gift-lid.png and gift-base.png are a split of the existing Gumdrop CC0 gift.png, original pixels retained. In-game reveal uses these instead of placeholder rectangles."
   }
 }

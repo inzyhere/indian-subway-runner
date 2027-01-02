@@ -9,6 +9,9 @@ const BLUE := Color("#2e70a1")
 const ROOT := "res://assets/ui/kenney/"
 
 static func icon(id: String) -> Texture2D:
+	var custom:Dictionary={"coin":"coin","star":"token","podium":"medal","next":"headstart","shield":"shield","boost":"boost","gift":"gift","magnet":"magnet","board":"board","jetpack":"jet","multiplier":"multiplier"}
+	if custom.has(id):
+		return load("res://assets/ui/original_gear/"+String(custom[id])+".svg") as Texture2D
 	return load(ROOT+id+".svg") as Texture2D
 
 static func panel(color: Color, edge: Color, radius: int = 22, margin: int = 16, depth: int = 5) -> StyleBoxFlat:

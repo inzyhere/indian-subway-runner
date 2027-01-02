@@ -1,4 +1,6 @@
 extends SceneTree
+const Boot=preload("res://scripts/startup/boot.gd")
+const Catalog=preload("res://scripts/world/skin_catalog.gd")
 var checks:=0
 var failures:=0
 var capture_dir:=""
@@ -23,6 +25,17 @@ func _run()->void:
 	check(not ProjectSettings.get_setting("application/boot_splash/show_image",true),"Godot boot art disabled")
 	check(ProjectSettings.get_setting("application/boot_splash/minimum_display_time",400)==0,"no artificial delay")
 	check(ProjectSettings.get_setting("application/run/main_scene")=="res://startup.tscn","production startup entry")
+	var paths:=Boot.resource_paths()
+	var unique:Dictionary={}
+	for path in paths:
+		unique[path]=true
+		check(ResourceLoader.exists(path),"startup resource exists: "+path)
+	check(unique.size()==paths.size(),"no repeated startup requests")
+	for path in Catalog.resource_paths():
+		check(paths.has(path),"all roster metadata is preloaded exactly once")
+	check(not paths.has("res://assets/models/makehuman/runner.glb"),"legacy runner no longer requested independently")
+	check(not paths.has("res://assets/models/rocketbox/rohan-red-jacket.glb"),"owner loaded through catalog once")
+
 	var boot:Node=load("res://startup.tscn").instantiate()
 	boot.force_threaded_for_test=true
 	root.add_child(boot)

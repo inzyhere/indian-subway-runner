@@ -6,7 +6,12 @@ const Goals = preload("res://scripts/ui/mission_progress.gd")
 const Icons = preload("res://scripts/ui/arcade_theme.gd")
 const Store = preload("res://scripts/save/progress_store.gd")
 const Finish = preload("res://scripts/world/character_finish.gd")
+const GearCatalog=preload("res://scripts/world/gear_catalog.gd")
+const GearArt=preload("res://scripts/world/powerup_art.gd")
 const SkinCatalog = preload("res://scripts/world/skin_catalog.gd")
+const RosterV19 = preload("res://scripts/world/character_roster_v19.gd")
+const Chapters=preload("res://scripts/world/rail_chapter_catalog.gd")
+const RailLife=preload("res://scripts/world/rail_life_stage.gd")
 const SkinManager = preload("res://scripts/world/skin_manager.gd")
 const StoryMotion = preload("res://scripts/world/story_actor_motion.gd")
 
@@ -16,16 +21,26 @@ signal close_requested
 signal screen_requested(screen: String)
 signal purchase_requested(id: String)
 signal selection_requested(id: String)
+signal chapter_requested(id:String)
 signal retry_requested
 signal home_requested
 signal clicked
 signal magnet_upgrade_requested
 signal token_redeem_requested(id: String)
+signal board_requested(id:String,buy:bool)
 
 var current := ""
 var _state: Dictionary = {}
 var _result: Dictionary = {}
 var _preview_id := "classic"
+var _board_index:=0
+var _deck_view:SubViewport
+var _deck_visual:MeshInstance3D
+var _deck_title:Label
+var _deck_status:Label
+var _deck_action:Button
+var _deck_family:OptionButton
+var _deck_palette:OptionButton
 var _title: Label
 var _back_button: Button
 var _nav_buttons: Dictionary = {}
@@ -111,7 +126,7 @@ func configure() -> void:
 	var coin_row := HBoxContainer.new()
 	coin_panel.add_child(coin_row)
 	var coin := TextureRect.new()
-	coin.texture = preload("res://assets/ui/arcade/coin.png")
+	coin.texture = preload("res://assets/ui/original_gear/coin.svg")
 	coin.custom_minimum_size = Style.v(24,24)
 	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -168,7 +183,7 @@ func _layout_safe_area() -> void:
 		Style.apply_safe_area(self,_confirm_safe)
 
 func show_screen(screen: String, data: Dictionary, results: Dictionary = {}) -> void:
-	if screen not in ["characters","store","records","results","missions"]:
+	if screen not in ["characters","store","records","results","missions","map"] or (screen=="map" and not Chapters.enabled()):
 		return
 	_close_confirmation(false)
 	var was_visible := visible
@@ -181,6 +196,7 @@ func show_screen(screen: String, data: Dictionary, results: Dictionary = {}) -> 
 	_notice.text = ""
 	if new_page:
 		_preview_id = String(data.get("selected_outfit","classic"))
+		_board_index=maxi(0,GearCatalog.index_of(String(data.get("selected_board",GearCatalog.DEFAULT_BOARD))))
 		_render()
 	show()
 	_sync_nav()
@@ -291,6 +307,9 @@ func _clear() -> void:
 func _render() -> void:
 	_clear()
 	match current:
+		"map":
+			_title.text="INDIA BY RAIL"
+			_build_chapter_map()
 		"characters":
 			_title.text = "CHARACTERS"
 			_add_text("CHOOSE A RUNNER")
@@ -300,10 +319,15 @@ func _render() -> void:
 		"store":
 			_title.text = "COIN SHOP"
 			_add_text("Spend coins and tokens earned in runs.")
-			_stat_card("star","Skin tokens",str(int(_state.get("skin_tokens",0))))
+			if not RosterV19.verified_ready():
+				_stat_card("star","Skin tokens",str(int(_state.get("skin_tokens",0))))
+			elif int(_state.get("skin_tokens",0))>0:
+				_stat_card("star","Legacy tokens (not used for new characters)",str(int(_state.get("skin_tokens",0))))
 			_stat_card("next","Headstarts",str(int(_state.get("headstarts",0))))
 			_add_text("POWER-UPS")
 			_magnet_card()
+			_add_text("HOVER DECK COLLECTION")
+			_build_board_collection()
 			_add_text("RUNNER COLLECTION")
 			_build_roster(true)
 		"records":
@@ -332,6 +356,61 @@ func _render() -> void:
 			retry.pressed.connect(func(): clicked.emit();retry_requested.emit())
 			_body.add_child(retry)
 
+func _build_chapter_map()->void:
+	var available:=Chapters.available_ids()
+	var unlocked:=Chapters.unlocked_ids(_state,available)
+	var selected:=Chapters.selected(_state,available)
+	_add_text("%d / %d chapters unlocked • Reach %d m in a new chapter to unlock another."%[unlocked.size(),Chapters.available_ids().size(),Chapters.GOAL_METERS])
+	var best:Dictionary=_state.get("chapter_best",{})
+	for row in Chapters.ROWS:
+		var id:=String(row.id)
+		var ready:=available.has(id)
+		var open:=unlocked.has(id)
+		var panel:=_card()
+		panel.name="ChapterCard_"+id
+		var box:=VBoxContainer.new()
+		box.add_theme_constant_override("separation",Style.u(5))
+		panel.add_child(box)
+		var heading:=Style.display_label("%s • %s"%[id,row.landmark],19,Style.INK)
+		heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(heading)
+		var subtitle:=Style.label(String(row.title)+" • "+String(row.region),14,Style.INK)
+		subtitle.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(subtitle)
+		var meters:=int(best.get(id,0))
+		var status:Label=Style.label(("Best %d m / %d m"%[meters,Chapters.GOAL_METERS]) if open else ("LOCKED • Complete another chapter" if ready else "NOT AVAILABLE YET"),15,Style.INK)
+		status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(status)
+		var b:=Style.button("SELECTED" if id==selected else ("SELECT ROUTE" if open else "LOCKED"),open,"flag" if open else "lock",Style.GOLD if open else Style.NAVY_LIGHT)
+		b.name="SelectChapter_"+id
+		b.disabled=not open or id==selected
+		b.pressed.connect(func():clicked.emit();chapter_requested.emit(id))
+		box.add_child(b)
+		if id==selected and open:
+			var cards:=RailLife.available_cards(id)
+			if not cards.is_empty():
+				var preview:=Style.button("LIFE ON THE RAILS",false,"users",Style.SKY)
+				preview.name="RailLifePreview"
+				box.add_child(preview)
+				preview.pressed.connect(func():
+					clicked.emit();preview.hide();_add_rail_life(box,cards))
+
+func _add_rail_life(box:VBoxContainer,cards:Array[Dictionary])->void:
+	var caption:=Style.label("Fictional travel vignette",15,Style.INK)
+	caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(caption)
+	var life:=RailLife.new();life.name="RailLifeStage"
+	box.add_child(life);life.configure(cards)
+	caption.text=life.label()+" • Fictional travel vignette"+("\n"+life.story_caption() if not life.story_caption().is_empty() else "")
+	var row:=HBoxContainer.new();box.add_child(row)
+	var replay:=Style.button("REPLAY",false,"reload",Style.SKY);row.add_child(replay)
+	replay.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	replay.pressed.connect(func():clicked.emit();life.replay())
+	if cards.size()>1:
+		var next:=Style.button("NEXT",true,"",Style.GOLD);row.add_child(next)
+		next.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		next.pressed.connect(func():clicked.emit();life.next();caption.text=life.label()+" • Fictional travel vignette"+("\n"+life.story_caption() if not life.story_caption().is_empty() else ""))
+
 func _add_text(content: String) -> void:
 	var label := Style.display_label(content,15,Style.PAPER)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -347,11 +426,11 @@ func _card(fill: Color = Style.PAPER, edge: Color = Color.TRANSPARENT) -> PanelC
 func _stat_card(icon_id: String, caption: String, value: String) -> void:
 	var fill := Style.PAPER
 	match icon_id:
-		"podium": fill = Style.INK
+		"podium": fill = Style.PAPER
 		"coin": fill = Style.GOLD
 		"flag","next": fill = Style.SKY
-		"star": fill = Style.NAVY_LIGHT
-	var text_color := Style.INK if fill in [Style.GOLD,Style.PAPER,Style.SUBTLE,Style.GREEN] else Style.PAPER
+		"star": fill = Style.PAPER
+	var text_color := Style.INK if fill in [Style.GOLD,Style.PAPER,Style.SUBTLE,Style.GREEN,Style.SKY] else Style.PAPER
 	var card := _card(fill,Style.GOLD if icon_id=="podium" else Color.TRANSPARENT)
 	var row := HBoxContainer.new()
 	card.add_child(row)
@@ -366,7 +445,7 @@ func _stat_card(icon_id: String, caption: String, value: String) -> void:
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(label)
-	row.add_child(Style.display_label(value,24 if icon_id=="podium" else 21,Style.GOLD if icon_id=="podium" else text_color))
+	row.add_child(Style.display_label(value,24 if icon_id=="podium" else 21,Style.INK if icon_id=="podium" else text_color))
 
 func _mission_card(goal: Dictionary, value: int) -> void:
 	var target := int(goal.target)
@@ -402,25 +481,25 @@ func _mission_card(goal: Dictionary, value: int) -> void:
 	col.add_child(bar)
 
 func _magnet_card() -> void:
-	var card := _card(Style.INK,Style.GOLD)
+	var card := _card(Style.PAPER,Style.GOLD)
 	var col := VBoxContainer.new()
 	card.add_child(col)
 	var level := clampi(int(_state.get("magnet_level",0)),0,MAGNET_COSTS.size())
 	var feature:=HBoxContainer.new()
 	var artwork:=TextureRect.new()
-	artwork.texture=preload("res://assets/ui/arcade/magnet.png")
+	artwork.texture=preload("res://assets/ui/original_gear/magnet.svg")
 	artwork.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	artwork.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	artwork.custom_minimum_size=Style.v(52,50)
 	feature.add_child(artwork)
-	var heading:=Style.display_label("COIN MAGNET • LEVEL %d" % level,22,Style.GOLD)
+	var heading:=Style.display_label("COIN MAGNET • LEVEL %d" % level,22,Style.NAVY_LIGHT)
 	heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	feature.add_child(heading)
 	col.add_child(feature)
-	col.add_child(Style.label("Duration: %ds" % (10+2*level),15,Style.PAPER))
+	col.add_child(Style.label("Duration: %ds" % (10+2*level),15,Style.INK))
 	if level >= MAGNET_COSTS.size():
-		col.add_child(Style.label("MAX LEVEL",15,Style.GOLD))
+		col.add_child(Style.label("MAX LEVEL",15,Style.NAVY_LIGHT))
 		return
 	var price: int = MAGNET_COSTS[level]
 	var button := Style.button("UPGRADE  ₹ %d" % price,true,"next",Style.GOLD)
@@ -428,9 +507,99 @@ func _magnet_card() -> void:
 	var wallet:=int(_state.get("coins_wallet",0))
 	button.disabled = wallet<price
 	if button.disabled:
-		col.add_child(Style.label("Need ₹ %d more coins" % (price-wallet),14,Style.PAPER))
+		col.add_child(Style.label("Need ₹ %d more coins" % (price-wallet),14,Style.INK))
 	button.pressed.connect(func(): _ask_confirmation("magnet","",price,button))
 	col.add_child(button)
+
+## Only one real deck viewport and mesh are visible in the shop; all 208
+## entries are reached by two compact selectors, not 208 instantiated scenes.
+func _build_board_collection()->void:
+	var card:=_card(Style.PAPER,Style.SKY)
+	card.name="HoverDeckCollection"
+	var col:=VBoxContainer.new()
+	col.add_theme_constant_override("separation",Style.u(6))
+	card.add_child(col)
+	_deck_title=Style.display_label("",22,Style.INK,HORIZONTAL_ALIGNMENT_CENTER)
+	_deck_title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(_deck_title)
+	var container:=SubViewportContainer.new()
+	container.name="DeckPreview"
+	container.stretch=true
+	container.custom_minimum_size=Style.v(0,155)
+	col.add_child(container)
+	_deck_view=SubViewport.new()
+	_deck_view.size=Vector2i(384,192)
+	_deck_view.own_world_3d=true
+	_deck_view.transparent_bg=true
+	_deck_view.render_target_update_mode=SubViewport.UPDATE_ONCE
+	container.add_child(_deck_view)
+	var stage:=Node3D.new();_deck_view.add_child(stage)
+	var env:=WorldEnvironment.new();env.environment=Environment.new()
+	env.environment.background_mode=Environment.BG_COLOR
+	env.environment.background_color=Color.TRANSPARENT
+	env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color=Color("deedff")
+	env.environment.ambient_light_energy=.80
+	stage.add_child(env)
+	var light:=DirectionalLight3D.new();light.rotation_degrees=Vector3(-45,-22,0);light.light_energy=1.5;stage.add_child(light)
+	_deck_visual=MeshInstance3D.new();_deck_visual.name="ActualBoardMesh"
+	_deck_visual.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_deck_visual.rotation.y=.45
+	stage.add_child(_deck_visual)
+	var camera:=Camera3D.new();camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+	camera.size=2.35;camera.position=Vector3(1.2,1.85,2.25)
+	stage.add_child(camera);camera.look_at(Vector3.ZERO);camera.current=true
+	container.gui_input.connect(func(event):
+		if event is InputEventScreenDrag or (event is InputEventMouseMotion and (event.button_mask&MOUSE_BUTTON_MASK_LEFT)!=0):
+			_deck_visual.rotate_y(-event.relative.x*.012)
+			_deck_view.render_target_update_mode=SubViewport.UPDATE_ONCE
+			container.accept_event())
+	var selectors:=HBoxContainer.new();col.add_child(selectors)
+	_deck_family=OptionButton.new();_deck_family.name="BoardFamily"
+	_deck_palette=OptionButton.new();_deck_palette.name="BoardPalette"
+	for button in [_deck_family,_deck_palette]:
+		button.custom_minimum_size=Style.v(0,48)
+		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		button.add_theme_font_override("font",Style.BODY_FONT)
+		button.add_theme_font_size_override("font_size",Style.u(15))
+		selectors.add_child(button)
+	for name_value in GearCatalog.FAMILY_NAMES:_deck_family.add_item(name_value)
+	for name_value in GearCatalog.PALETTE_NAMES:_deck_palette.add_item(name_value)
+	_deck_family.select(_board_index/13);_deck_palette.select(_board_index%13)
+	_deck_family.item_selected.connect(func(i):_board_index=i*13+_deck_palette.selected;_sync_board_preview())
+	_deck_palette.item_selected.connect(func(i):_board_index=_deck_family.selected*13+i;_sync_board_preview())
+	var nav:=HBoxContainer.new();col.add_child(nav)
+	var prev:=Style.button("‹",false,"",Style.SKY);prev.name="PreviousBoard";nav.add_child(prev)
+	_deck_status=Style.label("",14,Style.INK,HORIZONTAL_ALIGNMENT_CENTER)
+	_deck_status.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_deck_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	nav.add_child(_deck_status)
+	var next:=Style.button("›",false,"",Style.SKY);next.name="NextBoard";nav.add_child(next)
+	prev.pressed.connect(func():_board_index=posmod(_board_index-1,GearCatalog.BOARD_COUNT);_sync_board_preview())
+	next.pressed.connect(func():_board_index=posmod(_board_index+1,GearCatalog.BOARD_COUNT);_sync_board_preview())
+	_deck_action=Style.button("",true,"check",Style.GOLD);_deck_action.name="EquipBoard"
+	col.add_child(_deck_action)
+	_deck_action.pressed.connect(func():
+		var id:=GearCatalog.id_at(_board_index)
+		var owned:bool=_state.get("owned_boards",[GearCatalog.DEFAULT_BOARD]).has(id)
+		if owned:
+			clicked.emit();board_requested.emit(id,false)
+		else:
+			_ask_confirmation("board",id,GearCatalog.price(id),_deck_action))
+	_sync_board_preview()
+
+func _sync_board_preview()->void:
+	if not is_instance_valid(_deck_visual):return
+	var id:=GearCatalog.id_at(_board_index);var row:=GearCatalog.row(id)
+	_deck_family.select(_board_index/13);_deck_palette.select(_board_index%13)
+	_deck_visual.mesh=GearArt.board_mesh(id)
+	_deck_view.render_target_update_mode=SubViewport.UPDATE_ONCE
+	_deck_title.text=String(row.name)
+	var selected:=String(_state.get("selected_board",GearCatalog.DEFAULT_BOARD))==id
+	var owned:bool=_state.get("owned_boards",[GearCatalog.DEFAULT_BOARD]).has(id)
+	_deck_status.text="%d / %d  •  %s"%[_board_index+1,GearCatalog.BOARD_COUNT,"EQUIPPED" if selected else ("OWNED" if owned else "₹ %d coins"%int(row.price))]
+	_deck_action.text="EQUIPPED" if selected else ("EQUIP DECK" if owned else "UNLOCK  ₹ %d"%int(row.price))
+	_deck_action.disabled=selected or (not owned and int(_state.get("coins_wallet",0))<int(row.price))
 
 func _build_roster(buying:bool) -> void:
 	var grid:=GridContainer.new()
@@ -449,7 +618,7 @@ func _outfit_card(row: Dictionary, buying: bool, grid:GridContainer) -> void:
 	var selected := String(_state.get("selected_outfit","classic"))==id
 	var price := int(row.get("cost",Store.OUTFIT_COSTS.get(id,0)))
 	var token_cost := clampi(int(row.get("token_cost",1)),0,1000)
-	var available:=is_instance_valid(_preview_actors.get(id))
+	var available:=RosterV19.has(id) if RosterV19.verified_ready() else is_instance_valid(_preview_actors.get(id))
 	var card := Style.panel("SkinCard_"+id,Style.PAPER,16,10,Style.SKY if selected else Style.SUBTLE)
 	card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	grid.add_child(card)
@@ -491,7 +660,7 @@ func _outfit_card(row: Dictionary, buying: bool, grid:GridContainer) -> void:
 	elif owned:
 		availability_text="UNLOCKED"
 	else:
-		availability_text="FREE" if price==0 else "₹ %d coins" % price
+		availability_text=RosterV19.display_price(id) if RosterV19.verified_ready() else ("FREE" if price==0 else "₹ %d coins" % price)
 		if token_cost>0:
 			availability_text+=" • %d token%s" % [token_cost,"" if token_cost==1 else "s"]
 	var status := Style.label(availability_text,13,Style.INK,HORIZONTAL_ALIGNMENT_CENTER)
@@ -513,7 +682,7 @@ func _outfit_card(row: Dictionary, buying: bool, grid:GridContainer) -> void:
 		view.disabled=not available
 		view.pressed.connect(func(): _browse_to(id))
 		actions.add_child(view)
-	var text := "EQUIPPED" if selected else ("SELECT" if owned else (("FREE" if price==0 else "₹ %d" % price) if buying else "PREVIEW"))
+	var text := "EQUIPPED" if selected else ("SELECT" if owned else ((RosterV19.display_price(id) if RosterV19.verified_ready() else ("FREE" if price==0 else "₹ %d" % price)) if buying else "PREVIEW"))
 	var icon := "check" if selected else ("user" if owned else ("coin" if buying else "lock"))
 	var action := Style.button(text,true,icon,Style.GOLD)
 	action.name="SelectSkin_"+id
@@ -542,7 +711,7 @@ func _outfit_card(row: Dictionary, buying: bool, grid:GridContainer) -> void:
 		token.pressed.connect(func(): _ask_confirmation("token",id,token_cost,token))
 		actions.add_child(token)
 	if buying and not owned and price>0 and int(_state.get("coins_wallet",0))<price:
-		var shortage:=Style.label("Need ₹ %d more coins" % (price-int(_state.get("coins_wallet",0))),13,Style.MUTED)
+		var shortage:=Style.label("Need %d more coins" % (price-int(_state.get("coins_wallet",0))),13,Style.MUTED)
 		shortage.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		layout.add_child(shortage)
 
@@ -562,8 +731,8 @@ func _build_runner_tabs(box: VBoxContainer) -> void:
 			continue
 		var tab := Button.new()
 		tab.name = "Preview_" + identity
-		tab.accessibility_name = "Preview " + identity.capitalize()
-		tab.tooltip_text = identity.capitalize()
+		tab.accessibility_name = "Preview " + String(row.name)
+		tab.tooltip_text = String(row.name)
 		tab.icon = row.portrait
 		tab.expand_icon = true
 		tab.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -596,16 +765,16 @@ func _sync_runner_tabs(identity: String) -> void:
 		button.disabled = String(button.name) == _preview_id
 
 func _warm_preview() -> void:
-	var panel := _card(Style.NAVY_LIGHT,Style.SKY)
+	var panel := _card(Style.PAPER,Style.SKY)
 	_preview_card = panel
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", Style.u(6))
 	panel.add_child(box)
 	_build_runner_tabs(box)
-	_preview_name = Style.display_label("",24,Style.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	_preview_name = Style.display_label("",24,Style.NAVY_LIGHT,HORIZONTAL_ALIGNMENT_CENTER)
 	_preview_name.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_preview_name)
-	_preview_description=Style.label("",14,Style.PAPER,HORIZONTAL_ALIGNMENT_CENTER)
+	_preview_description=Style.label("",14,Style.INK,HORIZONTAL_ALIGNMENT_CENTER)
 	_preview_description.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_preview_description)
 	_preview = SubViewportContainer.new()
@@ -623,44 +792,8 @@ func _warm_preview() -> void:
 	_preview_world.own_world_3d = true
 	_preview_world.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_preview.add_child(_preview_world)
-	for row in SkinCatalog.rows():
-		var id := String(row["id"])
-		var scene: PackedScene = SkinCatalog.model(id)
-		if scene==null:
-			continue
-		var actor := scene.instantiate() as Node3D
-		_preview_world.add_child(actor)
-		actor.rotation.y = -0.25
-		Finish.apply_outfit(actor,id,SkinCatalog.material_role(id))
-		actor.hide()
-		actor.process_mode = Node.PROCESS_MODE_DISABLED
-		_preview_actors[id] = actor
-		var animator := SkinManager.animator(actor)
-		if animator != null:
-			_preview_animators[id] = animator
-			var skeletons:=actor.find_children("*","Skeleton3D",true,false)
-			if not skeletons.is_empty(): StoryMotion.install(animator,skeletons[0] as Skeleton3D,String(row["character_id"]))
-			var lib := animator.get_animation_library(&"") if animator.has_animation_library(&"") else null
-			if SkinManager.compatible_library(lib,lib):
-				var profile := String(row.get("rig_profile","legacy_runner"))
-				_preview_profiles[id] = profile
-				var shared := _preview_libraries.get(profile) as AnimationLibrary
-				if shared==null:
-					_preview_libraries[profile]=lib
-					if _preview_library==null:
-						_preview_library=lib
-				elif SkinManager.compatible_library(shared,lib):
-					animator.remove_animation_library(&"")
-					if animator.add_animation_library(&"",shared)!=OK:
-						push_error("Menu preview could not bind the shared animation library: "+id)
-				else:
-					# Never retarget a different rig merely because it shares actor role.
-					profile += ":"+id
-					_preview_profiles[id] = profile
-					_preview_libraries[profile] = lib
-				SkinManager.configure_loops(animator)
-			elif animator.has_animation("idle"):
-				animator.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
+	if not RosterV19.verified_ready():
+		for row in SkinCatalog.rows():_load_preview(row)
 	camera_for_preview()
 	_outfit_tabs = HBoxContainer.new()
 	_outfit_tabs.name = "InzyOutfits"
@@ -690,7 +823,7 @@ func _warm_preview() -> void:
 	_preview_strip.mouse_filter=Control.MOUSE_FILTER_STOP
 	_preview_strip.gui_input.connect(_on_carousel_input)
 	_preview_arrows.add_child(_preview_strip)
-	_preview_index=Style.display_label("",15,Style.PAPER,HORIZONTAL_ALIGNMENT_CENTER)
+	_preview_index=Style.display_label("",15,Style.INK,HORIZONTAL_ALIGNMENT_CENTER)
 	_preview_index.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_preview_strip.add_child(_preview_index)
 	_preview_index.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -699,7 +832,7 @@ func _warm_preview() -> void:
 	next.tooltip_text="Next runner"
 	next.pressed.connect(func(): _browse_relative(1))
 	_preview_arrows.add_child(next)
-	_preview_status=Style.label("",15,Style.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	_preview_status=Style.label("",15,Style.NAVY_LIGHT,HORIZONTAL_ALIGNMENT_CENTER)
 	_preview_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_preview_status)
 	_preview_primary=Style.button("SELECT",true,"check",Style.GOLD)
@@ -707,6 +840,66 @@ func _warm_preview() -> void:
 	_preview_primary.pressed.connect(_on_preview_primary)
 	box.add_child(_preview_primary)
 	_park_preview()
+
+func _load_preview(row:Dictionary)->bool:
+	var id := String(row["id"])
+	var scene: PackedScene = SkinCatalog.model(id,true)
+	if scene==null:
+		return false
+	var actor := scene.instantiate() as Node3D
+	if actor==null:return false
+	_preview_world.add_child(actor)
+	actor.rotation.y = -0.25
+	Finish.apply_outfit(actor,id,SkinCatalog.material_role(id))
+	actor.hide()
+	actor.process_mode = Node.PROCESS_MODE_DISABLED
+	_preview_actors[id] = actor
+	var animator := SkinManager.animator(actor)
+	if animator != null:
+		_preview_animators[id] = animator
+		var skeletons:=actor.find_children("*","Skeleton3D",true,false)
+		if not skeletons.is_empty(): StoryMotion.install(animator,skeletons[0] as Skeleton3D,String(row["character_id"]))
+		var lib := animator.get_animation_library(&"") if animator.has_animation_library(&"") else null
+		if SkinManager.compatible_library(lib,lib):
+			var profile := String(row.get("rig_profile","legacy_runner"))
+			_preview_profiles[id] = profile
+			var shared := _preview_libraries.get(profile) as AnimationLibrary
+			if shared==null:
+				_preview_libraries[profile]=lib
+				if _preview_library==null:
+					_preview_library=lib
+			elif SkinManager.compatible_library(shared,lib):
+				animator.remove_animation_library(&"")
+				if animator.add_animation_library(&"",shared)!=OK:
+					push_error("Menu preview could not bind the shared animation library: "+id)
+			else:
+				# Never retarget a different rig merely because it shares actor role.
+				profile += ":"+id
+				_preview_profiles[id] = profile
+				_preview_libraries[profile] = lib
+			SkinManager.configure_loops(animator)
+		elif animator.has_animation("idle"):
+			animator.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
+	return true
+
+func _ensure_preview(id:String)->bool:
+	if is_instance_valid(_preview_actors.get(id)):return true
+	if not RosterV19.verified_ready():return false
+	for row in SkinCatalog.rows():
+		if row.id!=id:continue
+		if not _load_preview(row):return false
+		for other in _preview_actors.keys():
+			if other==id:continue
+			var actor:=_preview_actors[other] as Node3D
+			if actor==_preview_actor:_preview_actor=null
+			actor.free()
+			_preview_actors.erase(other)
+			_preview_animators.erase(other)
+			_preview_libraries.erase(_preview_profiles.get(other,""))
+			_preview_profiles.erase(other)
+		_preview_library=null
+		return true
+	return false
 
 func camera_for_preview() -> void:
 	var camera := Camera3D.new()
@@ -755,6 +948,7 @@ func _build_preview() -> void:
 	_apply_preview()
 
 func _apply_preview() -> void:
+	if RosterV19.verified_ready():_ensure_preview(_preview_id)
 	var next := _preview_actors.get(_preview_id) as Node3D
 	if not is_instance_valid(next):
 		next = _preview_actors.get("classic") as Node3D
@@ -784,7 +978,7 @@ func _apply_preview() -> void:
 			var equipped:bool=String(_state.get("selected_outfit","classic"))==_preview_id
 			var price:=int(row.get("cost",0))
 			_preview_status.visible = not owned
-			_preview_status.text = "FREE" if price == 0 else "₹ %d  or  %d token" % [price,int(row.token_cost)]
+			_preview_status.text = RosterV19.display_price(_preview_id) if RosterV19.verified_ready() else ("FREE" if price == 0 else "₹ %d  or  %d token" % [price,int(row.token_cost)])
 			_preview_primary.text="EQUIPPED" if equipped else ("SELECT RUNNER" if owned else "VIEW IN SHOP")
 			_preview_primary.disabled=equipped or not is_instance_valid(_preview_actors.get(_preview_id))
 			break
@@ -815,7 +1009,7 @@ func _frame_preview_actor() -> void:
 	_preview_pedestal.position=Vector3(center.x,bounds.position.y-0.041,center.z)
 
 func _browse_to(id:String) -> void:
-	if current!="characters" or not is_instance_valid(_preview_actors.get(id)):
+	if current!="characters" or not _ensure_preview(id):
 		return
 	clicked.emit()
 	_preview_id=id
@@ -825,7 +1019,7 @@ func _browse_to(id:String) -> void:
 func _browse_relative(direction:int) -> void:
 	var ids:Array[String]=[]
 	for row in SkinCatalog.rows():
-		if is_instance_valid(_preview_actors.get(row["id"])):
+		if RosterV19.verified_ready() or is_instance_valid(_preview_actors.get(row["id"])):
 			ids.append(String(row["id"]))
 	if ids.is_empty():
 		return
@@ -925,12 +1119,16 @@ func _ask_confirmation(kind:String,id:String,cost:int,source:Button) -> void:
 	match kind:
 		"magnet":
 			_confirm_text.text="Spend ₹ %d coins to upgrade your magnet?" % cost
+		"board":
+			if not GearCatalog.valid(id):_close_confirmation(false);return
+			_confirm_text.text="Spend ₹ %d earned coins to unlock %s?"%[cost, GearCatalog.row(id).name]
+
 		"purchase","token":
 			var skin:=SkinCatalog.skin(id)
 			if skin==null:
 				_close_confirmation(false)
 				return
-			_confirm_text.text=("Spend ₹ %d coins" % cost if kind=="purchase" else "Use %d skin token%s" % [cost,"" if cost==1 else "s"])+" to unlock "+String(skin.display_name)+"?"
+			_confirm_text.text=("Spend %d coins" % cost if kind=="purchase" else "Use %d skin token%s" % [cost,"" if cost==1 else "s"])+" to unlock "+String(skin.display_name)+"?"
 		_:
 			_close_confirmation(false)
 			return
@@ -968,6 +1166,9 @@ func _accept_confirmation() -> void:
 			if level>=0 and level<MAGNET_COSTS.size() and cost==MAGNET_COSTS[level] and wallet>=cost:
 				clicked.emit()
 				magnet_upgrade_requested.emit()
+		"board":
+			if GearCatalog.valid(id) and cost==GearCatalog.price(id) and not _state.get("owned_boards",[GearCatalog.DEFAULT_BOARD]).has(id) and wallet>=cost:
+				clicked.emit();board_requested.emit(id,true)
 		"purchase":
 			var skin:=SkinCatalog.skin(id)
 			if skin!=null and not _state.get("owned_outfits",["classic"]).has(id) and cost==skin.unlock_cost and wallet>=cost:

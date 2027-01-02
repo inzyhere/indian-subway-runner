@@ -5,6 +5,14 @@ const Story=preload("res://scripts/world/story_actor_motion.gd")
 const REQUIRED:Array[StringName]=[&"idle",&"walk",&"sprint",&"jump",&"landing",&"slide",&"roll",&"stumble",&"look_back",&"phone_handoff",&"reaction",&"caught",&"victory",&"idle_character"]
 var failures:=0
 func _initialize()->void:
+	# V22Legacy exercises the former catalog on the supported migration path.
+	# The V19 and map integration suites load the shipped manifest separately.
+	var legacy_roster=preload("res://scripts/world/character_roster_v19.gd")
+	legacy_roster._ready_checked=true
+	legacy_roster._ready=false
+	var legacy_map=preload("res://scripts/world/rail_chapter_catalog.gd")
+	legacy_map._checked=true
+	legacy_map._enabled=false
 	call_deferred("_run")
 func require(ok:bool,msg:String)->void:
 	if not ok:

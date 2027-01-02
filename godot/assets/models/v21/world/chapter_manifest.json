@@ -1,0 +1,654 @@
+{
+  "verified": true,
+  "ids": [
+    "33",
+    "34",
+    "35",
+    "36",
+    "37",
+    "38",
+    "39",
+    "40"
+  ],
+  "assets": {
+    "33": {
+      "file": "2f52a7592010a20f35e1d9199d2d413018910ccaca4a58cf60a2d6ff324fd4a4",
+      "scenery_file": "77471f2591544095ad72992077486a7b5a19f01d4d2115cdb21641a8ebb9fa46"
+    },
+    "34": {
+      "file": "a1ce9cef03fc3ae4eee0e8403c12223c0fe3a068a5cd29e62cf1595fbb9664f0",
+      "scenery_file": "8ea15b9b174cac20c6d178274704d16e32ec368b4095a5fca30cc0407d1d125b"
+    },
+    "35": {
+      "file": "ba6bbcc61937511409927db5e8416c09403b2e70d3541ab109f7d8bba9563603",
+      "scenery_file": "c708aabbc0a0a1de9286341b8e8fbf18e8bebdf89c422ec571a2b6e088bf47d8"
+    },
+    "36": {
+      "file": "ed87def475f48f4f7da7eb04bacca1a61bf87d2ce51c284f50b489d231ad8b3d",
+      "scenery_file": "458d9231a9e4fd80d49bc0e3daedace4931d74be597ddb8c210cf9d80c9da16d"
+    },
+    "37": {
+      "file": "4ffb24cb97d43b7b3a1274f019167936fcfbaad41520efa2ca43a35cc9c5e12a",
+      "scenery_file": "915bf52b73e48841af1bb065d7d64b9deb71ac9765e820a966cf257a3315cd6b"
+    },
+    "38": {
+      "file": "ec544f8cb3d48e8134d5f51ad9655ad8e2edc02d88bf08cce196880c1dabd39b",
+      "scenery_file": "a5422b0edc6c30b25381138c5d8faaff9c594e36852c36a0523bc46e45a1cb97"
+    },
+    "39": {
+      "file": "f0788f996146e096b09fb740b9202d1f4e2ba2a9c467d73610d4d13657f50b2b",
+      "scenery_file": "3d88d542eb39ae11625a7f4050c2030db4321fdeba1c4390dcc7678b6b848011"
+    },
+    "40": {
+      "file": "6f9b23ba53f19f70de05198773a84ccc4606ff0083e3481c1113eb670d2fab4c",
+      "scenery_file": "47292114088315033662844c3335cf6f09bbec51ef2f107f92cda65298fe931a"
+    }
+  },
+  "routes": {
+    "33": {
+      "title": "Kutch Salt Plains",
+      "landmark": "Bhuj",
+      "region": "Gujarat",
+      "biome": "desert",
+      "notes": "Salt pans, white mineral crust, mud bhunga silhouettes, colored mirror-work-inspired front bands, dry scrub.",
+      "id": "33",
+      "starter": false,
+      "fictional": true,
+      "observations_source_urls": [
+        "https://www.incredibleindia.gov.in/en/gujarat/kutch/rann-of-kutch",
+        "https://www.incredibleindia.gov.in/en/gujarat/kutch/exploring-kutch-during-rann-utsav"
+      ],
+      "modules": {
+        "landmark": {
+          "file": "world_route_33.glb",
+          "sha256": "2f52a7592010a20f35e1d9199d2d413018910ccaca4a58cf60a2d6ff324fd4a4",
+          "bytes": 802736,
+          "triangles": 6112,
+          "vertices": 13627,
+          "mesh_count": 2,
+          "draw_surfaces": 2,
+          "material_count": 1,
+          "bounds_xyz_m": [
+            [
+              -25,
+              -0.07,
+              -10
+            ],
+            [
+              25,
+              3.33,
+              10
+            ]
+          ],
+          "min_abs_x_m": 9,
+          "atlas_images": [
+            "atlas/engine_c2b2c5b8fb6880.png",
+            "atlas/engine_a336d424c06b5a.png",
+            "atlas/engine_611a683f15ed21.png"
+          ]
+        },
+        "scenery": {
+          "file": "world_route_33_scenery.glb",
+          "sha256": "77471f2591544095ad72992077486a7b5a19f01d4d2115cdb21641a8ebb9fa46",
+          "bytes": 551464,
+          "triangles": 3584,
+          "vertices": 9411,
+          "mesh_count": 2,
+          "draw_surfaces": 2,
+          "material_count": 1,
+          "bounds_xyz_m": [
+            [
+              -25,
+              -0.07,
+              -10
+            ],
+            [
+              25,
+              0.502,
+              10
+            ]
+          ],
+          "min_abs_x_m": 9,
+          "atlas_images": [
+            "atlas/engine_c2b2c5b8fb6880.png",
+            "atlas/engine_a336d424c06b5a.png",
+            "atlas/engine_611a683f15ed21.png"
+          ]
+        }
+      },
+      "native": "world_route_33.blend",
+      "landmark_preview": "previews/33_landmark.png",
+      "scenery_preview": "previews/33_scenery.png"
+    },
+    "34": {
+      "title": "Tungabhadra Heritage",
+      "landmark": "Hampi",
+      "region": "Karnataka",
+      "biome": "dry",
+      "notes": "Weathered granite pavilion, colossal rounded boulder forms, irrigation vegetation, coracle-like boat heritage display.",
+      "id": "34",
+      "starter": false,
+      "fictional": true,
+      "observations_source_urls": [
+        "https://www.incredibleindia.gov.in/en/karnataka/hampi/8-best-things-to-do-in-hampi",
+        "https://www.incredibleindia.gov.in/en/karnataka/hampi/a-journey-through-the-sacred-sites-of-hampi"
+      ],
+      "modules": {
+        "landmark": {
+          "file": "world_route_34.glb",
+          "sha256": "a1ce9cef03fc3ae4eee0e8403c12223c0fe3a068a5cd29e62cf1595fbb9664f0",
+          "bytes": 770924,
+          "triangles": 5164,
+          "vertices": 13137,
+          "mesh_count": 2,
+          "draw_surfaces": 3,
+          "material_count": 2,
+          "bounds_xyz_m": [
+            [
+              -25,
+              -0.48,
+              -10
+            ],
+            [
+              24.2,
+              4.41,
+              10
+            ]
+          ],
+          "min_abs_x_m": 9,
+          "atlas_images": [
+            "atlas/engine_c2b2c5b8fb6880.png",
+            "atlas/engine_a336d424c06b5a.png",
+            "atlas/engine_611a683f15ed21.png"
+          ]
+        },
+        "scenery": {
+          "file": "world_route_34_scenery.glb",
+          "sha256": "8ea15b9b174cac20c6d178274704d16e32ec368b4095a5fca30cc0407d1d125b",
+          "bytes": 587720,
+          "triangles": 3520,
+          "vertices": 10032,
+          "mesh_count": 2,
+          "draw_surfaces": 4,
+          "material_count": 2,
+          "bounds_xyz_m": [
+            [
+              -25,
+              -0.48,
+              -10
+            ],
+            [
+              25,
+              3.508,
+              10
+            ]
+          ],
+          "min_abs_x_m": 9,
+          "atlas_images": [
+            "atlas/engine_c2b2c5b8fb6880.png",
+            "atlas/engine_a336d424c06b5a.png",
+            "atlas/engine_611a683f15ed21.png"
+          ]
+        }
+      },
+      "native": "world_route_34.blend",
+      "landmark_preview": "previews/34_landmark.png",
+      "scenery_preview": "previews/34_scenery.png"
+    },
+    "35": {
+      "title": "Chambal Sandstone",
+      "landmark": "Gwalior",
+      "region": "Madhya Pradesh",
+      "biome": "dry",
+      "notes": "Ochre sandstone wall, blue glazed banding, carved-screen motifs, abstract ravine ridges, sparse thorn-tree silhouettes.",
+      "id": "35",
+      "starter": false,
+      "fictional": true,
+      "observations_source_urls": [
+        "https://www.incredibleindia.gov.in/en/madhya-pradesh/gwalior/gwalior-travel-guide",
+        "https://www.incredibleindia.gov.in/en/madhya-pradesh/gwalior/gwalior-fort"
+      ],
+      "modules": {
+        "landmark": {
+          "file": "world_route_35.glb",
+          "sha256": "ba6bbcc61937511409927db5e8416c09403b2e70d3541ab109f7d8bba9563603",
+          "bytes": 980664,
+          "triangles": 6450,
+          "vertices": 16768,
+          "mesh_count": 2,
+          "draw_surfaces": 2,
+          "material_count": 1,
+          "bounds_xyz_m": [
+            [
+              -25,
+              -0.11,
+              -10
+            ],
+            [
+              25,
+              6.48,
+              10
+            ]
+          ],
+          "min_abs_x_m": 9,
+          "atlas_images": [
+            "atlas/engine_c2b2c5b8fb6880.png",
+            "atlas/engine_a336d424c06b5a.png",
+            "atlas/engine_611a683f15ed21.png"
+          ]
+        },
+        "scenery": {
+          "file": "world_route_35_scenery.glb",
+          "sha256": "c708aabbc0a0a1de9286341b8e8fbf18e8bebdf89c422ec571a2b6e088bf47d8",
+          "bytes": 770584,
+          "triangles": 4656,
+          "vertices": 13209,
+          "mesh_count": 2,
+          "draw_surfaces": 2,
+          "material_count": 1,
+          "bounds_xyz_m": [
+            [
+              -25,
+              -0.11,
+              -10
+            ],
+            [
+              25,
+              3.515,
+              10
+            ]
+          ],
+          "min_abs_x_m": 9,
+          "atlas_images": [
+            "atlas/engine_c2b2c5b8fb6880.png",
+            "atlas/engine_a336d424c06b5a.png",
+            "atlas/engine_611a683f15ed21.png"
+          ]
+        }
+      },
+      "native": "world_route_35.blend",
+      "landmark_preview": "previews/35_landmark.png",
+      "scenery_preview": "previews/35_scenery.png"
+    },
+    "36": {
+      "title": "Malwa Plateau",
+      "landmark": "Indore",
+      "region": "Madhya Pradesh",
+      "biome": "fields",
+      "notes": "Stone-and-timber district-front inspired architecture, wooden balconies, awnings, local produce market and black-soil fields.",
+      "id": "36",
+      "starter": false,
+      "fictional": true,
+      "observations_source_urls": [
+        "https://www.prod.incredibleindia.gov.in/content/incredible-india-v2/en/destinations/indore/rajwada.html"
+      ],
+      "modules": {
+        "landmark": {
+          "file": "world_route_36.glb",
+          "sha256": "ed87def475f48f4f7da7eb04bacca1a61bf87d2ce51c284f50b489d231ad8b3d",
+          "bytes": 1336808,
+          "triangles": 9448,
+          "vertices": 22806,
+          "mesh_count": 2,
+          "draw_surfaces": 2,
+          "material_count": 1,
+          "bounds_xyz_m": [
+            [
+              -25,
+              -0.1,
+              -10
+            ],
+            [
+              25,
+              6.9,
+              10
+            ]
+          ],
+          "min_abs_x_m": 8.996,
+          "atlas_images": [
+            "atlas/engine_c2b2c5b8fb6880.png",
+            "atlas/engine_a336d424c06b5a.png",
+            "atlas/engine_611a683f15ed21.png"
+          ]
+        },
+        "scenery": {
+          "file": "world_route_36_scenery.glb",
+          "sha256": "458d9231a9e4fd80d49bc0e3daedace4931d74be597ddb8c210cf9d80c9da16d",
+          "bytes": 1444556,
+          "triangles": 8696,
+          "vertices": 24811,
+          "mesh_count": 2,
+          "draw_surfaces": 2,
+          "material_count": 1,
+          "bounds_xyz_m": [
+            [
+              -25,
+              -0.1,
+              -10
+            ],
+            [
+              25,
+              3.782,
+              10
+            ]
+          ],
+          "min_abs_x_m": 9,
+          "atlas_images": [
+            "atlas/engine_c2b2c5b8fb6880.png",
+            "atlas/engine_a336d424c06b5a.png",
+            "atlas/engine_611a683f15ed21.png"
+          ]
+        }
+      },
+      "native": "world_route_36.blend",
+      "landmark_preview": "previews/36_landmark.png",
+      "scenery_preview": "previews/36_scenery.png"
+    },
+    "37": {
+      "title": "Barak Valley",
+      "landmark": "Silchar",
+      "region": "Assam",
+      "biome": "river",
+      "notes": "Light stilt-house silhouettes, muted corrugated roofs, surrounding green hills, broad river, tea-garden textures and bamboo.",
+      "id": "37",
+      "starter": false,
+      "fictional": true,
+      "observations_source_urls": [
+        "https://cachar.assam.gov.in/sites/default/files/public_utility/District%20Disaster%20Management%20Plan%20%28DDMP%202023-24%29.pdf"
+      ],
+      "modules": {
+        "landmark": {
+          "file": "world_route_37.glb",
+          "sha256": "4ffb24cb97d43b7b3a1274f019167936fcfbaad41520efa2ca43a35cc9c5e12a",
+          "bytes": 1593040,
+          "triangles": 10053,
+          "vertices": 27271,
+          "mesh_count": 2,
+          "draw_surfaces": 4,
+          "material_count": 3,
+          "bounds_xyz_m": [
+            [
+              -25,
+              -0.48,
+              -10
+            ],
+            [
+              25,
+              4.05,
+              10
+            ]
+          ],
+          "min_abs_x_m": 9,
+          "atlas_images": [
+            "atlas/engine_c2b2c5b8fb6880.png",
+            "atlas/engine_a336d424c06b5a.png",
+            "atlas/engine_611a683f15ed21.png"
+          ]
+        },
+        "scenery": {
+          "file": "world_route_37_scenery.glb",
+          "sha256": "915bf52b73e48841af1bb065d7d64b9deb71ac9765e820a966cf257a3315cd6b",
+          "bytes": 1693340,
+          "triangles": 10208,
+          "vertices": 29058,
+          "mesh_count": 2,
+          "draw_surfaces": 4,
+          "material_count": 2,
+          "bounds_xyz_m": [
+            [
+              -25,
+              -0.48,
+              -10
+            ],
+            [
+              25,
+              3.512,
+              10
+            ]
+          ],
+          "min_abs_x_m": 9,
+          "atlas_images": [
+            "atlas/engine_c2b2c5b8fb6880.png",
+            "atlas/engine_a336d424c06b5a.png",
+            "atlas/engine_611a683f15ed21.png"
+          ]
+        }
+      },
+      "native": "world_route_37.blend",
+      "landmark_preview": "previews/37_landmark.png",
+      "scenery_preview": "previews/37_scenery.png"
+    },
+    "38": {
+      "title": "Southern Tip",
+      "landmark": "Kanyakumari",
+      "region": "Tamil Nadu",
+      "biome": "coast",
+      "notes": "Rocky ocean coast, fishing-hut and market-shack silhouettes, fishing boat, wind-shaped coconut palms and generic coastal tower.",
+      "id": "38",
+      "starter": false,
+      "fictional": true,
+      "observations_source_urls": [
+        "https://www.incredibleindia.gov.in/en/tamil-nadu/kanniyakumari",
+        "https://www.incredibleindia.gov.in/en/tamil-nadu/kanniyakumari/what-to-see-eat-and-do-in-kanyakumari"
+      ],
+      "modules": {
+        "landmark": {
+          "file": "world_route_38.glb",
+          "sha256": "ec544f8cb3d48e8134d5f51ad9655ad8e2edc02d88bf08cce196880c1dabd39b",
+          "bytes": 640616,
+          "triangles": 4438,
+          "vertices": 10847,
+          "mesh_count": 2,
+          "draw_surfaces": 5,
+          "material_count": 3,
+          "bounds_xyz_m": [
+            [
+              -25,
+              -0.49,
+              -10
+            ],
+            [
+              25,
+              5.52,
+              10
+            ]
+          ],
+          "min_abs_x_m": 9,
+          "atlas_images": [
+            "atlas/engine_c2b2c5b8fb6880.png",
+            "atlas/engine_a336d424c06b5a.png",
+            "atlas/engine_611a683f15ed21.png"
+          ]
+        },
+        "scenery": {
+          "file": "world_route_38_scenery.glb",
+          "sha256": "a5422b0edc6c30b25381138c5d8faaff9c594e36852c36a0523bc46e45a1cb97",
+          "bytes": 428140,
+          "triangles": 2674,
+          "vertices": 7273,
+          "mesh_count": 2,
+          "draw_surfaces": 4,
+          "material_count": 2,
+          "bounds_xyz_m": [
+            [
+              -25,
+              -0.48,
+              -10
+            ],
+            [
+              25,
+              4.707,
+              10
+            ]
+          ],
+          "min_abs_x_m": 9,
+          "atlas_images": [
+            "atlas/engine_c2b2c5b8fb6880.png",
+            "atlas/engine_a336d424c06b5a.png",
+            "atlas/engine_611a683f15ed21.png"
+          ]
+        }
+      },
+      "native": "world_route_38.blend",
+      "landmark_preview": "previews/38_landmark.png",
+      "scenery_preview": "previews/38_scenery.png"
+    },
+    "39": {
+      "title": "Coal Country",
+      "landmark": "Dhanbad",
+      "region": "Jharkhand",
+      "biome": "yard",
+      "notes": "Weathered redbrick district, fictional corrugated industrial shed, distant stockpile mound silhouettes, sparse dusty vegetation.",
+      "id": "39",
+      "starter": false,
+      "fictional": true,
+      "observations_source_urls": [
+        "https://dhanbad.nic.in/about-district/"
+      ],
+      "modules": {
+        "landmark": {
+          "file": "world_route_39.glb",
+          "sha256": "f0788f996146e096b09fb740b9202d1f4e2ba2a9c467d73610d4d13657f50b2b",
+          "bytes": 820012,
+          "triangles": 5316,
+          "vertices": 13997,
+          "mesh_count": 2,
+          "draw_surfaces": 3,
+          "material_count": 2,
+          "bounds_xyz_m": [
+            [
+              -25,
+              -0.11,
+              -10
+            ],
+            [
+              25,
+              5.62,
+              10
+            ]
+          ],
+          "min_abs_x_m": 9,
+          "atlas_images": [
+            "atlas/engine_c2b2c5b8fb6880.png",
+            "atlas/engine_a336d424c06b5a.png",
+            "atlas/engine_611a683f15ed21.png"
+          ]
+        },
+        "scenery": {
+          "file": "world_route_39_scenery.glb",
+          "sha256": "3d88d542eb39ae11625a7f4050c2030db4321fdeba1c4390dcc7678b6b848011",
+          "bytes": 744144,
+          "triangles": 4496,
+          "vertices": 12754,
+          "mesh_count": 2,
+          "draw_surfaces": 2,
+          "material_count": 1,
+          "bounds_xyz_m": [
+            [
+              -25,
+              -0.11,
+              -10
+            ],
+            [
+              25,
+              2.926,
+              10
+            ]
+          ],
+          "min_abs_x_m": 9,
+          "atlas_images": [
+            "atlas/engine_c2b2c5b8fb6880.png",
+            "atlas/engine_a336d424c06b5a.png",
+            "atlas/engine_611a683f15ed21.png"
+          ]
+        }
+      },
+      "native": "world_route_39.blend",
+      "landmark_preview": "previews/39_landmark.png",
+      "scenery_preview": "previews/39_scenery.png"
+    },
+    "40": {
+      "title": "Mahanadi Waterside",
+      "landmark": "Cuttack",
+      "region": "Odisha",
+      "biome": "river",
+      "notes": "Old fort-inspired masonry, river-edge steps, stylized silver filigree craft-market facade, woven canopy and waterside silhouette.",
+      "id": "40",
+      "starter": false,
+      "fictional": true,
+      "observations_source_urls": [
+        "https://kataka.odisha.gov.in/en/tourism/tourist-places/cuttack-city",
+        "https://crafts.odisha.gov.in/?crafts=silver-filigree"
+      ],
+      "modules": {
+        "landmark": {
+          "file": "world_route_40.glb",
+          "sha256": "6f9b23ba53f19f70de05198773a84ccc4606ff0083e3481c1113eb670d2fab4c",
+          "bytes": 614976,
+          "triangles": 4323,
+          "vertices": 10409,
+          "mesh_count": 2,
+          "draw_surfaces": 5,
+          "material_count": 3,
+          "bounds_xyz_m": [
+            [
+              -25,
+              -0.48,
+              -10
+            ],
+            [
+              25,
+              4.108,
+              10
+            ]
+          ],
+          "min_abs_x_m": 9,
+          "atlas_images": [
+            "atlas/engine_c2b2c5b8fb6880.png",
+            "atlas/engine_a336d424c06b5a.png",
+            "atlas/engine_611a683f15ed21.png"
+          ]
+        },
+        "scenery": {
+          "file": "world_route_40_scenery.glb",
+          "sha256": "47292114088315033662844c3335cf6f09bbec51ef2f107f92cda65298fe931a",
+          "bytes": 568184,
+          "triangles": 3586,
+          "vertices": 9676,
+          "mesh_count": 2,
+          "draw_surfaces": 4,
+          "material_count": 2,
+          "bounds_xyz_m": [
+            [
+              -25,
+              -0.48,
+              -10
+            ],
+            [
+              25,
+              4.108,
+              10
+            ]
+          ],
+          "min_abs_x_m": 9,
+          "atlas_images": [
+            "atlas/engine_c2b2c5b8fb6880.png",
+            "atlas/engine_a336d424c06b5a.png",
+            "atlas/engine_611a683f15ed21.png"
+          ]
+        }
+      },
+      "native": "world_route_40.blend",
+      "landmark_preview": "previews/40_landmark.png",
+      "scenery_preview": "previews/40_scenery.png"
+    }
+  },
+  "atlas_files": {
+    "atlas/engine_a336d424c06b5a.png": "a336d424c06b5afe4661eb03b49a25966efcc5e5014d08a2602af784506564d1",
+    "atlas/v21_regional_normal.png": "c2b2c5b8fb688071fa672dc2b72cd5fc01038c3853b6ad5cd0fe29c5b4eadf48",
+    "atlas/v21_regional_albedo.png": "a336d424c06b5afe4661eb03b49a25966efcc5e5014d08a2602af784506564d1",
+    "atlas/engine_611a683f15ed21.png": "611a683f15ed219aa65bbc9e282a465a6d9390f4e5b0b0a14b85c7e42a2dd27a",
+    "atlas/engine_c2b2c5b8fb6880.png": "c2b2c5b8fb688071fa672dc2b72cd5fc01038c3853b6ad5cd0fe29c5b4eadf48",
+    "atlas/v21_regional_roughness.png": "c3795496b1ac311565eb170cb29aeaba1c2c428fa5ca4ba63ccd1d8d61e4373d"
+  }
+}

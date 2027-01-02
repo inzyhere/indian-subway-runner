@@ -15,6 +15,8 @@ var _libraries:Dictionary={}
 var _role: String="runner"
 var fallback_ids:Dictionary={}
 var _diagnostic:Node3D
+var _parent:Node3D
+var _actor_scale:=1.0
 
 static func animator(node:Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
@@ -47,20 +49,22 @@ static func configure_loops(player:AnimationPlayer)->void:
 		player.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
 
 ## Explicit model overrides are for deterministic damaged-asset tests only.
-func prewarm(parent:Node3D,actor_scale:float,role:String="runner",model_overrides:Dictionary={})->bool:
+func prewarm(parent:Node3D,actor_scale:float,role:String="runner",model_overrides:Dictionary={},only_ids:Array[String]=[])->bool:
 	if _running or role not in ["runner","owner"]:
 		return false
 	if not _actors.is_empty():
-		return _role==role and _actors.size()==Catalog.ids(role).size()
+		return _role==role and (_actors.size()==Catalog.ids(role).size() if only_ids.is_empty() else _actors.has(only_ids[0]))
 	_role=role
+	_parent=parent
+	_actor_scale=actor_scale
 	if is_instance_valid(_diagnostic):
 		_diagnostic.free()
 	_diagnostic=null
 	fallback_ids.clear()
-	for id in Catalog.ids(role):
+	for id in (Catalog.ids(role) if only_ids.is_empty() else only_ids):
 		var effective:=id
 		var instance:=_build_actor(parent,actor_scale,id,model_overrides.get(id,Catalog.model(id)) as PackedScene)
-		if instance==null:
+		if instance==null and only_ids.is_empty():
 			var candidates:Array[String]=[("classic" if role=="runner" else "rohan")]
 			for alternative in Catalog.ids(role):
 				if not candidates.has(alternative):
@@ -81,6 +85,30 @@ func prewarm(parent:Node3D,actor_scale:float,role:String="runner",model_override
 			return false
 		instance.name="RunnerSkin_"+id
 		_actors[id]=instance
+	return true
+
+# Called only outside a playable run. Paid assets must never fall back
+# to another identity when their own mesh is invalid.
+func ensure_actor(id:String)->bool:
+	if _running or not is_instance_valid(_parent) or not Catalog.eligible(id,_role):return false
+	if is_instance_valid(actor(id)):return true
+	var instance:=_build_actor(_parent,_actor_scale,id,Catalog.model(id))
+	if instance==null:return false
+	instance.name="RunnerSkin_"+id
+	_actors[id]=instance
+	return true
+
+func discard(id:String)->bool:
+	if _running or not _actors.has(id) or _actors[id]==_active:return false
+	var instance:=actor(id)
+	if is_instance_valid(instance):instance.free()
+	_actors.erase(id)
+	fallback_ids.erase(id)
+	_libraries.erase(String(Catalog.skin(id).rig_profile))
+	_library=null
+	if is_instance_valid(_active):
+		var anim:=animator(_active)
+		if anim!=null and anim.has_animation_library(&""):_library=anim.get_animation_library(&"")
 	return true
 
 func _build_actor(parent:Node3D,actor_scale:float,visual_id:String,packed:PackedScene)->Node3D:
@@ -194,6 +222,12 @@ func _destroy()->void:
 
 func set_running(running:bool)->void:
 	_running=running
+	# Keep high-detail source hair and faces for menu/intro close-up.
+	# Lower LOD bias only in active gameplay, where the actor is distant.
+	# Imported first LODs are measured independently by the V17 candidate test.
+	if is_instance_valid(_active):
+		for node in _active.find_children("*","MeshInstance3D",true,false):
+			(node as MeshInstance3D).lod_bias=0.38 if running else 1.0
 
 func actor(id:String)->Node3D:
 	return _actors.get(id) as Node3D

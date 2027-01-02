@@ -1,0 +1,2514 @@
+{
+  "route_count": 32,
+  "initial_unlocked_routes": [
+    1,
+    2,
+    25
+  ],
+  "world_origin": "Chunk centre. No colliders. Godot Y up, rail track axis Z. All props are scenic, not operational railway guidance. No exact replication.",
+  "sources": "User-supplied India by Rail Implementation Guide, 75 pages, regional route study cards pp 12\u201319, station massing pp 5\u20138. Entire geometry generated in Blender. No downloaded model or texture assets.",
+  "material_pipeline": "Three PBR classes; original shared 1024x1024 material atlas with albedo, normal, packed metallic-roughness and vertex tint; 3 starter chapters have additional gravel/weathering/trim. PNG atlas files must retain relative atlas/ path beside GLBs.",
+  "shared_atlas": {
+    "regional_normal_atlas_3e31de5fe934.png": "3e31de5fe93400be7df63b12426eca67af96d88f793cee145f0a0c2c20e83c8d",
+    "regional_albedo_atlas_5d70f7388b6c.png": "5d70f7388b6ca82fcd8ff19978324197fb770cebc5f32744c8d6c167ffd519f8",
+    "regional_roughness_atlas_d9eb81cb3712.png": "d9eb81cb37120fa7b5f3bb075550af73d26a6525570370b18983d436d7428106"
+  },
+  "route_files": [
+    {
+      "route_id": 1,
+      "study": "Nanded / Marathwada",
+      "landmark": "Hazur Sahib Nanded",
+      "file": "world_route_01.glb",
+      "scenery_file": "world_route_01_scenery.glb",
+      "authoring": "world_route_01.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Gold ribbed central crown, cream-orange two-storey front, teal porch, double-post board, distant water tower and dry basalt scrub.",
+      "triangles": 10702,
+      "mesh_count": 3,
+      "material_surfaces": 7,
+      "bounds_xyz": [
+        [
+          -23.35,
+          -0.48,
+          -10.0
+        ],
+        [
+          23.35,
+          7.46,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.55,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_01.glb",
+        "sha256": "b48db6df06395a3d3d2e2ce18cb2ce9bf471a7e52f934049e1d2aa97af11044b",
+        "bytes": 903876,
+        "triangles": 10702,
+        "vertices": 20792,
+        "material_count": 3,
+        "draw_surfaces": 7,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            7.46,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.55
+      },
+      "scenery_glb": {
+        "filename": "world_route_01_scenery.glb",
+        "sha256": "db4e3a84cc14c8c221bef10623f48dac9b46928c05fe1fd04fcd76aa7ffc4cf4",
+        "bytes": 336216,
+        "triangles": 3896,
+        "vertices": 7744,
+        "material_count": 2,
+        "draw_surfaces": 2,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            7.46,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "c020bb18e08898df9cfa346a77ccf1376007ab54a3a559d80a83232e70f30ade",
+      "blender_bytes": 2636753,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 2,
+      "study": "Mumbai\u2013Pune Ghats",
+      "landmark": "Pune / Lonavala",
+      "file": "world_route_02.glb",
+      "scenery_file": "world_route_02_scenery.glb",
+      "authoring": "world_route_02.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Curved glazed entrance roof, damp dark cutting, short tunnel punctuation, exposed rock and layered wet ridges.",
+      "triangles": 8322,
+      "mesh_count": 3,
+      "material_surfaces": 6,
+      "bounds_xyz": [
+        [
+          -23.657,
+          -5.827,
+          -10.0
+        ],
+        [
+          23.35,
+          7.227,
+          9.126
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_02.glb",
+        "sha256": "c5d6c3fbec7dd4aae5ac0572a1faea7434b59732dab4b43475dfe5099ff5d7fc",
+        "bytes": 719364,
+        "triangles": 8322,
+        "vertices": 16558,
+        "material_count": 3,
+        "draw_surfaces": 6,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.657,
+            -5.827,
+            -10.0
+          ],
+          [
+            23.35,
+            7.227,
+            9.126
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_02_scenery.glb",
+        "sha256": "9e1b583369c6d4a8245065910965110ceed68394d27bf0ee0d2a7adc9dabee18",
+        "bytes": 414888,
+        "triangles": 4816,
+        "vertices": 9602,
+        "material_count": 1,
+        "draw_surfaces": 1,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.657,
+            -5.827,
+            -10.0
+          ],
+          [
+            23.35,
+            7.227,
+            9.126
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "c48f184be50ff0877175022e401d37be5588a8da8dcb94ff206a528936ee34b7",
+      "blender_bytes": 2602373,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 3,
+      "study": "Mumbai suburban railway",
+      "landmark": "Mumbai suburban",
+      "file": "world_route_03.glb",
+      "scenery_file": "world_route_03_scenery.glb",
+      "authoring": "world_route_03.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Broad repeated entry openings, stepped urban roofs, stairs, columns; separate local-train and platform scenery.",
+      "triangles": 8038,
+      "mesh_count": 3,
+      "material_surfaces": 7,
+      "bounds_xyz": [
+        [
+          -23.35,
+          -0.48,
+          -10.0
+        ],
+        [
+          23.35,
+          10.7,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_03.glb",
+        "sha256": "e384aa779dd96695689bb2ce40d68b4f048b42568c1c371d190241ced52de64c",
+        "bytes": 693188,
+        "triangles": 8038,
+        "vertices": 15924,
+        "material_count": 3,
+        "draw_surfaces": 7,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            10.7,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_03_scenery.glb",
+        "sha256": "3e1994c5703d5b218c0c3dcfd0f652282fbded6afd1bb25c26b4950ad350c86d",
+        "bytes": 256224,
+        "triangles": 2952,
+        "vertices": 5886,
+        "material_count": 2,
+        "draw_surfaces": 2,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            6.206,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "61cb539f82418bc1e3ddebac588f05d6144137e654c53903c9d69ac6ff47fba7",
+      "blender_bytes": 2579925,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 4,
+      "study": "Konkan coastal railway",
+      "landmark": "Roha / Madgaon",
+      "file": "world_route_04.glb",
+      "scenery_file": "world_route_04_scenery.glb",
+      "authoring": "world_route_04.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Rust-red cutting with pale cap, dark tunnel mouth, river and coconut foliage; built shade and dry breaks.",
+      "triangles": 5478,
+      "mesh_count": 3,
+      "material_surfaces": 6,
+      "bounds_xyz": [
+        [
+          -24.507,
+          -4.182,
+          -10.0
+        ],
+        [
+          23.35,
+          5.582,
+          9.566
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_04.glb",
+        "sha256": "547bb759e34d4b95d2262bb94008902c35dd7fb3b0553f9eac15413f9997fe60",
+        "bytes": 477012,
+        "triangles": 5478,
+        "vertices": 10926,
+        "material_count": 3,
+        "draw_surfaces": 6,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -24.507,
+            -4.182,
+            -10.0
+          ],
+          [
+            23.35,
+            5.582,
+            9.566
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_04_scenery.glb",
+        "sha256": "d73fbf33bbb0a045dadf74f8856e814677c16fe05e2081387ecdd648c6efb0e5",
+        "bytes": 288808,
+        "triangles": 3336,
+        "vertices": 6672,
+        "material_count": 1,
+        "draw_surfaces": 1,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -24.507,
+            -4.182,
+            -10.0
+          ],
+          [
+            23.35,
+            5.582,
+            9.566
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "bfb1d37989ed87310d57e7b9814b1dd6afa5130462df32d5a932d7d4abe17fd5",
+      "blender_bytes": 2546983,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 5,
+      "study": "Ahmedabad\u2013Mumbai Central",
+      "landmark": "Ahmedabad",
+      "file": "world_route_05.glb",
+      "scenery_file": "world_route_05_scenery.glb",
+      "authoring": "world_route_05.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Long pale screened upper frontage over recessed dark base; fringe roofs and fields.",
+      "triangles": 4210,
+      "mesh_count": 3,
+      "material_surfaces": 6,
+      "bounds_xyz": [
+        [
+          -23.35,
+          -0.48,
+          -10.0
+        ],
+        [
+          23.35,
+          6.27,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_05.glb",
+        "sha256": "0133e09434d472475ea1c2f01b1eb24bfc888252b144f83d14b7afa37b72b5a8",
+        "bytes": 368100,
+        "triangles": 4210,
+        "vertices": 8394,
+        "material_count": 3,
+        "draw_surfaces": 6,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            6.27,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_05_scenery.glb",
+        "sha256": "2739cce3d1f13529670f6a0677e70c9cfa6b92d9f4691b5ac577740df6444461",
+        "bytes": 54764,
+        "triangles": 612,
+        "vertices": 1230,
+        "material_count": 1,
+        "draw_surfaces": 1,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            2.52,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "cc32c2f2864e8148d64e9e9a6371f2983e8e5894afeafb060597e7e48fcb12ee",
+      "blender_bytes": 2502235,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 6,
+      "study": "Jodhpur\u2013Jaisalmer",
+      "landmark": "Jaisalmer",
+      "file": "world_route_06.glb",
+      "scenery_file": "world_route_06_scenery.glb",
+      "authoring": "world_route_06.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Ochre projecting stone porch, delicate roofline, rooftop pavilions, thorn scrub and hard ground.",
+      "triangles": 7530,
+      "mesh_count": 3,
+      "material_surfaces": 6,
+      "bounds_xyz": [
+        [
+          -23.35,
+          -0.48,
+          -10.0
+        ],
+        [
+          23.35,
+          6.374,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_06.glb",
+        "sha256": "a976844677b94c1fab3d15918f959e379831a2520e83a96dd2b5519b475c23f1",
+        "bytes": 643548,
+        "triangles": 7530,
+        "vertices": 14782,
+        "material_count": 3,
+        "draw_surfaces": 6,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            6.374,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_06_scenery.glb",
+        "sha256": "11adebf6280541efc7f91b5848a55fbb974009cb29647938b9e898bfb0a000fa",
+        "bytes": 194596,
+        "triangles": 2236,
+        "vertices": 4482,
+        "material_count": 1,
+        "draw_surfaces": 1,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            2.95,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "1c6ddfa27cceeba1d359c53851bfc729b8f2c8935b6614b517c93592df08d90c",
+      "blender_bytes": 2571515,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 7,
+      "study": "Delhi\u2013Amritsar",
+      "landmark": "Delhi / Punjab plains",
+      "file": "world_route_07.glb",
+      "scenery_file": "world_route_07_scenery.glb",
+      "authoring": "world_route_07.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Twin-tower stacked arcade, dense street transition, seasonal low field plots and separate brick villages.",
+      "triangles": 7458,
+      "mesh_count": 3,
+      "material_surfaces": 7,
+      "bounds_xyz": [
+        [
+          -23.35,
+          -0.48,
+          -10.0
+        ],
+        [
+          23.35,
+          9.69,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_07.glb",
+        "sha256": "31f57e4d66f64bf593a9335e8fe1194bc2530f38291c6465f25df3bb3a513b44",
+        "bytes": 641644,
+        "triangles": 7458,
+        "vertices": 14762,
+        "material_count": 3,
+        "draw_surfaces": 7,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            9.69,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_07_scenery.glb",
+        "sha256": "0d8dbbb094af69c8bf89a0dcc5d4fae20697ae15aa815a9e5623786d4d65633a",
+        "bytes": 159168,
+        "triangles": 1812,
+        "vertices": 3630,
+        "material_count": 2,
+        "draw_surfaces": 2,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            2.52,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "2ce42a2710a7f6fa5ec13bdfac2f94f6e1f0dea22e285ab69b4659181910a884",
+      "blender_bytes": 2554391,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 8,
+      "study": "Delhi\u2013Jaipur\u2013Ajmer",
+      "landmark": "Jaipur / Ajmer",
+      "file": "world_route_08.glb",
+      "scenery_file": "world_route_08_scenery.glb",
+      "authoring": "world_route_08.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Pink-red masonry frontage with chhatri cap and distinct arched porch, low hill horizon and stone boundary.",
+      "triangles": 6142,
+      "mesh_count": 3,
+      "material_surfaces": 6,
+      "bounds_xyz": [
+        [
+          -23.802,
+          -4.174,
+          -9.521
+        ],
+        [
+          23.35,
+          6.469,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_08.glb",
+        "sha256": "4a1b14613843a8db384b87fabb57b8f9346c5290f18f4dae13800617a9d700a6",
+        "bytes": 526348,
+        "triangles": 6142,
+        "vertices": 12060,
+        "material_count": 3,
+        "draw_surfaces": 6,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.802,
+            -4.174,
+            -9.521
+          ],
+          [
+            23.35,
+            6.469,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_08_scenery.glb",
+        "sha256": "ec344fde1c9840cb4e0e8d14e99effc22c7fb24aa7e51e8415eb9dfc45cfa44f",
+        "bytes": 92720,
+        "triangles": 1056,
+        "vertices": 2112,
+        "material_count": 1,
+        "draw_surfaces": 1,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.802,
+            -4.174,
+            -9.521
+          ],
+          [
+            23.35,
+            5.574,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "9ec96a8ff1e0604e1bea56bb028fd9aeec44144ccc40ddd5688768aa157c5eb4",
+      "blender_bytes": 2541703,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 9,
+      "study": "Jammu Tawi\u2013Katra",
+      "landmark": "Jammu Tawi",
+      "file": "world_route_09.glb",
+      "scenery_file": "world_route_09_scenery.glb",
+      "authoring": "world_route_09.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Low red station approach, raised green sign panel, distant separate stylized deep arch and cable-fan silhouettes.",
+      "triangles": 5634,
+      "mesh_count": 3,
+      "material_surfaces": 7,
+      "bounds_xyz": [
+        [
+          -23.647,
+          -5.617,
+          -10.0
+        ],
+        [
+          23.35,
+          8.6,
+          9.854
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_09.glb",
+        "sha256": "a7532339a2fddebab64544470f504f18b5f893cd480b5648b750da1623acc873",
+        "bytes": 490056,
+        "triangles": 5634,
+        "vertices": 11206,
+        "material_count": 3,
+        "draw_surfaces": 7,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.647,
+            -5.617,
+            -10.0
+          ],
+          [
+            23.35,
+            8.6,
+            9.854
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_09_scenery.glb",
+        "sha256": "e0ab74ac36c4416501cd6865cdf5abac0bea5b9c51d5a9cafcfdd20a22286410",
+        "bytes": 316320,
+        "triangles": 3656,
+        "vertices": 7282,
+        "material_count": 2,
+        "draw_surfaces": 2,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.647,
+            -5.617,
+            -10.0
+          ],
+          [
+            23.35,
+            8.6,
+            9.854
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "2761fd167348778c4578d23ceee9f666e70e42ec6673b0b0f356671830696999",
+      "blender_bytes": 2551575,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 10,
+      "study": "Kalka\u2013Shimla",
+      "landmark": "Shimla",
+      "file": "world_route_10.glb",
+      "scenery_file": "world_route_10_scenery.glb",
+      "authoring": "world_route_10.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Short green and pale hill-station shelter, dark tunnel punctuation, offset sloped roofs, layered foothills.",
+      "triangles": 5722,
+      "mesh_count": 3,
+      "material_surfaces": 7,
+      "bounds_xyz": [
+        [
+          -24.521,
+          -5.722,
+          -9.465
+        ],
+        [
+          23.35,
+          7.122,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_10.glb",
+        "sha256": "bc5084c89bc1f00b689bd18ceb73527939234f61e4047c2216c70e89e90cbcbb",
+        "bytes": 498000,
+        "triangles": 5722,
+        "vertices": 11392,
+        "material_count": 3,
+        "draw_surfaces": 7,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -24.521,
+            -5.722,
+            -9.465
+          ],
+          [
+            23.35,
+            7.122,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_10_scenery.glb",
+        "sha256": "fd11afb733556e15b9f4a28564f1a64c6f7669131045153b1450f731c358a257",
+        "bytes": 337964,
+        "triangles": 3904,
+        "vertices": 7786,
+        "material_count": 2,
+        "draw_surfaces": 2,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -24.521,
+            -5.722,
+            -9.465
+          ],
+          [
+            23.35,
+            7.122,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "db2baf1f6fb9729232014a117af89cb97dc3ebbe0f8278f285aca74ea5923a7d",
+      "blender_bytes": 2554677,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 11,
+      "study": "Pathankot\u2013Joginder Nagar",
+      "landmark": "Kangra foothills",
+      "file": "world_route_11.glb",
+      "scenery_file": "world_route_11_scenery.glb",
+      "authoring": "world_route_11.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Modest cream foothill shelter, valley reveal and small bridge silhouette, green terraced slopes.",
+      "triangles": 5578,
+      "mesh_count": 3,
+      "material_surfaces": 7,
+      "bounds_xyz": [
+        [
+          -24.296,
+          -3.892,
+          -9.729
+        ],
+        [
+          23.35,
+          5.421,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_11.glb",
+        "sha256": "ace0bb1fe4d89f475f4b178c554a7c626e54c0453f3135a7b983bdb93d9bcf85",
+        "bytes": 485616,
+        "triangles": 5578,
+        "vertices": 11104,
+        "material_count": 3,
+        "draw_surfaces": 7,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -24.296,
+            -3.892,
+            -9.729
+          ],
+          [
+            23.35,
+            5.421,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_11_scenery.glb",
+        "sha256": "4a194ee39e0bae8e3fe7467af3b1205f2e5ff057f6919716f308902077ad17e5",
+        "bytes": 325580,
+        "triangles": 3760,
+        "vertices": 7498,
+        "material_count": 2,
+        "draw_surfaces": 2,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -24.296,
+            -3.892,
+            -9.729
+          ],
+          [
+            23.35,
+            5.421,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "76c82efef83c71a404306f2e0e28ffab2078ff5cd7ce88ef582d3086544990e5",
+      "blender_bytes": 2551305,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 12,
+      "study": "Delhi\u2013Dehradun",
+      "landmark": "Dehradun",
+      "file": "world_route_12.glb",
+      "scenery_file": "world_route_12_scenery.glb",
+      "authoring": "world_route_12.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Pale wide town stop, drainage strip, wooded foothill ridges and basin roofs.",
+      "triangles": 5734,
+      "mesh_count": 3,
+      "material_surfaces": 7,
+      "bounds_xyz": [
+        [
+          -23.959,
+          -4.292,
+          -9.274
+        ],
+        [
+          23.35,
+          5.692,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_12.glb",
+        "sha256": "c7f1ac3981d00457d61f4fbeab440cf810248894af10ad647b13bc80bdea7f80",
+        "bytes": 499052,
+        "triangles": 5734,
+        "vertices": 11416,
+        "material_count": 3,
+        "draw_surfaces": 7,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.959,
+            -4.292,
+            -9.274
+          ],
+          [
+            23.35,
+            5.692,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_12_scenery.glb",
+        "sha256": "720a1c96efe5b2d7c999779d178c154cfc7d172faa2980e36515fd5871f5ceaa",
+        "bytes": 325580,
+        "triangles": 3760,
+        "vertices": 7498,
+        "material_count": 2,
+        "draw_surfaces": 2,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.959,
+            -4.292,
+            -9.274
+          ],
+          [
+            23.35,
+            5.692,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "0ececa491de14655c0be2953133c76de30817fd7b36d3408f08e2f42880bf9cd",
+      "blender_bytes": 2554129,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 13,
+      "study": "Lucknow\u2013Varanasi via Prayagraj",
+      "landmark": "Lucknow / Prayagraj",
+      "file": "world_route_13.glb",
+      "scenery_file": "world_route_13_scenery.glb",
+      "authoring": "world_route_13.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "High concourse mass with red and pale trim, open shelter, brick parapets and dusty urban fringe.",
+      "triangles": 7546,
+      "mesh_count": 3,
+      "material_surfaces": 7,
+      "bounds_xyz": [
+        [
+          -23.35,
+          -0.48,
+          -10.0
+        ],
+        [
+          23.35,
+          7.84,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_13.glb",
+        "sha256": "67558d5c697161de1cda8b6ee43119a4e1d62ad132764b6039b9191346620c26",
+        "bytes": 651128,
+        "triangles": 7546,
+        "vertices": 14946,
+        "material_count": 3,
+        "draw_surfaces": 7,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            7.84,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_13_scenery.glb",
+        "sha256": "3d55d0224628e6d78c257794d7b40d0e56ab71d71f9fd8e3e6e5d1e38cb87c58",
+        "bytes": 239712,
+        "triangles": 2760,
+        "vertices": 5502,
+        "material_count": 2,
+        "draw_surfaces": 2,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            5.703,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "1648d0d580c4104884173b7b634ff2988533a16c0ac0a8ba523cc4d4f216a3f1",
+      "blender_bytes": 2568855,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 14,
+      "study": "Patna\u2013Gaya",
+      "landmark": "Patna / Gaya",
+      "file": "world_route_14.glb",
+      "scenery_file": "world_route_14_scenery.glb",
+      "authoring": "world_route_14.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Layered shop awnings and brick storage roofs transitioning into flat plots.",
+      "triangles": 2814,
+      "mesh_count": 3,
+      "material_surfaces": 6,
+      "bounds_xyz": [
+        [
+          -23.35,
+          -0.48,
+          -10.0
+        ],
+        [
+          23.35,
+          4.74,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_14.glb",
+        "sha256": "1995347ff70b50f6932b8782d13f3d0f27137f33e9d1a935c5626de7eb085c39",
+        "bytes": 248132,
+        "triangles": 2814,
+        "vertices": 5604,
+        "material_count": 3,
+        "draw_surfaces": 6,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            4.74,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_14_scenery.glb",
+        "sha256": "2739cce3d1f13529670f6a0677e70c9cfa6b92d9f4691b5ac577740df6444461",
+        "bytes": 54764,
+        "triangles": 612,
+        "vertices": 1230,
+        "material_count": 1,
+        "draw_surfaces": 1,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            2.52,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "13d0729e11f94d452bb3350a4188d402e79e793a9055e15f1c02fa778651d43a",
+      "blender_bytes": 2475224,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 15,
+      "study": "Howrah\u2013Barddhaman",
+      "landmark": "Howrah",
+      "file": "world_route_15.glb",
+      "scenery_file": "world_route_15_scenery.glb",
+      "authoring": "world_route_15.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Two bold red vertical tower blocks, cream gridded windows, steel canopy, separated cab-depth foreground.",
+      "triangles": 7166,
+      "mesh_count": 3,
+      "material_surfaces": 7,
+      "bounds_xyz": [
+        [
+          -23.35,
+          -0.48,
+          -10.0
+        ],
+        [
+          23.35,
+          8.65,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.56,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_15.glb",
+        "sha256": "b55ac9af42ba71c34cde0f238b6536573a6e76ede52efacab1522e01ae850700",
+        "bytes": 622376,
+        "triangles": 7166,
+        "vertices": 14286,
+        "material_count": 3,
+        "draw_surfaces": 7,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            8.65,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.56
+      },
+      "scenery_glb": {
+        "filename": "world_route_15_scenery.glb",
+        "sha256": "7ca21f24896393c2f4b0628ee409cd9ef1c574fd54cba3eb36edf6b9a5c8c03b",
+        "bytes": 260356,
+        "triangles": 3000,
+        "vertices": 5982,
+        "material_count": 2,
+        "draw_surfaces": 2,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            6.223,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "037c758bf6ac508da6f5d469573448760cfb7fa37c89f4d1bdd51bd474ae93a2",
+      "blender_bytes": 2562153,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 16,
+      "study": "Kharagpur\u2013Bhubaneswar\u2013Puri",
+      "landmark": "Puri",
+      "file": "world_route_16.glb",
+      "scenery_file": "world_route_16_scenery.glb",
+      "authoring": "world_route_16.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Stepped ochre widening cap above deep portico, long roof gaps and palms.",
+      "triangles": 3064,
+      "mesh_count": 3,
+      "material_surfaces": 7,
+      "bounds_xyz": [
+        [
+          -23.6,
+          -0.48,
+          -10.0
+        ],
+        [
+          23.35,
+          5.945,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_16.glb",
+        "sha256": "7f8cbe393b27bd89afb077088737c935f116364d79ec75f3915015174c38bb86",
+        "bytes": 270388,
+        "triangles": 3064,
+        "vertices": 6102,
+        "material_count": 3,
+        "draw_surfaces": 7,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.6,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            5.945,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_16_scenery.glb",
+        "sha256": "f4565e12d4ce46aa80c7186cd77e137756e4c36e9286183a989abfed8d1e2102",
+        "bytes": 67752,
+        "triangles": 750,
+        "vertices": 1506,
+        "material_count": 2,
+        "draw_surfaces": 2,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.6,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            5.262,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "38f10e57c9116ab2b5eeb94f9b2286e03cd2000001e9274eb9dcae08b7735b5f",
+      "blender_bytes": 2483131,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 17,
+      "study": "Nagpur\u2013Raipur\u2013Bilaspur",
+      "landmark": "Central Indian yard",
+      "file": "world_route_17.glb",
+      "scenery_file": "world_route_17_scenery.glb",
+      "authoring": "world_route_17.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Wide station awning and separate goods silhouettes beyond city edge, sparse open land.",
+      "triangles": 4758,
+      "mesh_count": 3,
+      "material_surfaces": 8,
+      "bounds_xyz": [
+        [
+          -23.35,
+          -0.48,
+          -10.0
+        ],
+        [
+          23.35,
+          5.34,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_17.glb",
+        "sha256": "ae498bc4b32e2b9f233a7135868057411d898d23964a7595fc87f34884838e01",
+        "bytes": 416628,
+        "triangles": 4758,
+        "vertices": 9480,
+        "material_count": 3,
+        "draw_surfaces": 8,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            5.34,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_17_scenery.glb",
+        "sha256": "e6b742685bdfe37bd7723d3fdd61d5c8821d99f988315d17d6a278e3b6ced8f3",
+        "bytes": 214560,
+        "triangles": 2448,
+        "vertices": 4890,
+        "material_count": 3,
+        "draw_surfaces": 3,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            3.762,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "18eb8d19dcde1a72e103c6cd9093e743c2e994498ef4ddb91626c78af8d5a5eb",
+      "blender_bytes": 2520795,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 18,
+      "study": "Ranchi\u2013Rourkela\u2013Sambalpur",
+      "landmark": "Ranchi / Rourkela",
+      "file": "world_route_18.glb",
+      "scenery_file": "world_route_18_scenery.glb",
+      "authoring": "world_route_18.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Rugged exposed cuts, woodland, distant industrial sawtooth roofs and modest through stop.",
+      "triangles": 5366,
+      "mesh_count": 3,
+      "material_surfaces": 6,
+      "bounds_xyz": [
+        [
+          -24.057,
+          -6.291,
+          -10.0
+        ],
+        [
+          23.35,
+          7.691,
+          9.643
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_18.glb",
+        "sha256": "114c81b830d98f5fc07033b6781b3de460c4b385fbbdf8240a32c40f116fde7b",
+        "bytes": 466176,
+        "triangles": 5366,
+        "vertices": 10672,
+        "material_count": 3,
+        "draw_surfaces": 6,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -24.057,
+            -6.291,
+            -10.0
+          ],
+          [
+            23.35,
+            7.691,
+            9.643
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_18_scenery.glb",
+        "sha256": "51ac1ef07537b3fe337cc9de9222b770e710d4fdfa8132407b9746ee2a1858df",
+        "bytes": 292424,
+        "triangles": 3392,
+        "vertices": 6754,
+        "material_count": 1,
+        "draw_surfaces": 1,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -24.057,
+            -6.291,
+            -10.0
+          ],
+          [
+            23.35,
+            7.691,
+            9.643
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "93bc416c3b65c103856321b6d8b6a8e6624be1208be7701f7f9a44cd81aa810e",
+      "blender_bytes": 2546277,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 19,
+      "study": "Bhopal\u2013Jabalpur",
+      "landmark": "Bhopal",
+      "file": "world_route_19.glb",
+      "scenery_file": "world_route_19_scenery.glb",
+      "authoring": "world_route_19.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Modern broad glazed city frontage, masonry fringe and distant wooded broken relief.",
+      "triangles": 5790,
+      "mesh_count": 3,
+      "material_surfaces": 6,
+      "bounds_xyz": [
+        [
+          -24.334,
+          -4.037,
+          -9.554
+        ],
+        [
+          23.35,
+          6.07,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_19.glb",
+        "sha256": "076cfe76860a6c05a0ac31cfca24778b845566b894216e0eaf51fef4f247e948",
+        "bytes": 502564,
+        "triangles": 5790,
+        "vertices": 11518,
+        "material_count": 3,
+        "draw_surfaces": 6,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -24.334,
+            -4.037,
+            -9.554
+          ],
+          [
+            23.35,
+            6.07,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_19_scenery.glb",
+        "sha256": "97e4e0df945acb691d873555749c44b8be656d15dfe4f44f392590cc961827e2",
+        "bytes": 292424,
+        "triangles": 3392,
+        "vertices": 6754,
+        "material_count": 1,
+        "draw_surfaces": 1,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -24.334,
+            -4.037,
+            -9.554
+          ],
+          [
+            23.35,
+            5.437,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "da93d1cb8a7dcfde581c9dedac2aa62ae773900f414a98adb78150594cadd0f8",
+      "blender_bytes": 2553058,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 20,
+      "study": "Secunderabad\u2013Kurnool",
+      "landmark": "Secunderabad",
+      "file": "world_route_20.glb",
+      "scenery_file": "world_route_20_scenery.glb",
+      "authoring": "world_route_20.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Busy interchange frontage rings, rounded varied granite outcrop clusters, dry grass.",
+      "triangles": 6890,
+      "mesh_count": 3,
+      "material_surfaces": 6,
+      "bounds_xyz": [
+        [
+          -23.35,
+          -2.189,
+          -10.0
+        ],
+        [
+          23.35,
+          6.0,
+          9.74
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_20.glb",
+        "sha256": "c63066048bed4125cc3cd25738165a822ccb40d0a9dc6b06e919aa0acb6cbb29",
+        "bytes": 597072,
+        "triangles": 6890,
+        "vertices": 13716,
+        "material_count": 3,
+        "draw_surfaces": 6,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -2.189,
+            -10.0
+          ],
+          [
+            23.35,
+            6.0,
+            9.74
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_20_scenery.glb",
+        "sha256": "cf0e656273c63f267548332c6925fc18f86bf2e69de38a47a6bf0fafafbaaf9a",
+        "bytes": 230328,
+        "triangles": 2656,
+        "vertices": 5312,
+        "material_count": 1,
+        "draw_surfaces": 1,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -2.189,
+            -10.0
+          ],
+          [
+            23.35,
+            2.589,
+            9.74
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "b4e6a206bccb23100873a8012a4577c816bdcc90aba33db396a24132625e0a8e",
+      "blender_bytes": 2571851,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 21,
+      "study": "Vijayawada\u2013Rajamahendravaram",
+      "landmark": "Vijayawada",
+      "file": "world_route_21.glb",
+      "scenery_file": "world_route_21_scenery.glb",
+      "authoring": "world_route_21.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Tall pale window bay, lower arched porch, clock panel, planted strip and broad river lattice silhouette.",
+      "triangles": 4446,
+      "mesh_count": 3,
+      "material_surfaces": 7,
+      "bounds_xyz": [
+        [
+          -23.55,
+          -0.7,
+          -10.0
+        ],
+        [
+          23.55,
+          6.4,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.55,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_21.glb",
+        "sha256": "a3c0a619d818dd330799c663b64bd457bdde92117a841994e9007babe3ac0212",
+        "bytes": 390344,
+        "triangles": 4446,
+        "vertices": 8892,
+        "material_count": 3,
+        "draw_surfaces": 7,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.55,
+            -0.7,
+            -10.0
+          ],
+          [
+            23.55,
+            6.4,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.55
+      },
+      "scenery_glb": {
+        "filename": "world_route_21_scenery.glb",
+        "sha256": "ad5c70fc512b85d0ab6141c7613bbd080a0412dd1149ca96c00abdecb9734251",
+        "bytes": 42436,
+        "triangles": 444,
+        "vertices": 888,
+        "material_count": 3,
+        "draw_surfaces": 3,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.55,
+            -0.7,
+            -10.0
+          ],
+          [
+            23.55,
+            3.92,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.55
+      },
+      "blender_sha256": "7b4efced835664d95150e5a94b9e7c0b2cb36d302f257e691a1ccab064379fde",
+      "blender_bytes": 2508472,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 22,
+      "study": "Visakhapatnam\u2013Araku",
+      "landmark": "Visakhapatnam",
+      "file": "world_route_22.glb",
+      "scenery_file": "world_route_22_scenery.glb",
+      "authoring": "world_route_22.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Coral wall surfaces, paired cream-trimmed upper windows, shaded arcade and wooded ascent.",
+      "triangles": 8274,
+      "mesh_count": 3,
+      "material_surfaces": 6,
+      "bounds_xyz": [
+        [
+          -24.385,
+          -6.078,
+          -9.882
+        ],
+        [
+          23.35,
+          7.478,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_22.glb",
+        "sha256": "c23be3fb3210d26f63d52aed36baf1f5affc5e249b56e3fb4a4712906719e058",
+        "bytes": 716200,
+        "triangles": 8274,
+        "vertices": 16486,
+        "material_count": 3,
+        "draw_surfaces": 6,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -24.385,
+            -6.078,
+            -9.882
+          ],
+          [
+            23.35,
+            7.478,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_22_scenery.glb",
+        "sha256": "6bf9b266dae3afbf0d6cb919ed1abc0b533c4287ae1580a79491f50814bfdc76",
+        "bytes": 304804,
+        "triangles": 3536,
+        "vertices": 7042,
+        "material_count": 1,
+        "draw_surfaces": 1,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -24.385,
+            -6.078,
+            -9.882
+          ],
+          [
+            23.35,
+            7.478,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "6efab058985614cbd86971444507b511cfbca0cdcfad6ad17594f1bae36adfab",
+      "blender_bytes": 2598177,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 23,
+      "study": "Bengaluru\u2013Mysuru via Mandya",
+      "landmark": "Mysuru",
+      "file": "world_route_23.glb",
+      "scenery_file": "world_route_23_scenery.glb",
+      "authoring": "world_route_23.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Pale masonry arrival silhouette, shallow pitched shelter, canal edge and sugarcane groups.",
+      "triangles": 5690,
+      "mesh_count": 3,
+      "material_surfaces": 6,
+      "bounds_xyz": [
+        [
+          -23.35,
+          -0.48,
+          -10.0
+        ],
+        [
+          23.35,
+          6.75,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_23.glb",
+        "sha256": "1c532f20f510e6050af29d9cb55b3062a618dd3723a251cf3605ed761e8f908a",
+        "bytes": 494260,
+        "triangles": 5690,
+        "vertices": 11326,
+        "material_count": 3,
+        "draw_surfaces": 6,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            6.75,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_23_scenery.glb",
+        "sha256": "f7397b6d70b8c6f2913016630d4cbc8f7bc54548e437468e6fe7733cca4a63af",
+        "bytes": 302452,
+        "triangles": 3492,
+        "vertices": 6990,
+        "material_count": 1,
+        "draw_surfaces": 1,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            2.52,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "6793397def0cbfcfda5d3c9df6db0e7645a3099b0a17602bd87b41ffdd8fe671",
+      "blender_bytes": 2535219,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 24,
+      "study": "Chennai Central\u2013Coimbatore",
+      "landmark": "Chennai Central",
+      "file": "world_route_24.glb",
+      "scenery_file": "world_route_24_scenery.glb",
+      "authoring": "world_route_24.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Red clock tower, long red facade, cream stripes, crenellated top and striped awning.",
+      "triangles": 7458,
+      "mesh_count": 3,
+      "material_surfaces": 7,
+      "bounds_xyz": [
+        [
+          -23.35,
+          -0.48,
+          -10.0
+        ],
+        [
+          23.35,
+          10.45,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.605,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_24.glb",
+        "sha256": "29e86098d372ab56cda404085f720154ce3f1bbb92a9d1914abdd17bfeb9ff9f",
+        "bytes": 646176,
+        "triangles": 7458,
+        "vertices": 14836,
+        "material_count": 3,
+        "draw_surfaces": 7,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            10.45,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.605
+      },
+      "scenery_glb": {
+        "filename": "world_route_24_scenery.glb",
+        "sha256": "0c4a445fdcf5592c268a26481f63b6688ff855a7c031496cd8154071d66634e7",
+        "bytes": 243840,
+        "triangles": 2808,
+        "vertices": 5598,
+        "material_count": 2,
+        "draw_surfaces": 2,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            5.691,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "3a64e40021ba1c64170725bde5a7e2d74f7dd7392e058d0b7ca88d9a7ac7e73d",
+      "blender_bytes": 2569975,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 25,
+      "study": "Mandapam\u2013Rameswaram",
+      "landmark": "Pamban",
+      "file": "world_route_25.glb",
+      "scenery_file": "world_route_25_scenery.glb",
+      "authoring": "world_route_25.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Post-April-2025 vertical-lift bridge-inspired silhouette; pale steel towers, truss and open sea on both sides.",
+      "triangles": 2520,
+      "mesh_count": 2,
+      "material_surfaces": 5,
+      "bounds_xyz": [
+        [
+          -23.55,
+          -0.7,
+          -10.0
+        ],
+        [
+          23.55,
+          9.385,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.55,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_25.glb",
+        "sha256": "11b195ec4095331942751d25bcdf9825ad30d2ddd80cd1f8d41debd81bedbdcf",
+        "bytes": 222792,
+        "triangles": 2520,
+        "vertices": 5040,
+        "material_count": 3,
+        "draw_surfaces": 5,
+        "mesh_count": 2,
+        "bounds_xyz_m": [
+          [
+            -23.55,
+            -0.7,
+            -10.0
+          ],
+          [
+            23.55,
+            9.385,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.55
+      },
+      "scenery_glb": {
+        "filename": "world_route_25_scenery.glb",
+        "sha256": "4892bee342ba817df6776a35031c5793666768b2f2b2f57ea7aa2719681ebc4f",
+        "bytes": 29888,
+        "triangles": 312,
+        "vertices": 624,
+        "material_count": 2,
+        "draw_surfaces": 2,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.55,
+            -0.7,
+            -10.0
+          ],
+          [
+            23.55,
+            1.42,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.55
+      },
+      "blender_sha256": "ed6a01b1a545c64ffcb9c50879d1dee389e8541a4a22a8917e46a745d0a63248",
+      "blender_bytes": 2470745,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 26,
+      "study": "Alappuzha\u2013Thiruvananthapuram",
+      "landmark": "Thiruvananthapuram",
+      "file": "world_route_26.glb",
+      "scenery_file": "world_route_26_scenery.glb",
+      "authoring": "world_route_26.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Paired projecting blocks with tall pale frames, Kerala tiled compound roofs, coconut crowns and narrow channels.",
+      "triangles": 3488,
+      "mesh_count": 3,
+      "material_surfaces": 7,
+      "bounds_xyz": [
+        [
+          -23.893,
+          -0.48,
+          -10.0
+        ],
+        [
+          23.35,
+          6.82,
+          9.673
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_26.glb",
+        "sha256": "c27d7a2dd5f1a3564e05c63522aa701d86fe221ad9a131cc2c08bd37f5e5edcb",
+        "bytes": 307080,
+        "triangles": 3488,
+        "vertices": 6954,
+        "material_count": 3,
+        "draw_surfaces": 7,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.893,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            6.82,
+            9.673
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_26_scenery.glb",
+        "sha256": "c44640b165bcb87ec3c5cda78fa6b20d138e0d767fb562baefc740f6cce61faf",
+        "bytes": 67796,
+        "triangles": 750,
+        "vertices": 1506,
+        "material_count": 2,
+        "draw_surfaces": 2,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.893,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            5.216,
+            9.673
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "c3201e870e8208bee48b6483a4d20280044557166391d4234ba7261472b242af",
+      "blender_bytes": 2493276,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 27,
+      "study": "Mettupalayam\u2013Udagamandalam",
+      "landmark": "Nilgiri hill line",
+      "file": "world_route_27.glb",
+      "scenery_file": "world_route_27_scenery.glb",
+      "authoring": "world_route_27.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Short cream station room and pitched green roof, stepped tea slopes and distinct hill grade relief.",
+      "triangles": 9186,
+      "mesh_count": 3,
+      "material_surfaces": 6,
+      "bounds_xyz": [
+        [
+          -23.35,
+          -0.48,
+          -10.0
+        ],
+        [
+          23.35,
+          5.3,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_27.glb",
+        "sha256": "743f8dc7a77b28f66603fed155b97e405d4f9d5883e087a6531fb29f46105ccc",
+        "bytes": 795164,
+        "triangles": 9186,
+        "vertices": 18324,
+        "material_count": 3,
+        "draw_surfaces": 6,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            5.3,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_27_scenery.glb",
+        "sha256": "9dad08cd5ccce71098c4ad12b8aeed3bf9d30ce11daccba2c022378a3d0c5516",
+        "bytes": 634836,
+        "triangles": 7368,
+        "vertices": 14718,
+        "material_count": 1,
+        "draw_surfaces": 1,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            4.374,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "56d1dfee563881c8f635b81ca9f45f8d92b33213f6272cd0be008de5f2e97323",
+      "blender_bytes": 2642326,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 28,
+      "study": "New Jalpaiguri\u2013Darjeeling",
+      "landmark": "Darjeeling",
+      "file": "world_route_28.glb",
+      "scenery_file": "world_route_28_scenery.glb",
+      "authoring": "world_route_28.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Tight colorful hillside settlement, stepped roofs and road proximity, curved planting strip.",
+      "triangles": 5578,
+      "mesh_count": 3,
+      "material_surfaces": 7,
+      "bounds_xyz": [
+        [
+          -24.04,
+          -5.757,
+          -10.0
+        ],
+        [
+          23.35,
+          7.157,
+          9.87
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_28.glb",
+        "sha256": "52aa7a5351ff82322da86c8b36c76d3a0d867ea30fcf5b6e8ef9257c0b29ffb3",
+        "bytes": 485600,
+        "triangles": 5578,
+        "vertices": 11104,
+        "material_count": 3,
+        "draw_surfaces": 7,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -24.04,
+            -5.757,
+            -10.0
+          ],
+          [
+            23.35,
+            7.157,
+            9.87
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_28_scenery.glb",
+        "sha256": "bf583d082f98dc3a5278233546501c420245917d8b2a22ccced9ed3df891df55",
+        "bytes": 325580,
+        "triangles": 3760,
+        "vertices": 7498,
+        "material_count": 2,
+        "draw_surfaces": 2,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -24.04,
+            -5.757,
+            -10.0
+          ],
+          [
+            23.35,
+            7.157,
+            9.725
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "9f0d643ae4b748f2d0f3f865c3c2b9b0d1da51e8e4c5db8525494ace7bd20ce6",
+      "blender_bytes": 2551365,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 29,
+      "study": "Dooars via New Mal and Chalsa",
+      "landmark": "Dooars",
+      "file": "world_route_29.glb",
+      "scenery_file": "world_route_29_scenery.glb",
+      "authoring": "world_route_29.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Clipped tea rows broken by paths, small forest-edge halt, river opening and irregular tall shade.",
+      "triangles": 9186,
+      "mesh_count": 3,
+      "material_surfaces": 6,
+      "bounds_xyz": [
+        [
+          -23.35,
+          -0.48,
+          -10.0
+        ],
+        [
+          23.35,
+          5.3,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_29.glb",
+        "sha256": "ae709712dac11f43ca08fd54994a25d73684baded3faf481cea6571fa7c920d3",
+        "bytes": 795164,
+        "triangles": 9186,
+        "vertices": 18324,
+        "material_count": 3,
+        "draw_surfaces": 6,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            5.3,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_29_scenery.glb",
+        "sha256": "73ec1a5ef6bd273197d2bdde61121568bc4308bd4e94c7a1096f361e3c6f1d3b",
+        "bytes": 634836,
+        "triangles": 7368,
+        "vertices": 14718,
+        "material_count": 1,
+        "draw_surfaces": 1,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            4.374,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "d870f4385022c77788d12d22f4da7dcba36e2cd3b6ccdd62b368a15ef7e4e62d",
+      "blender_bytes": 2642319,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 30,
+      "study": "Guwahati\u2013Upper Assam",
+      "landmark": "Assam",
+      "file": "world_route_30.glb",
+      "scenery_file": "world_route_30_scenery.glb",
+      "authoring": "world_route_30.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Broad lowland and tea plots, raised Assam-style leafy homesteads and small station shelter.",
+      "triangles": 9186,
+      "mesh_count": 3,
+      "material_surfaces": 6,
+      "bounds_xyz": [
+        [
+          -23.35,
+          -0.48,
+          -10.0
+        ],
+        [
+          23.35,
+          5.3,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_30.glb",
+        "sha256": "1670194b30dc403121132a642ca561f2d656810e6545cc86761409e0c982bb4a",
+        "bytes": 795164,
+        "triangles": 9186,
+        "vertices": 18324,
+        "material_count": 3,
+        "draw_surfaces": 6,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            5.3,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_30_scenery.glb",
+        "sha256": "08a7fb075f87f3f6364e7e0dc4c7678b83cc6ffeafa8e46a0e4675c9d7fb66f7",
+        "bytes": 634836,
+        "triangles": 7368,
+        "vertices": 14718,
+        "material_count": 1,
+        "draw_surfaces": 1,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.35,
+            -0.48,
+            -10.0
+          ],
+          [
+            23.35,
+            4.374,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "b3d9fab03a06e41849cb9fa118ece670d4b7aac624384c46a02c8609fdffa9b4",
+      "blender_bytes": 2642272,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 31,
+      "study": "Lumding\u2013Agartala",
+      "landmark": "Agartala",
+      "file": "world_route_31.glb",
+      "scenery_file": "world_route_31_scenery.glb",
+      "authoring": "world_route_31.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "White dome above green-and-white striped platform awnings, pale entrance arcade and cutting.",
+      "triangles": 7474,
+      "mesh_count": 3,
+      "material_surfaces": 6,
+      "bounds_xyz": [
+        [
+          -24.213,
+          -5.822,
+          -9.567
+        ],
+        [
+          23.35,
+          7.59,
+          10.0
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_31.glb",
+        "sha256": "85b0eaeb40b7dae68d693e321567a8ca9bed586e911668584ffdcc3ceb36120d",
+        "bytes": 645324,
+        "triangles": 7474,
+        "vertices": 14834,
+        "material_count": 3,
+        "draw_surfaces": 6,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -24.213,
+            -5.822,
+            -9.567
+          ],
+          [
+            23.35,
+            7.59,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_31_scenery.glb",
+        "sha256": "f9819e605b70330d1e2eec6b080d6d84aeabb99068a4953b149b61672a51dd8b",
+        "bytes": 304808,
+        "triangles": 3536,
+        "vertices": 7042,
+        "material_count": 1,
+        "draw_surfaces": 1,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -24.213,
+            -5.822,
+            -9.567
+          ],
+          [
+            23.35,
+            7.222,
+            10.0
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "8a2a8ffcf6baad6ca10f7f3da9e5297ce7afaef56eadd01c517f84a9a7006d9e",
+      "blender_bytes": 2584760,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    },
+    {
+      "route_id": 32,
+      "study": "Bairabi\u2013Sairang",
+      "landmark": "Sairang",
+      "file": "world_route_32.glb",
+      "scenery_file": "world_route_32_scenery.glb",
+      "authoring": "world_route_32.blend",
+      "length_m": 20,
+      "origin": "center; Godot +Y up, Z track",
+      "interpretive": true,
+      "notes": "Contemporary stylised hillside stop, steep green valley floor and short separated relief gaps.",
+      "triangles": 7002,
+      "mesh_count": 3,
+      "material_surfaces": 7,
+      "bounds_xyz": [
+        [
+          -23.9,
+          -6.107,
+          -10.0
+        ],
+        [
+          23.35,
+          7.507,
+          9.659
+        ]
+      ],
+      "min_abs_x": 8.64,
+      "collider": false,
+      "landmark_glb": {
+        "filename": "world_route_32.glb",
+        "sha256": "2db7fd62630668039987013964926fbbc565c53001a0f620c53a8bab1f056f2e",
+        "bytes": 608012,
+        "triangles": 7002,
+        "vertices": 13950,
+        "material_count": 3,
+        "draw_surfaces": 7,
+        "mesh_count": 3,
+        "bounds_xyz_m": [
+          [
+            -23.9,
+            -6.107,
+            -10.0
+          ],
+          [
+            23.35,
+            7.507,
+            9.659
+          ]
+        ],
+        "min_abs_x_m": 8.64
+      },
+      "scenery_glb": {
+        "filename": "world_route_32_scenery.glb",
+        "sha256": "c19034a07b5467371198f0d5780005ae3fd90045b1339109f811584e4a5f192c",
+        "bytes": 325580,
+        "triangles": 3760,
+        "vertices": 7498,
+        "material_count": 2,
+        "draw_surfaces": 2,
+        "mesh_count": 1,
+        "bounds_xyz_m": [
+          [
+            -23.9,
+            -6.107,
+            -10.0
+          ],
+          [
+            23.35,
+            7.507,
+            9.659
+          ]
+        ],
+        "min_abs_x_m": 8.65
+      },
+      "blender_sha256": "2e0d4a2513335c5514ea6e762d62496f444b7fe988677c19d0f9abef78861da8",
+      "blender_bytes": 2574498,
+      "verification": "GLB v2 header, indexed triangles, finite VEC3 positions, NORMAL, COLOR_0, x clearance and longitudinal bounds; native project saved in Blender 4.3.2."
+    }
+  ]
+}

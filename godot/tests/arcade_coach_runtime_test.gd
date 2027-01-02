@@ -115,7 +115,24 @@ func _run()->void:
 		game._collect_coin(game._coins.size()-1)
 	game._gear.tick(1.0,0)
 	game._update_player(STEP)
-	assert(game._gear.jet.visible and game._player.position.y>4.0)
+	assert(game._gear.jet.visible and game._player.position.y>=game.Skyrail.JET_CRUISE)
+	# Actual gameplay crosses a physical bridge in cruise. Camera stays
+	# above its geometry, the playable deck remains, and flight expires safely.
+	game._spawn_obstacle(2,"consist",-8.0,1.0,true)
+	var bridge:Node3D=game._obstacles.back()["node"]
+	assert(not game._jet_transition_clear())
+	game._gear.remaining=game.Skyrail.JET_TRANSITION
+	game._route.reset(7,10000.0)
+	game._tutorial_spawned=true
+	for i in range(12): game._physics_process(STEP)
+	assert(game._gear.mode==game.Skyrail.JET and game._player.position.y>=game.Skyrail.JET_CRUISE and game._running)
+	assert(bridge.get_node("ArcadeBridge").visible and game._camera.position.y>game.RoofCourse.BRIDGE_HEIGHT+1.0)
+	# An ordinary coin still enters the jet attraction radius at sky altitude.
+	game._spawn_coin(1,-4.0)
+	var start_coins:int=game._coin_count
+	for i in range(90): game._physics_process(STEP)
+	assert(game._coin_count>start_coins and game._running,"jet coin attraction and protected landing")
+	assert(game._gear.mode==0,"transition resumes once the deck is behind the player")
 	game._reset_run(true,7)
 	assert(game._gear.charge==0 and not game._gear.jet.visible)
 	print("ARCADE_COACH_RUNTIME_PASS three stationary and three moving roof transfers")

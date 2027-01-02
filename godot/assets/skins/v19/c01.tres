@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=4 format=3]
+[ext_resource type="Script" path="res://scripts/world/character_skin_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/v19/c01_mobile.glb" id="2"]
+[ext_resource type="Texture2D" path="res://assets/skins/v19/portraits/c01.png" id="3"]
+[resource]
+script = ExtResource("1")
+skin_id = "c01"
+character_id = "c01"
+display_name = "Vikram Deshmukh"
+mesh_scene = ExtResource("2")
+portrait_icon = ExtResource("3")
+roles = PackedStringArray("runner", "owner")
+rig_profile = "c01_independent_v19"
+material_role = "c01"
+token_cost = 0
+voice_bank = "adult_male"

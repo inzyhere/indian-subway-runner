@@ -2,6 +2,9 @@ extends RefCounted
 ## The challenge clock advances only on playable physics ticks. Menus,
 ## the story handoff and background time cannot consume a timed run.
 const MODES := {
+	"live":["Live race","Race the shared course. Pausing forfeits the run."],
+	"monsoon":["Monsoon crossing","Clear blue flood barriers and reach 650 m."],
+	"gantry":["Signal sprint","Duck under yellow gantries and reach 750 m."],
 	"classic":["Endless","Follow the coin trails. Go as far as you can."],
 	"daily":["Daily express","Same course for everyone today. Score for 60 seconds."],
 	"rush":["Last local","Collect 35 coins before the 45 second whistle."],
@@ -13,8 +16,9 @@ const MODES := {
 	"hunt":["Parcel hunt","Pick up any two power-ups in 90 seconds."],
 	"endurance":["Night shift","Reach 1,200 m with no board or jet assistance."]
 }
-const LIMIT := {"daily":60,"rush":45,"roof":75,"relay":90,"duel":60,"hunt":90}
+const LIMIT := {"live":60,"daily":60,"rush":45,"roof":75,"relay":90,"duel":60,"hunt":90}
 var mode := "classic"
+var rival:=""
 var ticket := 1
 var ticks := 0
 var stage := 0
@@ -36,16 +40,17 @@ var target := 0
 var cue := ""
 
 func fixed_course() -> bool:
-	return mode in ["daily","duel"]
+	return mode in ["daily","duel","live"]
 
 func seed_for(today:int) -> int:
 	if mode=="daily": return 700000 + posmod(today * 7919, 899999)
-	if mode=="duel": return clampi(ticket,1,999999)
+	if mode in ["duel","live"]: return clampi(ticket,1,999999)
 	if mode=="practice": return 3851
 	return -1
 
 func reset(station:int, today:int) -> void:
 	ticks=0
+	rival=""
 	stage=0
 	baseline=0
 	jumps=0
@@ -79,10 +84,14 @@ func advance(metres:int, coins:int, roof:int, score:int) -> void:
 	if not result.is_empty(): return
 	ticks+=1
 	match mode:
-		"daily","duel":
+		"daily","duel","live":
 			progress=ticks/60
 			target=60
 			cue="DAILY" if mode=="daily" else "RACE"
+		"monsoon","gantry":
+			progress=metres
+			target=650 if mode=="monsoon" else 750
+			cue="FLOOD" if mode=="monsoon" else "SIGNALS"
 		"rush":
 			progress=coins
 			target=35
@@ -137,7 +146,7 @@ func advance(metres:int, coins:int, roof:int, score:int) -> void:
 
 func line() -> String:
 	if mode=="classic" or cue.is_empty(): return ""
-	if fixed_course(): return "%s   %d s" % [cue,remaining()]
+	if fixed_course(): return ("%s   %d s" % [cue,remaining()])+rival
 	var clock := "   %d s" % remaining() if LIMIT.has(mode) else ""
 	return "%s   %d / %d%s" % [cue,progress,target,clock]
 

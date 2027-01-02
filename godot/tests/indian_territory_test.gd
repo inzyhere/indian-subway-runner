@@ -45,10 +45,31 @@ func run()->void:
 		var building: Node3D=item["actor"]
 		require(absf(building.position.x)>13.0 and String(building.get_parent().get_parent().get_meta("territory"))=="road_overpass","worship buildings off tracks and only beside village roads")
 		require(building.find_children("*","CollisionObject3D",true,false).is_empty() and not building.find_children("*","MeshInstance3D",true,false).is_empty(),"actual non-interactive imported architecture")
+	var autos:=0
 	for item in t.traffic:
 		var actor: Node3D=item["actor"]
 		require(actor.position.y>Territory.ROAD_CLEARANCE,"vehicles on bridge deck")
 		require(String(actor.get_parent().get_parent().get_meta("territory"))=="road_overpass","traffic only on road bridge")
+		if actor.get_meta("vehicle_kind","")=="indian_auto_rickshaw":
+			autos+=1
+			var mesh:=actor.find_child("IndianAutoRickshaw",true,false) as MeshInstance3D
+			if mesh==null:
+				var parts:=actor.find_children("*","MeshInstance3D",true,false)
+				mesh=parts[0] as MeshInstance3D if not parts.is_empty() else null
+			require(mesh!=null,"actual imported Indian vehicle mesh")
+			if mesh!=null:
+				require(mesh.mesh.get_faces().size()/3<=4000,"mobile triangle budget")
+				var mat:=mesh.get_active_material(0) as BaseMaterial3D
+				require(mat!=null and mat.albedo_texture!=null and mat.normal_texture!=null and mat.metallic_texture!=null,"actual three PBR texture bindings")
+				require(mat.texture_filter==BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC,"new rickshaw uses anisotropic mipmapping")
+				require(absf((mesh.global_transform*mesh.get_aabb()).position.y-actor.global_position.y)<.002,"rickshaw wheel contact with actual road deck")
+	require(autos==2,"one licensed moving auto-rickshaw per road-overpass chunk")
+	for s in t.segments:
+		if s.get_meta("territory")=="road_overpass":
+			var parked:=s.get_node("IndianTerritory/ParkedIndianAuto") as Node3D
+			require(parked!=null and absf(parked.position.y-.26)<.001,"parked auto on roadside, not tracks")
+		else:
+			require(s.find_child("ParkedIndianAuto",true,false)==null,"autos never in inappropriate territory")
 	# The same run seed reproduces arrangement; a different seed changes it.
 	var signatures: Dictionary = {}
 	for seed in range(1,17):

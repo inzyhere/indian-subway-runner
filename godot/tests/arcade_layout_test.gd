@@ -5,6 +5,8 @@ const Menu=preload("res://scripts/ui/arcade_menu.gd")
 const Style=preload("res://scripts/ui/arcade_shell_theme.gd")
 const Store=preload("res://scripts/save/progress_store.gd")
 const Catalog=preload("res://scripts/world/skin_catalog.gd")
+const RosterV19=preload("res://scripts/world/character_roster_v19.gd")
+const Chapters=preload("res://scripts/world/rail_chapter_catalog.gd")
 var failures:=0
 var checks:=0
 var purchases:Array[String]=[]
@@ -45,12 +47,12 @@ func _run()->void:
 	root.content_scale_size=Vector2i(720,1280)
 	root.content_scale_mode=Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	root.content_scale_aspect=Window.CONTENT_SCALE_ASPECT_KEEP_WIDTH
-	require(Style.INK==Color("#141A24") and Style.NAVY_LIGHT==Color("#1E3A5F") and Style.GOLD==Color("#F59E0B"),"V8 semantic palette")
+	require(Style.INK==Color("#143452") and Style.SKY==Color("#0EA5E9") and Style.GOLD==Color("#FACC15") and Style.PAPER==Color("#F8FAFC") and Style.GREEN==Color("#22C55E"),"V11 bright arcade semantic palette")
 	var primary:=Style.button("RUN",true)
-	require(primary.get_theme_color("font_color")==Style.INK,"amber primary dark text")
+	require(primary.get_theme_color("font_color")==Style.INK,"emerald primary dark text")
 	primary.free()
 	var secondary:=Style.button("SETTINGS",false,"",Style.SKY)
-	require(secondary.get_theme_color("font_color")==Style.PAPER,"cobalt action white text")
+	require(secondary.get_theme_color("font_color")==Style.INK,"bright cyan action navy text")
 	secondary.free()
 	var shell:=Shell.instantiate()
 	var hud:=Hud.instantiate()
@@ -89,12 +91,16 @@ func _run()->void:
 		hud.update_run(999999999,2,999999999)
 		hud.update_context(99999999,0,0,5)
 		hud.update_magnet(9,12)
+		hud.update_gear(2,1,0,12,3.5,0.0)
 		await _settle()
 		var top:Control=hud.get_node("SafeArea/TopRow")
 		require(top.get_node("LeftStack").get_global_rect().end.x<=top.get_node("RightStack").get_global_rect().position.x+1,"HUD columns remain separate "+str(height))
+		var gauge:Control=hud._gear_gauge
+		require(gauge.get_global_rect().end.y<=hud.size.y and gauge.get_global_rect().end.x<hud.size.x*0.5,"gear circle stays inside bottom-left safe area "+str(height))
+		require(gauge.get_global_rect().position.y>top.get_global_rect().end.y,"gear avoids top score/power telemetry "+str(height))
 		_check_buttons(hud,0,hud.size.x,"HUD "+str(height))
 		hud.hide()
-		for page in ["characters","store","missions","records"]:
+		for page in (["characters","store","missions","records","map"] if Chapters.enabled() else ["characters","store","missions","records"]):
 			menu.show_screen(page,data)
 			await _settle()
 			_check_buttons(menu,0,menu.size.x,page+" "+str(height))
@@ -133,7 +139,14 @@ func _run()->void:
 	require(menu._preview_camera.current and menu._preview_camera.position.length()>0.0,"real preview fitted camera")
 	menu.show_screen("store",data)
 	await _settle()
-	var target:=menu.find_child("SelectSkin_metro",true,false) as Button
+	var paid_id:="r03" if RosterV19.verified_ready() else "metro"
+	var target:=menu.find_child("SelectSkin_"+paid_id,true,false) as Button
+	if RosterV19.verified_ready():
+		require(target!=null and target.disabled,"new 5L offer blocks an insufficient earned wallet")
+		data["coins_wallet"]=RosterV19.price(paid_id)
+		menu.refresh(data)
+		await _settle()
+		target=menu.find_child("SelectSkin_"+paid_id,true,false) as Button
 	require(target!=null and not target.disabled,"paid skin offer uses real balance")
 	target.pressed.emit()
 	require(menu._confirm_overlay.visible and purchases.is_empty(),"paid purchase asks before emitting transaction")
@@ -141,8 +154,8 @@ func _run()->void:
 	target.pressed.emit()
 	menu._confirm_accept_button.pressed.emit()
 	menu._confirm_accept_button.pressed.emit()
-	require(purchases==["metro"],"confirmed purchase emits one request only; UI never debits wallet")
-	require(menu._wallet.text=="400","UI leaves wallet authoritative")
+	require(purchases==[paid_id],"confirmed purchase emits one request only; UI never debits wallet")
+	require(menu._wallet.text==str(int(data["coins_wallet"])),"UI leaves wallet authoritative")
 	menu.hide_screen(true)
 	menu.queue_free()
 	hud.queue_free()

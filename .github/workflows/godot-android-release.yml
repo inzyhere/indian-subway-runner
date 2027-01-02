@@ -39,6 +39,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify and unpack game models
+        run: python3 tools/prepare_content.py
+
+      - name: Configure optional game service
+        env:
+          RUNNER_ORIGIN: ${{ vars.RUNNER_ORIGIN }}
+        run: python3 tools/configure_runner.py
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:

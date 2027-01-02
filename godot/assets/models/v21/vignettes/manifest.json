@@ -1,0 +1,248 @@
+{
+  "verified": true,
+  "ids": [
+    "v21_canvas_book_bag",
+    "v21_compact_camera",
+    "v21_craft_basket",
+    "v21_folded_travel_folio",
+    "v21_open_sketchbook",
+    "v21_open_umbrella",
+    "v21_paperback_stack",
+    "v21_postcard_display",
+    "v21_rain_pitcher",
+    "v21_shell_basket",
+    "v21_snack_plate",
+    "v21_stage_33",
+    "v21_stage_34",
+    "v21_stage_35",
+    "v21_stage_36",
+    "v21_stage_37",
+    "v21_stage_38",
+    "v21_stage_39",
+    "v21_stage_40",
+    "v21_stamp_case",
+    "v21_steel_stack",
+    "v21_travel_notebook",
+    "v21_unlit_clay_lamps",
+    "v21_woven_sunhat"
+  ],
+  "assets": {
+    "v21_stage_33": {
+      "file": "v21_stage_33.glb",
+      "sha256": "0ade03498d2407895908e4f7b1ac3d47a6dc384c15ecf054bce4313f198f6274",
+      "triangles": 12382,
+      "vertices": 7050,
+      "bytes": 841264,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_postcard_display": {
+      "file": "v21_postcard_display.glb",
+      "sha256": "28bf2cf7234dc83243d2a25763d274947233954fc73c09f7c7053a95f327edc4",
+      "triangles": 2484,
+      "vertices": 1288,
+      "bytes": 202000,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_stamp_case": {
+      "file": "v21_stamp_case.glb",
+      "sha256": "01bfc8f48adea4104f12f0fcca93581c26750562a2dbbd71b907700726a8e70d",
+      "triangles": 1080,
+      "vertices": 560,
+      "bytes": 100800,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_stage_34": {
+      "file": "v21_stage_34.glb",
+      "sha256": "5320b345ca0f4ae2909954d21c1075decdfd400039436d9e9f9835916f1b61ab",
+      "triangles": 10156,
+      "vertices": 5650,
+      "bytes": 605900,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_open_umbrella": {
+      "file": "v21_open_umbrella.glb",
+      "sha256": "44313cacb2ee2abf0fb4c04963e4a7ef9bac0434a008b8723760a52e4d833df3",
+      "triangles": 736,
+      "vertices": 404,
+      "bytes": 95468,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_rain_pitcher": {
+      "file": "v21_rain_pitcher.glb",
+      "sha256": "ef2731d557e31aea5aec8004312bfd95e8e1a64e59cbefa2d02c756a5d9f1ff1",
+      "triangles": 800,
+      "vertices": 404,
+      "bytes": 33808,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_stage_35": {
+      "file": "v21_stage_35.glb",
+      "sha256": "1fb58cfc268db64ec08f3289dc3132692685661d34583abf560c5abae1a5d077",
+      "triangles": 14288,
+      "vertices": 7738,
+      "bytes": 1032472,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_folded_travel_folio": {
+      "file": "v21_folded_travel_folio.glb",
+      "sha256": "726259b623c1c840834f70c2296dc8311a47c5295f85e3bf2f0f61bc47d0a98e",
+      "triangles": 518,
+      "vertices": 280,
+      "bytes": 37828,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_travel_notebook": {
+      "file": "v21_travel_notebook.glb",
+      "sha256": "5a5a265ca0afee9cbe72ef9ec990bd597daddb18a8dfdbb74ea7a03b3023ebb0",
+      "triangles": 1386,
+      "vertices": 705,
+      "bytes": 94656,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_stage_36": {
+      "file": "v21_stage_36.glb",
+      "sha256": "d6cccfd13334ec51e105ac837a3f4c4f080a2cd23cf91787e6b95ef5308581c1",
+      "triangles": 19486,
+      "vertices": 10498,
+      "bytes": 1385508,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_snack_plate": {
+      "file": "v21_snack_plate.glb",
+      "sha256": "ec115c2825f817119dff43f40fbc7660a80a22cc48a49a9fb615dbbbc973665b",
+      "triangles": 3816,
+      "vertices": 2040,
+      "bytes": 142744,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_steel_stack": {
+      "file": "v21_steel_stack.glb",
+      "sha256": "87adc2885afcfd6dffe15acb498b4d2df0e9a5595c051f1103621367cf33dd72",
+      "triangles": 2192,
+      "vertices": 1108,
+      "bytes": 102460,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_stage_37": {
+      "file": "v21_stage_37.glb",
+      "sha256": "aa548453ceb47567c25f1394edded8ee3191084f8b83031af45f917a03e8ed77",
+      "triangles": 6675,
+      "vertices": 3747,
+      "bytes": 434948,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_compact_camera": {
+      "file": "v21_compact_camera.glb",
+      "sha256": "29a12d613ef884e23b32844893ab6a0675335c29d34cb0fcde66d46faff1c42d",
+      "triangles": 1576,
+      "vertices": 804,
+      "bytes": 102748,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_open_sketchbook": {
+      "file": "v21_open_sketchbook.glb",
+      "sha256": "00a84a0c4635b727820ed3df3e9d62c040748b13b463da83e7bded020dbd3b5d",
+      "triangles": 405,
+      "vertices": 231,
+      "bytes": 32264,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_stage_38": {
+      "file": "v21_stage_38.glb",
+      "sha256": "96cac3e4b8f5b0ae1c719adec5894e21dbcfadfa5ff9e5084985cb00610ff8a8",
+      "triangles": 8256,
+      "vertices": 4658,
+      "bytes": 527088,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_woven_sunhat": {
+      "file": "v21_woven_sunhat.glb",
+      "sha256": "8f37e10bfb4c90cb7ec2ab6fcb13aeceb20037c41f7249154c595e7cea6831de",
+      "triangles": 2524,
+      "vertices": 1264,
+      "bytes": 127456,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_shell_basket": {
+      "file": "v21_shell_basket.glb",
+      "sha256": "a56bc9524a3f169427a2c5396ce27174c2d34fe34021e532eaf2b238792a7a63",
+      "triangles": 3500,
+      "vertices": 1774,
+      "bytes": 133496,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_stage_39": {
+      "file": "v21_stage_39.glb",
+      "sha256": "0bd5dbc4427c6312f29761805680d7adc43d843879e55102b03050ea82bda4c7",
+      "triangles": 31676,
+      "vertices": 16758,
+      "bytes": 2201332,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_paperback_stack": {
+      "file": "v21_paperback_stack.glb",
+      "sha256": "f3f8161343439c1c4698cfa006a7ca369b34bedbc3b0587dbbb8a6587ef492ff",
+      "triangles": 1620,
+      "vertices": 840,
+      "bytes": 189752,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_canvas_book_bag": {
+      "file": "v21_canvas_book_bag.glb",
+      "sha256": "7bd28e3b6e76836a286946c527a91a3986499b9f4de5e2812fb62b23d2c8455f",
+      "triangles": 876,
+      "vertices": 464,
+      "bytes": 87056,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_stage_40": {
+      "file": "v21_stage_40.glb",
+      "sha256": "9e6f246d240f179c997d5818d0a86ef66521dc8bd349fee3cd9de8f6b9f93a60",
+      "triangles": 7746,
+      "vertices": 4304,
+      "bytes": 631860,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_craft_basket": {
+      "file": "v21_craft_basket.glb",
+      "sha256": "c40750937db86cab93a345f340bf678836dec0add37d1536ecdc9cea420cb107",
+      "triangles": 3576,
+      "vertices": 1828,
+      "bytes": 143924,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    },
+    "v21_unlit_clay_lamps": {
+      "file": "v21_unlit_clay_lamps.glb",
+      "sha256": "8dd007704524a3d132a2e1d55ddd7c1df784210d9525b172ce598c001bb0a135",
+      "triangles": 1677,
+      "vertices": 864,
+      "bytes": 101848,
+      "source": "original Blender generator and editable regional scene",
+      "collision": false
+    }
+  },
+  "source_kind": "original Blender"
+}

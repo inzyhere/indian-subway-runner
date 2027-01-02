@@ -5,6 +5,7 @@ signal start_requested
 signal play_again_requested
 signal replay_story_requested
 signal characters_requested
+signal rail_map_requested
 signal shop_requested
 signal missions_requested
 signal open_box_requested
@@ -22,14 +23,18 @@ signal preference_changed(key: String,value: Variant)
 
 const Style = preload("res://scripts/ui/arcade_shell_theme.gd")
 const GiftVisual = preload("res://scripts/ui/gift_reveal_art.gd")
+const Celebration = preload("res://scripts/ui/score_celebration.gd")
 
 const StationTitle = preload("res://scripts/ui/station_title.gd")
 const Catalog = preload("res://scripts/world/skin_catalog.gd")
+const RosterV19 = preload("res://scripts/world/character_roster_v19.gd")
+const Chapters=preload("res://scripts/world/rail_chapter_catalog.gd")
 const Goals = preload("res://scripts/ui/mission_progress.gd")
 var _station_board: PanelContainer
 var _station: Label
 var _station_local: Label
 var _runner_shortcut: Button
+var _map_shortcut: Button
 var _mission_count: Label
 var _score: Label
 var _screen := "home"
@@ -46,6 +51,7 @@ var _pause_restart: Button
 var _credits_stack: VBoxContainer
 var _credits_scroll: ScrollContainer
 var _credits_button: Button
+var _settings_replay: Button
 var _settings_from_pause := false
 var _settings_notice := ""
 var _wallet: Label
@@ -73,6 +79,8 @@ var _save_failed := false
 var _gifts_only := false
 var _gift_tween: Tween
 var _burst: Control
+var _celebration: Control
+var _celebration_tween: Tween
 var _sparkles: Array[Label] = []
 
 func _ready() -> void:
@@ -80,10 +88,15 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_scrim = ColorRect.new()
 	_scrim.name = "ModalScrim"
-	_scrim.color = Color(0.078,0.102,0.141,0.74)
+	_scrim.color = Color(0.06,0.20,0.32,0.54)
 	_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_scrim)
 	_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_celebration = Celebration.new()
+	_celebration.name = "HighScoreSunburst"
+	add_child(_celebration)
+	_celebration.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_celebration.hide()
 	_safe = MarginContainer.new()
 	_safe.name = "SafeArea"
 	_safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -114,29 +127,29 @@ func _build_home() -> void:
 	metrics.add_theme_constant_override("separation", Style.u(8))
 	metrics.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_home.add_child(metrics)
-	var wallet_chip := Style.panel("WalletPill", Style.INK, 18, 9)
+	var wallet_chip := Style.panel("WalletPill", Style.GOLD, 18, 9)
 	var wallet_row := HBoxContainer.new()
 	wallet_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wallet_chip.add_child(wallet_row)
 	var coin := TextureRect.new()
-	coin.texture = preload("res://assets/ui/arcade/coin.png")
+	coin.texture = preload("res://assets/ui/original_gear/coin.svg")
 	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	coin.custom_minimum_size = Style.v(24,24)
 	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wallet_row.add_child(coin)
-	_wallet = Style.display_label("₹ 0", 21, Style.GOLD)
+	_wallet = Style.display_label("₹ 0", 21, Style.INK)
 	wallet_row.add_child(_wallet)
 	metrics.add_child(wallet_chip)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	metrics.add_child(gap)
-	_best = Style.button("BEST 0",false,"podium")
+	_best = Style.button("BEST 0",false,"podium",Style.PAPER)
 	_best.name = "BestRecords"
 	_best.add_theme_font_override("font", Style.SHOW_FONT)
 	_best.add_theme_font_size_override("font_size", Style.u(19))
-	_best.add_theme_color_override("icon_normal_color",Style.GOLD)
+	_best.add_theme_color_override("icon_normal_color",Style.INK)
 	_best.pressed.connect(func(): records_requested.emit())
 	metrics.add_child(_best)
 	var settings := Style.button("",false,"cog",Style.SKY)
@@ -169,7 +182,7 @@ func _build_home() -> void:
 	names.add_child(_station)
 	board.hide()
 	_home.add_child(Style.spacer())
-	var run_button := Style.button("TAP TO RUN", true,"next",Style.GOLD)
+	var run_button := Style.button("TAP TO RUN", true,"next",Style.GREEN)
 	_run_button = run_button
 	run_button.name = "TapToRun"
 	run_button.custom_minimum_size.y = Style.u(72)
@@ -185,7 +198,7 @@ func _build_home() -> void:
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation", Style.u(8))
 	_home.add_child(actions)
-	_runner_shortcut = Style.button("",false,"user",Style.INK)
+	_runner_shortcut = Style.button("",false,"user",Style.PAPER)
 	_runner_shortcut.name = "EquippedRunner"
 	_runner_shortcut.custom_minimum_size.x = Style.u(129)
 	_runner_shortcut.add_theme_constant_override("icon_max_width",Style.u(32))
@@ -193,11 +206,16 @@ func _build_home() -> void:
 	_runner_shortcut.pressed.connect(func(): characters_requested.emit())
 	_runner_shortcut.hide()
 	actions.add_child(_runner_shortcut)
-	var replay := Style.button("Replay Story",false,"reload",Style.INK)
+	var replay := Style.button("Replay Story",false,"reload",Style.PAPER)
 	replay.name = "ReplayStory"
 	replay.custom_minimum_size.x = Style.u(169)
 	replay.pressed.connect(func(): replay_story_requested.emit())
 	actions.add_child(replay)
+	_map_shortcut=Style.button("RAIL MAP",false,"flag",Style.GOLD)
+	_map_shortcut.name="RailMap"
+	_map_shortcut.pressed.connect(func(): rail_map_requested.emit())
+	_map_shortcut.visible=Chapters.enabled()
+	actions.add_child(_map_shortcut)
 	_inventory = HBoxContainer.new()
 	_inventory.name = "InventoryActions"
 	_inventory.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -275,7 +293,7 @@ func _build_modal() -> void:
 	_modal_layer.name = "Modal"
 	_modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_safe.add_child(_modal_layer)
-	_card = Style.panel("SummaryCard", Style.NAVY_LIGHT, 24, 18,Style.GOLD)
+	_card = Style.panel("SummaryCard", Style.PAPER, 24, 18,Style.GOLD)
 	# Width must remain below logical portrait safe width, including side margins.
 	_card.custom_minimum_size.x = Style.u(338)
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -293,17 +311,17 @@ func _build_modal() -> void:
 	_title.custom_minimum_size.y = Style.u(46)
 	_title.add_theme_stylebox_override("normal",Style.arcade_box("title-ribbon",8))
 	body.add_child(_title)
-	_new_best = Style.label("★ NEW HIGH SCORE!", 16, Style.PAPER, HORIZONTAL_ALIGNMENT_CENTER)
+	_new_best = Style.label("★ NEW HIGH SCORE!", 16, Style.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	_new_best.name = "NewBest"
-	_new_best.add_theme_stylebox_override("normal",Style.arcade_box("button-cyan",6))
+	_new_best.add_theme_stylebox_override("normal",Style.arcade_box("button-gold",6))
 	body.add_child(_new_best)
-	_score = Style.display_label("", 40, Style.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_score = Style.display_label("", 40, Style.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	_score.name = "RunScore"
 	body.add_child(_score)
 	_score.hide()
 	_medal=TextureRect.new()
 	_medal.name="ResultMedal"
-	_medal.texture=preload("res://assets/ui/arcade/medal.png")
+	_medal.texture=preload("res://assets/ui/original_gear/medal.svg")
 	_medal.custom_minimum_size=Style.v(0,64)
 	_medal.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	_medal.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -313,9 +331,9 @@ func _build_modal() -> void:
 	_summary = Style.label("Distance  0 m\nCoins  ₹ 0", 20, Style.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	_summary.name = "Summary"
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_summary.add_theme_stylebox_override("normal",Style.arcade_box("panel-paper",10))
+	_summary.add_theme_stylebox_override("normal",Style.box(Color("#E4F1F8"),10,10,Style.SUBTLE))
 	body.add_child(_summary)
-	_notice = Style.label("",14,Style.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	_notice = Style.label("",14,Color("#9D2828"),HORIZONTAL_ALIGNMENT_CENTER)
 	_notice.name = "Notice"
 	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(_notice)
@@ -337,7 +355,7 @@ func _build_modal() -> void:
 	_music_toggle.custom_minimum_size.y = Style.u(48)
 	_music_toggle.add_theme_font_size_override("font_size", Style.u(16))
 	for theme_key in ["font_color","font_pressed_color","font_hover_color","font_hover_pressed_color","font_focus_color"]:
-		_music_toggle.add_theme_color_override(theme_key,Style.PAPER)
+		_music_toggle.add_theme_color_override(theme_key,Style.INK)
 	_skin_toggle(_music_toggle)
 	_music_toggle.toggled.connect(func(enabled): audio_setting_changed.emit("music",enabled))
 	_section("SOUND")
@@ -348,7 +366,7 @@ func _build_modal() -> void:
 	_effects_toggle.custom_minimum_size.y = Style.u(48)
 	_effects_toggle.add_theme_font_size_override("font_size", Style.u(16))
 	for theme_key in ["font_color","font_pressed_color","font_hover_color","font_hover_pressed_color","font_focus_color"]:
-		_effects_toggle.add_theme_color_override(theme_key,Style.PAPER)
+		_effects_toggle.add_theme_color_override(theme_key,Style.INK)
 	_skin_toggle(_effects_toggle)
 	_effects_toggle.toggled.connect(func(enabled): audio_setting_changed.emit("effects",enabled))
 	_add_volume("Music volume","music_volume")
@@ -362,6 +380,11 @@ func _build_modal() -> void:
 	_add_option("Graphics quality","graphics_quality",["Low","Medium","High"],["low","medium","high"])
 	_add_option("Subtitles","subtitles",["Off","English","Hindi"],["off","english","hindi"])
 	_add_toggle("Haptic feedback","haptics")
+	_settings_replay=Style.button("REPLAY STORY",false,"reload",Style.NAVY_LIGHT)
+	_settings_replay.name="ReplayStoryFromSettings"
+	_settings_replay.pressed.connect(func():
+		if _screen=="settings" and not _settings_from_pause: replay_story_requested.emit())
+	_settings_stack.add_child(_settings_replay)
 	_credits_button = Style.button("CREDITS",false,"star",Style.SKY)
 	_credits_button.name = "Credits"
 	_credits_button.pressed.connect(_show_credits)
@@ -397,8 +420,34 @@ func _build_modal() -> void:
 	credits.scroll_active = false
 	credits.fit_content = true
 	credits.add_theme_font_size_override("normal_font_size",Style.u(14))
-	credits.add_theme_color_override("default_color",Style.PAPER)
-	credits.text = "DEVELOPMENT\nInzy · Indian Subway Runner\n\nPLAYBACK AND UI\nRobot Farm — BaDoink, CC0\nKenney Game Icons, CC0\nGDevelop Gumdrop UI, CC0\nNunito and Barlow Condensed, SIL OFL 1.1\nMakeHuman Community assets · CC0\nQuaternius animations, CC0\n\nFIELD AND FOLEY\nRailway PA — chhavi, CC BY 4.0, edited excerpt: freesound.org/people/chhavi/sounds/471832/\nTrain wheels — chhavi, CC0\nGravel — Nox_Sound, CC0\nMetal footsteps — RFCaldas, CC0\nJadavpur station — Sukanta Majumdar, Public Domain Mark 1.0\nSparrow — Gypsypkd, public domain\nTrain horn — HarveyHenkelmann, CC0\nCoin — Mediasaur, CC0\nRoll — Joao_Janz, CC0\nUI click — DeWildAshDev, CC0\nImpact — DeqstersLab, CC0\nBreath — darranambler, CC0\nCloth — brandondelehoy, CC0\nReaction — bolkmar, CC0\nNight ambience — prabuddhamukhopadhyay, Public Domain Mark 1.0\nTruck pass — AdrianoAnjos, CC0\nIndian market — florianreichelt, CC0\nMagnet foley — FOSSarts, CC0 (transformer recording)\nSplash — original generated illustration, not gameplay screenshot\n\nFull asset source, changes and license records:\ngithub.com/inzyhere/indian-subway-runner/tree/main/godot/assets"
+	credits.add_theme_color_override("default_color",Style.INK)
+	credits.text = "DEVELOPMENT\nInzy · Indian Subway Runner\n\nPLAYBACK AND UI\nRobot Farm — BaDoink, CC0\nKenney Game Icons, CC0\nGDevelop Gumdrop UI, CC0\nSkateboard — Delapouite, Jetpack — Lorc, game-icons.net, CC BY 3.0 (recolored transparent icons)\nNunito and Barlow Condensed, SIL OFL 1.1\nPlayable runner roster (adapted geometry, new wardrobe palettes, PBR and retargeted animation) — CC BY 4.0: creativecommons.org/licenses/by/4.0/\nNodeaxis Interactive: Indian Teenager (sketchfab.com/3d-models/indian-teenager-b2804b40f671431ca7b5cc53b239175e), Woman in Hoodie (sketchfab.com/3d-models/indian-teenager-woman-in-hoodie-3cffef3bcde9469aa3d1ad36755b363c), Indian Teen In Shorts Female (sketchfab.com/3d-models/indian-teen-in-shorts-female-a9e39f6c8e214776a02bfce983ec093f), Modern Indian Woman 2 (sketchfab.com/3d-models/modern-indian-woman-2-1ab2e8ecceee4e6e897f8fddb17d2b02).\nAarav source: rohitkashyap88593, Indian 3d boy (sketchfab.com/3d-models/indian-3d-boy-dfc451b66a8045a98dcc8297ef3282b1). Kabir source: ankitanimationstudio, Ankit Avatar (sketchfab.com/3d-models/ankit-avatar-rigged-high-quality-boy-character-47534fbc2c5f438b954ee18e6dc3573e). Avaturn (avaturn.me) source avatars modified for fictional characters.\nMakeHuman Community rig assets · CC0\nRohan commuter — Microsoft Rocketbox © Microsoft 2020, MIT (adapted Male_Adult_10; full notice in assets/models/rocketbox/LICENSE.md)\nPhone — smallbigsquare, Poly Pizza, CC0\nQuaternius animations, CC0\n\nFIELD AND FOLEY\nRailway PA — chhavi, CC BY 4.0, edited excerpt: freesound.org/people/chhavi/sounds/471832/\nTrain wheels — chhavi, CC0\nGravel — Nox_Sound, CC0\nMetal footsteps — RFCaldas, CC0\nJadavpur station — Sukanta Majumdar, Public Domain Mark 1.0\nSparrow — Gypsypkd, public domain\nTrain horn — HarveyHenkelmann, CC0\nCoin — Mediasaur, CC0\nRoll — Joao_Janz, CC0\nUI click — DeWildAshDev, CC0\nImpact — DeqstersLab, CC0\nBreath — darranambler, CC0\nCloth — brandondelehoy, CC0\nReaction — bolkmar, CC0\nNight ambience — prabuddhamukhopadhyay, Public Domain Mark 1.0\nTruck pass — AdrianoAnjos, CC0\nIndian market — florianreichelt, CC0\nMagnet foley — FOSSarts, CC0 (transformer recording)\nSplash — original generated illustration, not gameplay screenshot\n\nFull source, changes and license records are provided in the in-app asset notices and private project documentation."
+	if RosterV19.verified_ready():
+		var old_start:=credits.text.find("Playable runner roster")
+		var old_end:=credits.text.find("Phone —")
+		if old_start>=0 and old_end>old_start:
+			credits.text=credits.text.substr(0,old_start)+"32 original fictional characters — Indian Subway Runner project. Independently modeled and rigged in Blender from original concept references. Offline authoring: TripoSR (MIT) and Google MediaPipe landmark tools. Existing game motion clips retargeted. No third-party finished avatar included in this roster.\n"+credits.text.substr(old_end)
+	credits.text += "\n\nMICROSOFT ROCKETBOX FULL LICENSE\n" + """MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE."""
 	_credits_scroll.add_child(credits)
 	_credits_stack.hide()
 
@@ -424,7 +473,7 @@ func _build_modal() -> void:
 		sparkle.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		sparkle.hide()
 		_sparkles.append(sparkle)
-	_reward_label = Style.label("", 19, Style.PAPER, HORIZONTAL_ALIGNMENT_CENTER)
+	_reward_label = Style.label("", 19, Style.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	_reward_label.name = "Reward"
 	_reward_label.add_theme_stylebox_override("normal",Style.box(Style.SKY,12,8))
 	_reward_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -441,7 +490,7 @@ func _build_modal() -> void:
 			reward_acknowledged.emit())
 	body.add_child(_continue_button)
 	_continue_button.hide()
-	_action_button = Style.button("PLAY AGAIN", true,"reload",Style.GOLD)
+	_action_button = Style.button("PLAY AGAIN", true,"reload",Style.GREEN)
 	_action_button.name = "PrimaryAction"
 	_action_button.add_theme_font_size_override("font_size",Style.u(22))
 	_action_button.custom_minimum_size.y = Style.u(54)
@@ -456,7 +505,7 @@ func _build_modal() -> void:
 			else:
 				play_again_requested.emit())
 	body.add_child(_action_button)
-	_home_button = Style.button("HOME",false,"home",Style.NAVY_LIGHT)
+	_home_button = Style.button("HOME",false,"home",Style.PAPER)
 	_home_button.name = "ReturnHome"
 	_home_button.pressed.connect(func():
 		if can_leave():
@@ -464,6 +513,8 @@ func _build_modal() -> void:
 	body.add_child(_home_button)
 
 func _cancel_gift_motion() -> void:
+	if _celebration_tween != null and _celebration_tween.is_valid(): _celebration_tween.kill()
+	if is_instance_valid(_celebration): _celebration.hide()
 	if _gift_tween != null and _gift_tween.is_valid():
 		_gift_tween.kill()
 	_gift_phase = "idle"
@@ -519,6 +570,11 @@ func show_results(distance: float, coins: int, new_best: bool, pending: int, sco
 	_action_button.icon = Style.LegacyIcons.icon("reload")
 	_new_best.visible = new_best
 	_medal.visible = new_best
+	if new_best:
+		_celebration.show()
+		_celebration.modulate.a = 0.0
+		_celebration_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_celebration_tween.tween_property(_celebration,"modulate:a",1.0,0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_summary.text = "Distance  %d m\nCoins  ₹ %d" % [roundi(maxf(distance, 0.0)), maxi(0, coins)]
 	_score.visible = score >= 0
 	_score.text = "SCORE   %d" % score if score >= 0 else ""
@@ -530,6 +586,10 @@ func show_results(distance: float, coins: int, new_best: bool, pending: int, sco
 	_credits_stack.hide()
 	set_notice("")
 	_home_button.text = "HOME"
+	_home_button.add_theme_stylebox_override("normal",Style.button_box(Style.PAPER))
+	_home_button.add_theme_stylebox_override("hover",Style.button_box(Style.PAPER))
+	_home_button.add_theme_stylebox_override("pressed",Style.button_box(Style.PAPER,true))
+	for key in ["font_color","font_hover_color","font_pressed_color","font_focus_color","icon_normal_color","icon_hover_color","icon_pressed_color","icon_focus_color"]: _home_button.add_theme_color_override(key,Style.INK)
 	_home_button.show()
 	_reward_label.hide()
 	_gift_label.set_opened(false)
@@ -557,6 +617,11 @@ func set_save_failed(failed: bool) -> void:
 	if _screen != "results":
 		return
 	_save_failed = failed
+	if failed:
+		if _celebration_tween != null and _celebration_tween.is_valid(): _celebration_tween.kill()
+		_celebration.hide()
+		_new_best.hide()
+		_medal.hide()
 	_action_button.icon = Style.LegacyIcons.icon("arrow-left" if _gifts_only and not failed else "reload")
 	_action_button.text = "RETRY SAVE" if failed else ("BACK HOME" if _gifts_only else "PLAY AGAIN")
 	_action_button.disabled = _gift_phase != "idle"
@@ -567,23 +632,24 @@ func set_save_failed(failed: bool) -> void:
 		_focus(_action_button)
 
 func _section(title: String) -> void:
-	var heading := Style.display_label(title, 17, Style.GOLD)
+	var heading := Style.display_label(title, 17, Style.NAVY_LIGHT)
 	_settings_stack.add_child(heading)
 
 func _skin_toggle(control:CheckButton)->void:
 	for key in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_focus_color"]:
-		control.add_theme_color_override(key,Style.PAPER)
+		control.add_theme_color_override(key,Style.INK)
 	control.add_theme_font_override("font",Style.BODY_FONT)
+	control.accessibility_name=control.text
 	control.add_theme_icon_override("checked",preload("res://assets/ui/arcade/toggle-on.png"))
 	control.add_theme_icon_override("unchecked",preload("res://assets/ui/arcade/toggle-off.png"))
 
 func _add_volume(label:String,key:String)->void:
 	var row:=VBoxContainer.new()
 	var heading:=HBoxContainer.new()
-	var title:=Style.label(label,14,Style.PAPER)
+	var title:=Style.label(label,14,Style.INK)
 	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	heading.add_child(title)
-	var percentage:=Style.display_label("100%",14,Style.GOLD)
+	var percentage:=Style.display_label("100%",14,Style.NAVY_LIGHT)
 	heading.add_child(percentage)
 	row.add_child(heading)
 	var slider:=HSlider.new()
@@ -620,13 +686,13 @@ func _add_toggle(label:String,key:String)->void:
 	control.name=key
 	control.text=label
 	control.custom_minimum_size.y=Style.u(48)
-	control.add_theme_color_override("font_color",Style.PAPER)
+	control.add_theme_color_override("font_color",Style.INK)
 	_skin_toggle(control)
 	control.toggled.connect(func(enabled:bool): preference_changed.emit(key,enabled))
 	_settings_stack.add_child(control)
 	_preference_controls[key]=control
 func _add_option(label:String,key:String,names:Array,values:Array)->void:
-	_settings_stack.add_child(Style.label(label,14,Style.PAPER))
+	_settings_stack.add_child(Style.label(label,14,Style.INK))
 	var control:=OptionButton.new()
 	control.name=key
 	control.custom_minimum_size.y=Style.u(48)
@@ -693,12 +759,17 @@ func _show_settings_panel(home_settings: bool,music: bool,effects: bool,notice: 
 	_credits_stack.hide()
 	_settings_scroll.visible=home_settings
 	_settings_stack.visible = home_settings
+	_settings_replay.visible=home_settings and not _settings_from_pause
 	_pause_settings.visible = not home_settings
 	_pause_restart.visible=not home_settings
 	_music_toggle.set_pressed_no_signal(music)
 	_effects_toggle.set_pressed_no_signal(effects)
 	set_notice(notice)
 	_home_button.text = "END RUN & HOME"
+	_home_button.add_theme_stylebox_override("normal",Style.button_box(Style.TERRACOTTA))
+	_home_button.add_theme_stylebox_override("hover",Style.button_box(Style.TERRACOTTA))
+	_home_button.add_theme_stylebox_override("pressed",Style.button_box(Style.TERRACOTTA,true))
+	for key in ["font_color","font_hover_color","font_pressed_color","font_focus_color","icon_normal_color","icon_hover_color","icon_pressed_color","icon_focus_color"]: _home_button.add_theme_color_override(key,Style.PAPER)
 	_home_button.visible = not home_settings
 	_gift_label.get_parent().hide()
 	_reward_label.hide()

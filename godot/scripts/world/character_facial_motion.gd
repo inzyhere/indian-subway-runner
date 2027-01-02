@@ -1,11 +1,8 @@
 extends Node
-## Three bounded expression units generated from the licensed MakeHuman source
-## topology. Cosmetic only: no object/rig root or gameplay state mutation.
+## Three bounded expression units from each actor’s authored facial topology. Cosmetic only: no object/rig root or gameplay state mutation.
 var _animator: AnimationPlayer
-var _mesh: MeshInstance3D
-var _blink: int = -1
-var _concern: int = -1
-var _relief: int = -1
+var _meshes: Array[MeshInstance3D] = []
+var _morph_ids: Array[Vector3i] = []
 var _elapsed: float = 0.0
 var _blink_cycle: float = 3.6
 
@@ -14,6 +11,8 @@ var _relief_value: float = 0.0
 
 func configure(actor: Node3D, animator: AnimationPlayer, identity: String) -> bool:
 	_animator = animator
+	_meshes.clear()
+	_morph_ids.clear()
 	# Fixed identity offset avoids every person blinking in lockstep.
 	_blink_cycle = 3.2 + float(absi(identity.hash()) % 13) * 0.11
 	_elapsed = _blink_cycle * 0.31
@@ -23,16 +22,13 @@ func configure(actor: Node3D, animator: AnimationPlayer, identity: String) -> bo
 		var c := mi.find_blend_shape_by_name(&"Concern")
 		var r := mi.find_blend_shape_by_name(&"Relief")
 		if b >= 0 and c >= 0 and r >= 0:
-			_mesh = mi
-			_blink = b
-			_concern = c
-			_relief = r
-			return true
-	set_process(false)
-	return false
+			_meshes.append(mi)
+			_morph_ids.append(Vector3i(b,c,r))
+	set_process(not _meshes.is_empty())
+	return not _meshes.is_empty()
 
 func _process(delta: float) -> void:
-	if not is_instance_valid(_mesh) or not is_instance_valid(_animator):
+	if _meshes.is_empty() or not is_instance_valid(_animator):
 		return
 	_elapsed = fposmod(_elapsed + delta, _blink_cycle)
 	# A short eased close/open rather than a long mechanical eye closure.
@@ -51,7 +47,13 @@ func _process(delta: float) -> void:
 	var factor := 1.0 - exp(-delta * 14.0)
 	_concern_value = lerpf(_concern_value, concern_goal, factor)
 	_relief_value = lerpf(_relief_value, relief_goal, factor)
-	_mesh.set_blend_shape_value(_blink, clampf(blink, 0.0, 1.0))
-	# Preserve eyelid closure, do not superpose a full 'eyes open' unit.
-	_mesh.set_blend_shape_value(_concern, _concern_value * (1.0 - blink))
-	_mesh.set_blend_shape_value(_relief, _relief_value)
+	# Body and refined eye region share the same expression input, keeping
+	# their common surface boundary aligned through the entire blink.
+	for i in range(_meshes.size()):
+		var mesh:=_meshes[i]
+		if not is_instance_valid(mesh):
+			continue
+		var ids:=_morph_ids[i]
+		mesh.set_blend_shape_value(ids.x,clampf(blink,0.0,1.0))
+		mesh.set_blend_shape_value(ids.y,_concern_value*(1.0-blink))
+		mesh.set_blend_shape_value(ids.z,_relief_value)

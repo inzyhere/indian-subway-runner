@@ -31,6 +31,12 @@ func _run() -> void:
 	assert(Cutaway.update(nodes,Vector3(0,10,2),Vector3(0,3.2,-6))>0)
 	assert(not drive.visible)
 	assert(drive_sides.visible and station_sides.visible and playable.visible)
+	# Cruise above the highest authored span; no center blackout needed.
+	assert(Cutaway.update(nodes,Vector3(0,17.2,6.8),Vector3(0,12.4,0),true)==0)
+	assert(drive.visible and station.visible and playable.visible)
+	# Takeoff camera-to-runner ray can miss a vertically intersecting roof.
+	assert(Cutaway.update(nodes,Vector3(0,11.8,6.8),Vector3(0,8.6,0),true)>0)
+	assert(not drive.visible and drive_sides.visible and playable.visible)
 	# As it clears, restore visibility; repeat under recycled and shifted origins.
 	scene.position.z = -120
 	assert(Cutaway.update(nodes,Vector3(0,10,2),Vector3(0,3.2,-6))==0)

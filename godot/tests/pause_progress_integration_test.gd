@@ -40,6 +40,16 @@ func _run() -> void:
 	require(actual["runs"] == 1 and actual["best_score"] == 99 and actual["coins_total"] == 4 and not actual["music"], "run completed only once and setting retained")
 	game._begin_chase(42)
 	require(game._running and game._distance == 0.0 and game._progress_data["best_score"] == 99, "retry retains completed progress")
+	var old_runner:int=game._player.get_instance_id()
+	var old_run:int=game._progress_run_id
+	game._coin_count=2
+	game._set_paused(true)
+	var restart_start:=Time.get_ticks_msec()
+	game._ui_flow.shell.restart_requested.emit()
+	var restart_ms:=Time.get_ticks_msec()-restart_start
+	require(game._running and not game._opening_active and not game._paused and restart_ms<2000,"pause restart immediately restores controls, host ms="+str(restart_ms))
+	require(game._progress_run_id!=old_run and game._progress_data["runs"]==2 and game._progress_data["coins_total"]==6 and game._player.get_instance_id()==old_runner,"pause restart banks prior coins and reuses player exactly once")
+
 	if DisplayServer.get_name() != "headless":
 		for frame in range(3):
 			await RenderingServer.frame_post_draw

@@ -1,0 +1,218 @@
+{
+  "verified": true,
+  "status": "8 new independently authored stylized background cast with GLB rig/texture/motion contract audited; Android FPS not certified",
+  "ids": [
+    "P33",
+    "P34",
+    "P35",
+    "P36",
+    "P37",
+    "P38",
+    "P39",
+    "P40"
+  ],
+  "people": [
+    {
+      "id": "P33",
+      "name": "Aditi",
+      "age": 48,
+      "location": "Bhuj",
+      "role": "flower-stall visitor",
+      "cues": [
+        "X46"
+      ],
+      "route": "33",
+      "clips": [
+        "idle",
+        "walk",
+        "gesture",
+        "arrange_flowers"
+      ],
+      "model": "res://assets/models/v21/npcs/P33.glb",
+      "native": "tools/art/v21_npc_native/P33.blend",
+      "triangles": 7066,
+      "vertices": 4020,
+      "height_m": 1.58,
+      "sha256": "fa583532662e850704e5b5b0683105a8acc754c9097367d8e1e06496fc45901f",
+      "geometry_fingerprint": "15c20fb2907ac9553489777b7c68969623c83740efed4933271e3acc867b34dc"
+    },
+    {
+      "id": "P34",
+      "name": "Farid",
+      "age": 26,
+      "location": "Hampi",
+      "role": "cycle courier",
+      "cues": [
+        "X47"
+      ],
+      "route": "34",
+      "clips": [
+        "idle",
+        "walk",
+        "gesture",
+        "check_delivery"
+      ],
+      "model": "res://assets/models/v21/npcs/P34.glb",
+      "native": "tools/art/v21_npc_native/P34.blend",
+      "triangles": 6482,
+      "vertices": 3580,
+      "height_m": 1.76,
+      "sha256": "e0ecfdfdf87e8497345156646d0104b6e381a8e49ba5e79027a93df0121fad77",
+      "geometry_fingerprint": "42997274ba2cdc94d124d9c619264b06622eec4a4787aedc8b24482aed08a4c0"
+    },
+    {
+      "id": "P35",
+      "name": "Meena",
+      "age": 35,
+      "location": "Gwalior",
+      "role": "tea counter assistant",
+      "cues": [
+        "X48"
+      ],
+      "route": "35",
+      "clips": [
+        "idle",
+        "walk",
+        "gesture",
+        "serve_tea"
+      ],
+      "model": "res://assets/models/v21/npcs/P35.glb",
+      "native": "tools/art/v21_npc_native/P35.blend",
+      "triangles": 6490,
+      "vertices": 3640,
+      "height_m": 1.56,
+      "sha256": "0ae8fc91d1edbfd1045a94cd71fe72327920bf749acce088ac6fd6a93070d638",
+      "geometry_fingerprint": "de443fb75bbcca380d895e06e07213bdaf9a9cf60d3be064d7f1a31371d79639"
+    },
+    {
+      "id": "P36",
+      "name": "Tashi",
+      "age": 38,
+      "location": "Silchar",
+      "role": "travel photographer",
+      "cues": [
+        "X50"
+      ],
+      "route": "37",
+      "clips": [
+        "idle",
+        "walk",
+        "gesture",
+        "take_photo"
+      ],
+      "model": "res://assets/models/v21/npcs/P36.glb",
+      "native": "tools/art/v21_npc_native/P36.blend",
+      "triangles": 6346,
+      "vertices": 3520,
+      "height_m": 1.7,
+      "sha256": "86bfbf9a0ba5589c6170065d10b89ad5580f6e4f51b27e0cce346d4d5f9c0a61",
+      "geometry_fingerprint": "d838425a6c7ef46a7fc7cfdc85b66e1571c02e3478a956d34100a03f096153de"
+    },
+    {
+      "id": "P37",
+      "name": "Noor",
+      "age": 30,
+      "location": "Kanyakumari",
+      "role": "commuter with shoulder bag",
+      "cues": [
+        "X51"
+      ],
+      "route": "38",
+      "clips": [
+        "idle",
+        "walk",
+        "gesture",
+        "check_watch"
+      ],
+      "model": "res://assets/models/v21/npcs/P37.glb",
+      "native": "tools/art/v21_npc_native/P37.blend",
+      "triangles": 5538,
+      "vertices": 3102,
+      "height_m": 1.63,
+      "sha256": "b0d0362f83b449ecc15ea00423a553569cde9c957a81abd88f1343037162ddb3",
+      "geometry_fingerprint": "0007a6cb79572ed10022c0ae7539e623ac18f6a04b666f92e18002f769982e50"
+    },
+    {
+      "id": "P38",
+      "name": "Kiran",
+      "age": 21,
+      "location": "Dhanbad",
+      "role": "music student",
+      "cues": [
+        "X52"
+      ],
+      "route": "39",
+      "clips": [
+        "idle",
+        "walk",
+        "gesture",
+        "adjust_strap"
+      ],
+      "model": "res://assets/models/v21/npcs/P38.glb",
+      "native": "tools/art/v21_npc_native/P38.blend",
+      "triangles": 6194,
+      "vertices": 3438,
+      "height_m": 1.78,
+      "sha256": "77027a503aeee7397f576ae6d730115c0f98f558a02c6f1ee9494022064c3184",
+      "geometry_fingerprint": "e58b66d9b813698e134bd7069861a727f080ee416562c9ab94ec11b9b32178f1"
+    },
+    {
+      "id": "P39",
+      "name": "Dinesh",
+      "age": 64,
+      "location": "Indore",
+      "role": "retired teacher",
+      "cues": [
+        "X49"
+      ],
+      "route": "36",
+      "clips": [
+        "idle",
+        "walk",
+        "gesture",
+        "read_book"
+      ],
+      "model": "res://assets/models/v21/npcs/P39.glb",
+      "native": "tools/art/v21_npc_native/P39.blend",
+      "triangles": 6118,
+      "vertices": 3402,
+      "height_m": 1.67,
+      "sha256": "74c2713ae9f9cb69834ad16ca59c6be37f35a5bfcbd8a78ccabeceaa23b396e9",
+      "geometry_fingerprint": "42478446beba571f704f30c018ba5e1b8d8821d8e4d0e631563e843c5b2d4580"
+    },
+    {
+      "id": "P40",
+      "name": "Tara",
+      "age": 61,
+      "location": "Cuttack",
+      "role": "gardener carrying basket",
+      "cues": [
+        "X53"
+      ],
+      "route": "40",
+      "clips": [
+        "idle",
+        "walk",
+        "gesture",
+        "adjust_basket"
+      ],
+      "model": "res://assets/models/v21/npcs/P40.glb",
+      "native": "tools/art/v21_npc_native/P40.blend",
+      "triangles": 6802,
+      "vertices": 3782,
+      "height_m": 1.53,
+      "sha256": "1c19011c0352f25207b10102d2fc6dbc3718ad29b6bf7cf74ee1dddb47173b5c",
+      "geometry_fingerprint": "0808dc0f6ec3b6ba99089c0797057f7c517b538dd4c97d00237edbddae36b821"
+    }
+  ],
+  "sha256": {
+    "P33": "fa583532662e850704e5b5b0683105a8acc754c9097367d8e1e06496fc45901f",
+    "P34": "e0ecfdfdf87e8497345156646d0104b6e381a8e49ba5e79027a93df0121fad77",
+    "P35": "0ae8fc91d1edbfd1045a94cd71fe72327920bf749acce088ac6fd6a93070d638",
+    "P36": "86bfbf9a0ba5589c6170065d10b89ad5580f6e4f51b27e0cce346d4d5f9c0a61",
+    "P37": "b0d0362f83b449ecc15ea00423a553569cde9c957a81abd88f1343037162ddb3",
+    "P38": "77027a503aeee7397f576ae6d730115c0f98f558a02c6f1ee9494022064c3184",
+    "P39": "74c2713ae9f9cb69834ad16ca59c6be37f35a5bfcbd8a78ccabeceaa23b396e9",
+    "P40": "1c19011c0352f25207b10102d2fc6dbc3718ad29b6bf7cf74ee1dddb47173b5c"
+  }
+}

@@ -18,7 +18,7 @@ func _run() -> void:
 	game.set_process(false)
 	game.set_physics_process(false)
 	require(game._ui_flow.shell.current_screen()=="home" and game._ui_flow.shell.is_visible_in_tree() and not game._story_panel.is_visible_in_tree(), "home shows live story world with floating modern title")
-	require(game._skin_manager.actor("classic")==game._player_body, "actual prewarmed Inzy model")
+	require(game._skin_manager.actor(game._progress.selected_runner())==game._player_body, "actual prewarmed selected model")
 	require(game._owner_manager.actor(game._selected_owner)==game._pursuer and game._selected_owner!="classic", "owner actor chases from behind")
 	# Capture CLI is initialized after the authored home course. Verify the
 	# witness detects the real visible Metro without respawning the course.
@@ -77,7 +77,7 @@ func _run() -> void:
 	require(game._pa_pending and game._story_voice.active_id=="incoming_train","higher-priority warning defers PA instead of dropping it")
 	game._story_voice.advance(10.0)
 	game._physics_process(1.0/60.0)
-	require(not game._pa_pending and game._voice_caption.text.begins_with("घोषणा:"), "deferred genuine PA triggers after warning")
+	require(not game._pa_pending and game._story_voice.active_id=="platform_seven" and not game._voice_caption.text.is_empty(), "deferred genuine PA triggers after warning")
 	var frozen:float=game._distance
 	var score:float=game._score
 	var runs:int=game._progress_data["runs"]
@@ -93,11 +93,17 @@ func _run() -> void:
 	require(game._phone_recovered and game._phone.holder==game._phone.Holder.OWNER,"phone recovered by owner after caught presentation")
 	require(game._distance==frozen and game._score==score and game._progress_data["runs"]==runs+1,"catch presentation does not add movement, score or a second receipt")
 	require(not game._running and game._ui_flow.shell.current_screen()=="results" and game._ui_flow.shell.is_visible_in_tree(), "caught state exposes retry")
-	require(game._voice_caption.text.begins_with("फोन वापस"), "catch preempts platform speech")
+	require(game._story_voice.active_id=="caught" and not game._voice_caption.text.is_empty(), "catch preempts platform speech")
 	game._chapter = 5
-	game._on_start_pressed()
-	require(game._opening_active and not game._running and game._chapter == 1 and game._distance == 0.0, "retry resets and repeats short story introduction")
-	for tick in range(144): game._physics_process(1.0/60.0)
+	var original_runner:int=game._player.get_instance_id()
+	var next_run:int=game._progress_data["next_run_id"]
+	var replay_start:=Time.get_ticks_msec()
+	game._ui_flow.shell.play_again_requested.emit()
+	var replay_ms:=Time.get_ticks_msec()-replay_start
+	require(not game._opening_active and game._running and game._chapter == 1 and game._distance == 0.0 and replay_ms<2000, "Play Again immediately enters responsive chase, host ms="+str(replay_ms))
+	var replay_id:int=game._progress_run_id
+	game._ui_flow.shell.play_again_requested.emit()
+	require(game._progress_run_id==replay_id and game._progress_data["next_run_id"]==next_run+1 and game._player.get_instance_id()==original_runner,"duplicate result signal cannot allocate another run or player")
 	require(game._running and game._phone.holder==game._phone.Holder.RUNNER,"same-world replay transfers narrative phone")
 	require(game._gap == 8.0 and not game._phone_recovered, "retry restores presentation-only chase distance and narrative state")
 	game._story_voice.reset()

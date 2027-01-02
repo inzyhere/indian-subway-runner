@@ -49,7 +49,21 @@ func _run()->void:
 			(item["node"] as Node3D).position.z+=game._tick_displacement
 		game._check_collisions()
 	assert(game._gap==before and game._roof_floor==0,"safe alternate ground path")
-	print("cross_bridge_speed_test failures=0 speeds=5 ground_alternate=true")
+	# Verify the gameplay camera shortens below the real playable deck
+	# and returns to its original angle; collision geometry is untouched.
+	game._reset_run(true,42)
+	game._spawn_obstacle(2,"consist",2.5,1.0,true)
+	var entry:Dictionary=game._obstacles.back()
+	var bridge:Node3D=entry["node"]
+	game._player.position=Vector3(0,.11,0)
+	game._camera_desired=Vector3(0,4.8,6.8)
+	game._update_bridge_camera_clearance(Motor.STEP)
+	assert(game._bridge_camera_fraction<1.0 and game._camera.position.y<Roof.BRIDGE_HEIGHT-Roof.BRIDGE_THICKNESS-.31)
+	assert(bridge.get_node("ArcadeBridge").visible and not entry["hit"])
+	bridge.position.z=50.0
+	for i in range(100): game._update_bridge_camera_clearance(Motor.STEP)
+	assert(game._bridge_camera_fraction==1.0 and game._camera.position.is_equal_approx(game._camera_desired))
+	print("cross_bridge_speed_test failures=0 speeds=5 ground_alternate=true camera_boom=true")
 	game.queue_free()
 	await process_frame
 	quit()

@@ -7,10 +7,10 @@ const Pass=preload("res://scripts/save/rail_pass.gd")
 const Rules=preload("res://scripts/player/run_rules.gd")
 const Social=preload("res://scripts/online/social_client.gd")
 const TABS := {"events":"Events","pass":"Rail pass","kit":"Gear","me":"Profile"}
-const PAGES := {"jobs":"Daily tasks","season":"Season rewards","badges":"Badges","locker":"Station album",
+const PAGES := {"services":"Alerts and store","arena":"Live races","jobs":"Daily tasks","season":"Season rewards","badges":"Badges","locker":"Station album",
 	"friends":"Friends","board":"Rankings","inbox":"Inbox","account":"Facebook","history":"Recent runs",
 	"race":"Ticket race","tour":"Station tour","help":"How to play","purchase":"Confirm purchase","cloud":"Backup"}
-const PARENT := {"jobs":"pass","season":"pass","badges":"pass","locker":"pass","friends":"me","board":"me",
+const PARENT := {"services":"me","arena":"events","jobs":"pass","season":"pass","badges":"pass","locker":"pass","friends":"me","board":"me",
 	"inbox":"me","account":"me","history":"me","race":"events","tour":"events","help":"events","purchase":"kit","cloud":"account"}
 var game:Node
 var shell:Control
@@ -29,6 +29,8 @@ var _settings := false
 var _busy := false
 var _ticket := 1
 var _network := Social.new()
+var platform:=preload("res://scripts/online/android_services.gd").new()
+var club:=preload("res://scripts/online/club.gd").new()
 var _confirm := ""
 
 func configure(owner:Node)->void:
@@ -88,6 +90,10 @@ func configure(owner:Node)->void:
 	shell._settings_stack.add_child(fb)
 	add_child(_network)
 	_network.changed.connect(_online_changed)
+	add_child(club)
+	club.attach(self,_network,game)
+	add_child(platform)
+	platform.attach(self,_network)
 	_ticket=randi_range(100000,999999)
 
 func _layout()->void:
@@ -163,7 +169,13 @@ func open(id:String="events")->void:
 	shell.hide()
 	_render(id)
 
+func _live()->void:
+	_render("arena")
+	if _network.signed_in() and not club.active():_network.send("board",{})
+
 func back()->void:
+	if page=="arena" and (club.active() or _network.joining()):
+		club.leave()
 	if _busy: return
 	if not _confirm.is_empty():
 		_render(page)
@@ -207,6 +219,7 @@ func _tx(key:String,arg:String="")->void:
 	_busy=false
 
 func _render(id:String,notice:String="",retain:bool=false)->void:
+	if page=="arena" and id!="arena" and (club.active() or _network.joining()):club.leave()
 	var before:=_scroll.scroll_vertical
 	page=id
 	_confirm=""
@@ -223,6 +236,8 @@ func _render(id:String,notice:String="",retain:bool=false)->void:
 		_tabs[k].modulate=Color.WHITE if k==active else Color("aac4dc")
 		_tabs[k].visible=not _settings
 	match id:
+		"services":platform.draw()
+		"arena":club.draw()
 		"events": _events()
 		"pass": _pass_page()
 		"kit": _gear()
@@ -240,11 +255,12 @@ func _render(id:String,notice:String="",retain:bool=false)->void:
 func _events()->void:
 	var today:=_card("DAILY EXPRESS   /   60 s","Same track today. Your best score is %d. Resets at midnight IST." % _p.best_daily,true)
 	_button(today,"START DAILY RUN",_start.bind("daily"),true,true).name="StartDaily"
+	_button(_body,"Live races and weekly cup",_live,true,true).name="OpenLive"
 	var quick:=_row(_body)
 	_button(quick,"Race a friend",_render.bind("race"))
 	_button(quick,"Station tour",_render.bind("tour"))
 	_button(_body,"Controls and power-ups",_render.bind("help"))
-	for key in ["rush","quiet","roof","relay","hunt","endurance","practice","classic"]:
+	for key in ["monsoon","gantry","rush","quiet","roof","relay","hunt","endurance","practice","classic"]:
 		var row:Array=Rules.MODES[key]
 		var card:=_card(String(row[0]).to_upper(),row[1])
 		_button(card,"Start   •   Best %d" % _p.scores[key],_start.bind(key)).name="Start_"+key
@@ -338,14 +354,19 @@ func _purchase()->void:
 	_button(row,"Cancel",back)
 
 func _profile()->void:
-	var row:=_card("RANK %d   /   %s" % [_p.rank+1,_p.name],"%d m   •   %d challenge wins   •   %d XP" % [_p.metres,_p.wins,_p.total_xp],true)
+	var row:=_card(("★ " if platform.info.get("supporter",false) else "")+"RANK %d   /   %s" % [_p.rank+1,_p.name],"%d m   •   %d challenge wins   •   %d XP" % [_p.metres,_p.wins,_p.total_xp],true)
 	_field(row,_p.name,16)
 	_button(row,"Save nickname",_rename)
+	_button(_body,"Alerts and store",_open_platform)
 	for key in ["account","friends","board","history","inbox","badges"]:
 		var text:String=PAGES[key]
 		if key=="inbox" and not _p.notice: text+="   •   1 new"
 		_button(_body,text,_render.bind(key))
 	_text(_body,"Your progress stays on this device unless you sign in and choose a sharing or backup action.",15,Style.PAPER)
+
+func _open_platform()->void:
+	_render("services")
+	if _network.signed_in():_network.send("entitlements",{})
 
 func _rename()->void:
 	if Pass.good_name(_entry.text.strip_edges()): _tx("name",_entry.text.strip_edges())
@@ -385,6 +406,7 @@ func _online_changed(msg:String)->void:
 func _online()->void:
 	if not _network.signed_in():
 		var c:=_card("PLAY AS GUEST","Your offline runs and purchases stay on this phone. Facebook is optional. Sign in to use friend codes, online scores or backup.",true)
+		if _network.enabled() and not _network.pending():_button(c,"Connect this device",_network.device)
 		if not _network.enabled():
 			_text(c,"Facebook sign-in is unavailable in this build.")
 		elif _network.pending():

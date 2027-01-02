@@ -1,0 +1,173 @@
+{
+  "verified": true,
+  "ids": [
+    "01",
+    "02",
+    "03",
+    "04",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "20",
+    "21",
+    "22",
+    "23",
+    "24",
+    "25",
+    "26",
+    "27",
+    "28",
+    "29",
+    "30",
+    "31",
+    "32"
+  ],
+  "assets": {
+    "01": {
+      "file": "b48db6df06395a3d3d2e2ce18cb2ce9bf471a7e52f934049e1d2aa97af11044b",
+      "scenery_file": "db4e3a84cc14c8c221bef10623f48dac9b46928c05fe1fd04fcd76aa7ffc4cf4"
+    },
+    "02": {
+      "file": "c5d6c3fbec7dd4aae5ac0572a1faea7434b59732dab4b43475dfe5099ff5d7fc",
+      "scenery_file": "9e1b583369c6d4a8245065910965110ceed68394d27bf0ee0d2a7adc9dabee18"
+    },
+    "03": {
+      "file": "e384aa779dd96695689bb2ce40d68b4f048b42568c1c371d190241ced52de64c",
+      "scenery_file": "3e1994c5703d5b218c0c3dcfd0f652282fbded6afd1bb25c26b4950ad350c86d"
+    },
+    "04": {
+      "file": "547bb759e34d4b95d2262bb94008902c35dd7fb3b0553f9eac15413f9997fe60",
+      "scenery_file": "d73fbf33bbb0a045dadf74f8856e814677c16fe05e2081387ecdd648c6efb0e5"
+    },
+    "05": {
+      "file": "0133e09434d472475ea1c2f01b1eb24bfc888252b144f83d14b7afa37b72b5a8",
+      "scenery_file": "2739cce3d1f13529670f6a0677e70c9cfa6b92d9f4691b5ac577740df6444461"
+    },
+    "06": {
+      "file": "a976844677b94c1fab3d15918f959e379831a2520e83a96dd2b5519b475c23f1",
+      "scenery_file": "11adebf6280541efc7f91b5848a55fbb974009cb29647938b9e898bfb0a000fa"
+    },
+    "07": {
+      "file": "31f57e4d66f64bf593a9335e8fe1194bc2530f38291c6465f25df3bb3a513b44",
+      "scenery_file": "0d8dbbb094af69c8bf89a0dcc5d4fae20697ae15aa815a9e5623786d4d65633a"
+    },
+    "08": {
+      "file": "4a1b14613843a8db384b87fabb57b8f9346c5290f18f4dae13800617a9d700a6",
+      "scenery_file": "ec344fde1c9840cb4e0e8d14e99effc22c7fb24aa7e51e8415eb9dfc45cfa44f"
+    },
+    "09": {
+      "file": "a7532339a2fddebab64544470f504f18b5f893cd480b5648b750da1623acc873",
+      "scenery_file": "e0ab74ac36c4416501cd6865cdf5abac0bea5b9c51d5a9cafcfdd20a22286410"
+    },
+    "10": {
+      "file": "bc5084c89bc1f00b689bd18ceb73527939234f61e4047c2216c70e89e90cbcbb",
+      "scenery_file": "fd11afb733556e15b9f4a28564f1a64c6f7669131045153b1450f731c358a257"
+    },
+    "11": {
+      "file": "ace0bb1fe4d89f475f4b178c554a7c626e54c0453f3135a7b983bdb93d9bcf85",
+      "scenery_file": "4a194ee39e0bae8e3fe7467af3b1205f2e5ff057f6919716f308902077ad17e5"
+    },
+    "12": {
+      "file": "c7f1ac3981d00457d61f4fbeab440cf810248894af10ad647b13bc80bdea7f80",
+      "scenery_file": "720a1c96efe5b2d7c999779d178c154cfc7d172faa2980e36515fd5871f5ceaa"
+    },
+    "13": {
+      "file": "67558d5c697161de1cda8b6ee43119a4e1d62ad132764b6039b9191346620c26",
+      "scenery_file": "3d55d0224628e6d78c257794d7b40d0e56ab71d71f9fd8e3e6e5d1e38cb87c58"
+    },
+    "14": {
+      "file": "1995347ff70b50f6932b8782d13f3d0f27137f33e9d1a935c5626de7eb085c39",
+      "scenery_file": "2739cce3d1f13529670f6a0677e70c9cfa6b92d9f4691b5ac577740df6444461"
+    },
+    "15": {
+      "file": "b55ac9af42ba71c34cde0f238b6536573a6e76ede52efacab1522e01ae850700",
+      "scenery_file": "7ca21f24896393c2f4b0628ee409cd9ef1c574fd54cba3eb36edf6b9a5c8c03b"
+    },
+    "16": {
+      "file": "7f8cbe393b27bd89afb077088737c935f116364d79ec75f3915015174c38bb86",
+      "scenery_file": "f4565e12d4ce46aa80c7186cd77e137756e4c36e9286183a989abfed8d1e2102"
+    },
+    "17": {
+      "file": "ae498bc4b32e2b9f233a7135868057411d898d23964a7595fc87f34884838e01",
+      "scenery_file": "e6b742685bdfe37bd7723d3fdd61d5c8821d99f988315d17d6a278e3b6ced8f3"
+    },
+    "18": {
+      "file": "114c81b830d98f5fc07033b6781b3de460c4b385fbbdf8240a32c40f116fde7b",
+      "scenery_file": "51ac1ef07537b3fe337cc9de9222b770e710d4fdfa8132407b9746ee2a1858df"
+    },
+    "19": {
+      "file": "076cfe76860a6c05a0ac31cfca24778b845566b894216e0eaf51fef4f247e948",
+      "scenery_file": "97e4e0df945acb691d873555749c44b8be656d15dfe4f44f392590cc961827e2"
+    },
+    "20": {
+      "file": "c63066048bed4125cc3cd25738165a822ccb40d0a9dc6b06e919aa0acb6cbb29",
+      "scenery_file": "cf0e656273c63f267548332c6925fc18f86bf2e69de38a47a6bf0fafafbaaf9a"
+    },
+    "21": {
+      "file": "a3c0a619d818dd330799c663b64bd457bdde92117a841994e9007babe3ac0212",
+      "scenery_file": "ad5c70fc512b85d0ab6141c7613bbd080a0412dd1149ca96c00abdecb9734251"
+    },
+    "22": {
+      "file": "c23be3fb3210d26f63d52aed36baf1f5affc5e249b56e3fb4a4712906719e058",
+      "scenery_file": "6bf9b266dae3afbf0d6cb919ed1abc0b533c4287ae1580a79491f50814bfdc76"
+    },
+    "23": {
+      "file": "1c532f20f510e6050af29d9cb55b3062a618dd3723a251cf3605ed761e8f908a",
+      "scenery_file": "f7397b6d70b8c6f2913016630d4cbc8f7bc54548e437468e6fe7733cca4a63af"
+    },
+    "24": {
+      "file": "29e86098d372ab56cda404085f720154ce3f1bbb92a9d1914abdd17bfeb9ff9f",
+      "scenery_file": "0c4a445fdcf5592c268a26481f63b6688ff855a7c031496cd8154071d66634e7"
+    },
+    "25": {
+      "file": "11b195ec4095331942751d25bcdf9825ad30d2ddd80cd1f8d41debd81bedbdcf",
+      "scenery_file": "4892bee342ba817df6776a35031c5793666768b2f2b2f57ea7aa2719681ebc4f"
+    },
+    "26": {
+      "file": "c27d7a2dd5f1a3564e05c63522aa701d86fe221ad9a131cc2c08bd37f5e5edcb",
+      "scenery_file": "c44640b165bcb87ec3c5cda78fa6b20d138e0d767fb562baefc740f6cce61faf"
+    },
+    "27": {
+      "file": "743f8dc7a77b28f66603fed155b97e405d4f9d5883e087a6531fb29f46105ccc",
+      "scenery_file": "9dad08cd5ccce71098c4ad12b8aeed3bf9d30ce11daccba2c022378a3d0c5516"
+    },
+    "28": {
+      "file": "52aa7a5351ff82322da86c8b36c76d3a0d867ea30fcf5b6e8ef9257c0b29ffb3",
+      "scenery_file": "bf583d082f98dc3a5278233546501c420245917d8b2a22ccced9ed3df891df55"
+    },
+    "29": {
+      "file": "ae709712dac11f43ca08fd54994a25d73684baded3faf481cea6571fa7c920d3",
+      "scenery_file": "73ec1a5ef6bd273197d2bdde61121568bc4308bd4e94c7a1096f361e3c6f1d3b"
+    },
+    "30": {
+      "file": "1670194b30dc403121132a642ca561f2d656810e6545cc86761409e0c982bb4a",
+      "scenery_file": "08a7fb075f87f3f6364e7e0dc4c7678b83cc6ffeafa8e46a0e4675c9d7fb66f7"
+    },
+    "31": {
+      "file": "85b0eaeb40b7dae68d693e321567a8ca9bed586e911668584ffdcc3ceb36120d",
+      "scenery_file": "f9819e605b70330d1e2eec6b080d6d84aeabb99068a4953b149b61672a51dd8b"
+    },
+    "32": {
+      "file": "2db7fd62630668039987013964926fbbc565c53001a0f620c53a8bab1f056f2e",
+      "scenery_file": "c19034a07b5467371198f0d5780005ae3fd90045b1339109f811584e4a5f192c"
+    }
+  },
+  "source": "Original Blender 32-route interpretive geometry, shared 1024 PBR texture atlas, 3 hero trim refinements, all raw export geometry validated.",
+  "atlas": {
+    "regional_albedo_atlas_5d70f7388b6c.png": "5d70f7388b6ca82fcd8ff19978324197fb770cebc5f32744c8d6c167ffd519f8",
+    "regional_normal_atlas_3e31de5fe934.png": "3e31de5fe93400be7df63b12426eca67af96d88f793cee145f0a0c2c20e83c8d",
+    "regional_roughness_atlas_d9eb81cb3712.png": "d9eb81cb37120fa7b5f3bb075550af73d26a6525570370b18983d436d7428106"
+  }
+}

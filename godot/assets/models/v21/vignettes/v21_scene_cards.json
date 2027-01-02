@@ -1,0 +1,382 @@
+{
+  "verified": true,
+  "cards": [
+    {
+      "event_id": "S22",
+      "route": "33",
+      "title": "Postcard from Kutch",
+      "level": "boarding",
+      "props": [
+        "v21_stage_33",
+        "v21_postcard_display",
+        "v21_stamp_case"
+      ],
+      "placements": {
+        "v21_stage_33": [
+          0,
+          0,
+          0
+        ],
+        "v21_postcard_display": [
+          -1.74,
+          0.999,
+          -0.04
+        ],
+        "v21_stamp_case": [
+          -1.13,
+          0.999,
+          0.03
+        ]
+      },
+      "roles": [
+        "P33"
+      ],
+      "clips": {
+        "P33": "arrange_flowers"
+      },
+      "caption": "Aditi pauses near the postcard stand with her small floral bundle.",
+      "stage_caption": "A postcard and stamp case wait at a little platform souvenir stand. A traveller pauses to look.",
+      "actor_positions": [
+        [
+          0.25,
+          0,
+          0.7
+        ]
+      ],
+      "actor_yaws": [
+        0.32
+      ],
+      "role_clip_verified": true
+    },
+    {
+      "event_id": "S23",
+      "route": "34",
+      "title": "The rain clears",
+      "level": "boarding",
+      "props": [
+        "v21_stage_34",
+        "v21_open_umbrella",
+        "v21_rain_pitcher"
+      ],
+      "placements": {
+        "v21_stage_34": [
+          0,
+          0,
+          0
+        ],
+        "v21_open_umbrella": [
+          -2.19,
+          0,
+          -0.76
+        ],
+        "v21_rain_pitcher": [
+          -1.58,
+          0.501,
+          -0.12
+        ]
+      },
+      "roles": [
+        "P34"
+      ],
+      "clips": {
+        "P34": "check_delivery"
+      },
+      "caption": "Farid checks his phone as the rain clears outside the stone shelter.",
+      "stage_caption": "Travellers wait under the stone shelter beside an umbrella and a water pitcher.",
+      "actor_positions": [
+        [
+          0.25,
+          0,
+          0.7
+        ]
+      ],
+      "actor_yaws": [
+        0.32
+      ],
+      "role_clip_verified": true
+    },
+    {
+      "event_id": "S24",
+      "route": "35",
+      "title": "A borrowed map",
+      "level": "boarding",
+      "props": [
+        "v21_stage_35",
+        "v21_folded_travel_folio",
+        "v21_travel_notebook"
+      ],
+      "placements": {
+        "v21_stage_35": [
+          0,
+          0,
+          0
+        ],
+        "v21_folded_travel_folio": [
+          -1.74,
+          0.972,
+          -0.08
+        ],
+        "v21_travel_notebook": [
+          -1.15,
+          0.972,
+          -0.09
+        ]
+      },
+      "roles": [
+        "P35"
+      ],
+      "clips": {
+        "P35": "gesture"
+      },
+      "caption": "Meena gestures by an illustrated travel-notes stand.",
+      "stage_caption": "A traveller pauses over a folded, imaginary travel sketch and a little notebook.",
+      "actor_positions": [
+        [
+          0.25,
+          0,
+          0.7
+        ]
+      ],
+      "actor_yaws": [
+        0.32
+      ],
+      "role_clip_verified": true
+    },
+    {
+      "event_id": "S25",
+      "route": "36",
+      "title": "Snack break",
+      "level": "boarding",
+      "props": [
+        "v21_stage_36",
+        "v21_snack_plate",
+        "v21_steel_stack"
+      ],
+      "placements": {
+        "v21_stage_36": [
+          0,
+          0,
+          0
+        ],
+        "v21_snack_plate": [
+          -1.77,
+          0.992,
+          -0.1
+        ],
+        "v21_steel_stack": [
+          -1.16,
+          0.99,
+          -0.13
+        ]
+      },
+      "roles": [
+        "P39"
+      ],
+      "clips": {
+        "P39": "read_book"
+      },
+      "caption": "Dinesh takes a quiet reading break beside a snack stall.",
+      "stage_caption": "A platform snack stall offers a chance to rest and share a bite before travelling.",
+      "actor_positions": [
+        [
+          0.25,
+          0,
+          0.7
+        ]
+      ],
+      "actor_yaws": [
+        0.32
+      ],
+      "role_clip_verified": true
+    },
+    {
+      "event_id": "S26",
+      "route": "37",
+      "title": "Window to the valley",
+      "level": "journey",
+      "props": [
+        "v21_stage_37",
+        "v21_compact_camera",
+        "v21_open_sketchbook"
+      ],
+      "placements": {
+        "v21_stage_37": [
+          0,
+          0,
+          0
+        ],
+        "v21_compact_camera": [
+          -1.73,
+          0.862,
+          -0.1
+        ],
+        "v21_open_sketchbook": [
+          -1.2,
+          0.862,
+          -0.04
+        ]
+      },
+      "roles": [
+        "P36"
+      ],
+      "clips": {
+        "P36": "take_photo"
+      },
+      "caption": "Tashi enjoys the valley view with a camera in a fictional open-front carriage set.",
+      "stage_caption": "At an open-front fictional carriage display, a traveller admires the valley and a travel sketch.",
+      "actor_positions": [
+        [
+          0.25,
+          0,
+          0.7
+        ]
+      ],
+      "actor_yaws": [
+        0.32
+      ],
+      "role_clip_verified": true
+    },
+    {
+      "event_id": "S27",
+      "route": "38",
+      "title": "Sea breeze",
+      "level": "arrival",
+      "props": [
+        "v21_stage_38",
+        "v21_woven_sunhat",
+        "v21_shell_basket"
+      ],
+      "placements": {
+        "v21_stage_38": [
+          0,
+          0,
+          0
+        ],
+        "v21_woven_sunhat": [
+          -1.76,
+          0.505,
+          0.01
+        ],
+        "v21_shell_basket": [
+          -1.27,
+          0.505,
+          -0.0
+        ]
+      },
+      "roles": [
+        "P37"
+      ],
+      "clips": {
+        "P37": "check_watch"
+      },
+      "caption": "Noor checks the time by a breezy coastal station bench.",
+      "stage_caption": "A sunhat and a basket rest on a station bench in a coastal pavilion.",
+      "actor_positions": [
+        [
+          0.25,
+          0,
+          0.7
+        ]
+      ],
+      "actor_yaws": [
+        0.32
+      ],
+      "role_clip_verified": true
+    },
+    {
+      "event_id": "S28",
+      "route": "39",
+      "title": "Books before the train",
+      "level": "boarding",
+      "props": [
+        "v21_stage_39",
+        "v21_paperback_stack",
+        "v21_canvas_book_bag"
+      ],
+      "placements": {
+        "v21_stage_39": [
+          0,
+          0,
+          0
+        ],
+        "v21_paperback_stack": [
+          -1.8,
+          0.951,
+          -0.06
+        ],
+        "v21_canvas_book_bag": [
+          -0.87,
+          0,
+          -0.12
+        ]
+      },
+      "roles": [
+        "P38"
+      ],
+      "clips": {
+        "P38": "adjust_strap"
+      },
+      "caption": "Kiran adjusts his instrument strap beside a station bookshop.",
+      "stage_caption": "A browsing moment at a tiny station bookshop with books and a cloth bag.",
+      "actor_positions": [
+        [
+          0.25,
+          0,
+          0.7
+        ]
+      ],
+      "actor_yaws": [
+        0.32
+      ],
+      "role_clip_verified": true
+    },
+    {
+      "event_id": "S29",
+      "route": "40",
+      "title": "A handmade keepsake",
+      "level": "arrival",
+      "props": [
+        "v21_stage_40",
+        "v21_craft_basket",
+        "v21_unlit_clay_lamps"
+      ],
+      "placements": {
+        "v21_stage_40": [
+          0,
+          0,
+          0
+        ],
+        "v21_craft_basket": [
+          -1.82,
+          0.999,
+          -0.01
+        ],
+        "v21_unlit_clay_lamps": [
+          -1.12,
+          0.999,
+          -0.01
+        ]
+      },
+      "roles": [
+        "P40"
+      ],
+      "clips": {
+        "P40": "adjust_basket"
+      },
+      "caption": "Tara adjusts her basket at a riverside craft pavilion.",
+      "stage_caption": "A traveller pauses at a riverside craft stall where a basket and unlit clay lamps are displayed.",
+      "actor_positions": [
+        [
+          0.25,
+          0,
+          0.7
+        ]
+      ],
+      "actor_yaws": [
+        0.32
+      ],
+      "role_clip_verified": true
+    }
+  ],
+  "note": "Original Blender stage + verified role clip; fixed props and descriptive editorial captions, not physical contact simulation"
+}

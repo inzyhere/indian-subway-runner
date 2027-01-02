@@ -3,7 +3,10 @@ extends RefCounted
 const VERSION := 3
 const RailPass = preload("res://scripts/save/rail_pass.gd")
 const PlayerSelection = preload("res://scripts/save/player_selection.gd")
+const RosterV19=preload("res://scripts/world/character_roster_v19.gd")
+const GearCatalog=preload("res://scripts/world/gear_catalog.gd")
 const RunGeneration = preload("res://scripts/world/run_generation.gd")
+const Chapters=preload("res://scripts/world/rail_chapter_catalog.gd")
 const MAX_COUNT := 1000000000
 const MAX_BOXES := 128
 const MAX_BYTES := 128 * 1024
@@ -28,16 +31,19 @@ func _init(root: String = "user://") -> void:
 static func defaults() -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	return {
+	var initial:Dictionary={
 		"best_score": 0, "best_distance_m": 0, "runs": 0,
 		"coins_total": 0, "coins_wallet": 0, "skin_tokens": 0, "headstarts": 0,
 		"owned_outfits": ["classic","aarav","meera","anaya"], "selected_outfit": "classic",
+		"owned_boards":[GearCatalog.DEFAULT_BOARD],"selected_board":GearCatalog.DEFAULT_BOARD,
 		"magnet_level": 0, "pending_boxes": [], "last_reveal": {},
 		"seed": rng.randi(), "next_box_id": 1, "next_run_id": 1,
 		"active_run": 0, "last_finished_run": 0, "active_headstart": false, "music": true, "effects": true,
 		"voices":true,"music_volume":100,"effects_volume":100,"voice_volume":100,"graphics_quality":"medium","subtitles":"off","haptics":true,"story_seen":false,
 		"passport":RailPass.empty(), "recent_generations":[]
 	}
+	if Chapters.enabled():initial=Chapters.normalize(initial)
+	return RosterV19.migrate_payload(initial) if RosterV19.verified_ready() else initial
 
 static func _whole(n: Variant, maximum: int = MAX_COUNT) -> bool:
 	return (n is int or n is float) and is_finite(float(n)) and float(n) == floor(float(n)) and float(n) >= 0.0 and float(n) <= float(maximum)
@@ -71,7 +77,7 @@ static func valid_preference(key:String,value:Variant)->bool:
 		_: return false
 
 static func _valid_payload(value: Variant) -> bool:
-	if not value is Dictionary:
+	if not value is Dictionary or not Chapters.state_valid(value):
 		return false
 	for key: String in PREFERENCE_DEFAULTS:
 		if value.has(key) and not valid_preference(key,value[key]):
@@ -111,6 +117,15 @@ static func _valid_payload(value: Variant) -> bool:
 		seen[id] = true
 	if not owned.has(value.get("selected_outfit")):
 		return false
+	# Optional additive v3 cosmetic collection; old saves migrate safely.
+	var boards:Variant=value.get("owned_boards",[GearCatalog.DEFAULT_BOARD])
+	var selected_board:Variant=value.get("selected_board",GearCatalog.DEFAULT_BOARD)
+	if not boards is Array or boards.size()>GearCatalog.BOARD_COUNT or not boards.has(GearCatalog.DEFAULT_BOARD) or not selected_board is String or not boards.has(selected_board):
+		return false
+	var deck_seen:Dictionary={}
+	for deck in boards:
+		if not deck is String or not GearCatalog.valid(deck) or deck_seen.has(deck):return false
+		deck_seen[deck]=true
 	var boxes: Variant = value.get("pending_boxes")
 	var reveal: Variant = value.get("last_reveal")
 	if not boxes is Array or boxes.size() > MAX_BOXES or not reveal is Dictionary:
@@ -127,8 +142,11 @@ static func _valid_payload(value: Variant) -> bool:
 ## JSON decodes numbers as float; validate first, then normalize counters.
 static func _normalize_payload(value: Dictionary) -> Dictionary:
 	var result := value.duplicate(true)
+	if Chapters.enabled():result=Chapters.normalize(result)
 	result.passport=RailPass.normalize(result.passport) if result.has("passport") else RailPass.empty()
 	result["recent_generations"]=result.get("recent_generations",[])
+	result["owned_boards"]=result.get("owned_boards",[GearCatalog.DEFAULT_BOARD])
+	result["selected_board"]=result.get("selected_board",GearCatalog.DEFAULT_BOARD)
 	for row in result["recent_generations"]:
 		for field in ["version","seed","station","formation"]: row[field]=int(row[field])
 	for key:String in PREFERENCE_DEFAULTS:
@@ -138,7 +156,9 @@ static func _normalize_payload(value: Dictionary) -> Dictionary:
 	for key:String in ["music_volume","effects_volume","voice_volume"]:
 		result[key]=int(result[key])
 	# Additive free base roster for validated old saves; preserve paid IDs.
-	for id in FREE_ROSTER:
+	if RosterV19.verified_ready():
+		result=RosterV19.migrate_payload(result)
+	for id in FREE_ROSTER if not RosterV19.verified_ready() else []:
 		if not result["owned_outfits"].has(id) and result["owned_outfits"].size()<256:
 			result["owned_outfits"].append(id)
 	for key: String in ["best_score", "best_distance_m", "runs", "coins_total", "coins_wallet", "skin_tokens", "headstarts", "next_box_id", "next_run_id", "active_run", "last_finished_run", "seed", "magnet_level"]:
@@ -189,6 +209,7 @@ func _read_slot(path: String) -> Dictionary:
 
 func load_progress() -> Dictionary:
 	if memory_only:
+		if RosterV19.verified_ready():data=RosterV19.migrate_payload(data)
 		return data.duplicate(true)
 	data = defaults()
 	generation = 0
@@ -211,14 +232,21 @@ func load_progress() -> Dictionary:
 	elif bad:
 		recovery = "backup_recovered" if active_slot >= 0 else "both_unreadable"
 		read_only = active_slot < 0
+	elif active_slot < 0:
+		# A preferences-only install or deleted progress journal can keep a
+		# known free identity. Locked entitlements require a valid journal.
+		# Don't overwrite/repair a corrupt or future-version journal.
+		data["selected_outfit"]=PlayerSelection.recover_missing_journal(directory,data["owned_outfits"])
 	selected_runner()
 	return data.duplicate(true)
 
 ## Recheck the stable ConfigFile preference every run; ownership remains journal-authoritative.
 func selected_runner()->String:
+	if RosterV19.verified_ready() and (not data.get("owned_outfits",[]).has("r01") or not data.get("owned_outfits",[]).has("r02") or not RosterV19.has(String(data.get("selected_outfit","")))):
+		data=RosterV19.migrate_payload(data)
 	if memory_only:
 		var candidate:=String(data.get("selected_outfit","classic"))
-		return candidate if PlayerSelection.valid_outfit(candidate,data.get("owned_outfits",[])) else PlayerSelection.DEFAULT_OUTFIT
+		return candidate if PlayerSelection.valid_outfit(candidate,data.get("owned_outfits",[])) else PlayerSelection.default_outfit()
 	return PlayerSelection.resolve(data,directory,not read_only)
 
 func commit(next: Dictionary) -> bool:
@@ -310,6 +338,7 @@ func begin_run(use_headstart: bool = false, settings: Dictionary = {}, generatio
 		next.passport.armed=0
 		next.passport.booster-=1
 		next["active_booster"]=true
+	if Chapters.enabled():next["active_chapter"]=Chapters.selected(next,Chapters.available_ids())
 	next["active_headstart"] = use_headstart
 	if use_headstart:
 		next["headstarts"] = int(next["headstarts"]) - 1
@@ -328,8 +357,12 @@ static func reward_for(seed_value: int, id: int) -> Dictionary:
 	elif draw >= 78 and draw < 83:
 		amount = 5000
 	elif draw >= 83 and draw < 93:
-		kind = "skin_tokens"
-		amount = 1
+		if RosterV19.verified_ready():
+			# The new roster uses earned coins only; never generate unusable new tokens.
+			amount=1500
+		else:
+			kind = "skin_tokens"
+			amount = 1
 	elif draw >= 93:
 		kind = "headstarts"
 		amount = 1
@@ -352,6 +385,7 @@ func finish_run(score: int, distance: float, coins: int, gifts: int, run_id: int
 	if not stats.is_empty():
 		if not RailPass.Rules.MODES.has(stats.get("mode")) or not RailPass._num(stats.get("stamp"),7): return false
 		RailPass.record(next,stats,clampi(int(distance),0,MAX_COUNT),clampi(coins,0,MAX_COUNT),clampi(score,0,MAX_COUNT))
+	if Chapters.enabled():next=Chapters.record_finish(next,distance)
 	return commit(next)
 
 func _finished_candidate(score: int, distance: float, coins: int, gifts: int, settings: Dictionary) -> Dictionary:
@@ -412,6 +446,10 @@ func acknowledge_box() -> bool:
 
 # Override price only from vetted catalogue; default preserves original four IDs.
 static func purchase_candidate(current: Dictionary, id: String, catalogue_cost: int = -1) -> Dictionary:
+	if RosterV19.has(id):
+		if not RosterV19.verified_ready() or not _valid_payload(current):return {}
+		return RosterV19.purchase_candidate(RosterV19.migrate_payload(current),id,catalogue_cost)
+	if RosterV19.verified_ready():return {}
 	var cost := catalogue_cost if catalogue_cost >= 0 else int(OUTFIT_COSTS.get(id, -1))
 	if not _valid_payload(current) or not _valid_id(id) or cost < 0 or cost > MAX_COUNT or current["owned_outfits"].has(id):
 		return {}
@@ -424,6 +462,7 @@ static func purchase_candidate(current: Dictionary, id: String, catalogue_cost: 
 	return next
 
 static func select_candidate(current: Dictionary, id: String) -> Dictionary:
+	if RosterV19.verified_ready() and not RosterV19.has(id):return {}
 	if not _valid_payload(current) or not current["owned_outfits"].has(id):
 		return {}
 	var next := current.duplicate(true)
@@ -445,6 +484,23 @@ func purchase_skin(id: String, cost: int) -> bool:
 func select_skin(id: String) -> bool:
 	return select_outfit(id)
 
+static func board_candidate(current:Dictionary,id:String,buy:bool)->Dictionary:
+	if not _valid_payload(current) or not GearCatalog.valid(id):return {}
+	var next:=_normalize_payload(current)
+	var owned:Array=next["owned_boards"]
+	if buy:
+		var cost:=GearCatalog.price(id)
+		if owned.has(id) or cost<0 or int(next["coins_wallet"])<cost:return {}
+		next["coins_wallet"]=int(next["coins_wallet"])-cost
+		owned.append(id)
+	elif not owned.has(id):return {}
+	next["selected_board"]=id
+	return next
+
+func equip_board(id:String,buy:bool=false)->bool:
+	var next:=board_candidate(data,id,buy)
+	return not next.is_empty() and commit(next)
+
 func upgrade_magnet(cost: int) -> bool:
 	if int(data["magnet_level"]) >= 5 or cost < 0 or int(data["coins_wallet"]) < cost:
 		return false
@@ -454,6 +510,7 @@ func upgrade_magnet(cost: int) -> bool:
 	return commit(next)
 
 func redeem_skin_token(id: String) -> bool:
+	if RosterV19.has(id) or RosterV19.verified_ready():return false
 	if not _valid_id(id) or data["owned_outfits"].has(id) or int(data["skin_tokens"]) < 1 or data["owned_outfits"].size() >= 256:
 		return false
 	var next := data.duplicate(true)

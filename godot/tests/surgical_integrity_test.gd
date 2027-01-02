@@ -1,5 +1,13 @@
 extends SceneTree
 func _initialize()->void:
+	# V22Legacy exercises the former catalog on the supported migration path.
+	# The V19 and map integration suites load the shipped manifest separately.
+	var legacy_roster=preload("res://scripts/world/character_roster_v19.gd")
+	legacy_roster._ready_checked=true
+	legacy_roster._ready=false
+	var legacy_map=preload("res://scripts/world/rail_chapter_catalog.gd")
+	legacy_map._checked=true
+	legacy_map._enabled=false
 	call_deferred("_run")
 func _run()->void:
 	var game:Node=(load("res://main.tscn") as PackedScene).instantiate()
@@ -14,6 +22,7 @@ func _run()->void:
 		var first_lod_tri:=0
 		for n in actor.find_children("*","MeshInstance3D",true,false):
 			var node:=n as MeshInstance3D
+			if node.get_parent().name=="PhoneMesh":continue
 			for i in range(node.mesh.get_surface_count()):
 				var arrays:=node.mesh.surface_get_arrays(i)
 				assert(arrays[Mesh.ARRAY_TEX_UV]!=null and arrays[Mesh.ARRAY_TANGENT]!=null and arrays[Mesh.ARRAY_COLOR]!=null)

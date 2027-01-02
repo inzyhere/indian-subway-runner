@@ -1,0 +1,1216 @@
+{
+  "schema_version": 1,
+  "fictional_decorative": true,
+  "routes": {
+    "33": {
+      "station": [
+        "v21_station_jali_shelter",
+        "v21_station_terracotta_waterstand",
+        "v21_station_fabric_awning"
+      ],
+      "vegetation": [
+        "tree_thorn",
+        "crop_drygrass"
+      ],
+      "ground": [
+        "ground_dry_field"
+      ],
+      "road": [
+        "v21_road_tanker"
+      ],
+      "wildlife": [
+        "animal_goat",
+        "animal_myna"
+      ],
+      "variants": [
+        {
+          "id": "long_passenger",
+          "unit_count": 13,
+          "logical_count": 13,
+          "units": [
+            {
+              "asset_id": "loco_wap7",
+              "pitch_m": 21.07
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            }
+          ],
+          "length_pitch_total_m": 310.51
+        },
+        {
+          "id": "heritage_visual",
+          "unit_count": 4,
+          "logical_count": 4,
+          "units": [
+            {
+              "asset_id": "v21_loco_broad_steam",
+              "pitch_m": 10.85
+            },
+            {
+              "asset_id": "coach_icf_unreserved",
+              "pitch_m": 22.38
+            },
+            {
+              "asset_id": "coach_icf_sleeper",
+              "pitch_m": 22.38
+            },
+            {
+              "asset_id": "coach_icf_unreserved",
+              "pitch_m": 22.38
+            }
+          ],
+          "length_pitch_total_m": 77.99
+        },
+        {
+          "id": "steel_delivery",
+          "unit_count": 15,
+          "logical_count": 15,
+          "units": [
+            {
+              "asset_id": "v21_loco_shunter",
+              "pitch_m": 13.0
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "freight_covered",
+              "pitch_m": 14.57
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "freight_covered",
+              "pitch_m": 14.57
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "freight_covered",
+              "pitch_m": 14.57
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "freight_covered",
+              "pitch_m": 14.57
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "freight_covered",
+              "pitch_m": 14.57
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "freight_covered",
+              "pitch_m": 14.57
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "freight_covered",
+              "pitch_m": 14.57
+            }
+          ],
+          "length_pitch_total_m": 216.14
+        }
+      ]
+    },
+    "34": {
+      "station": [
+        "v21_station_public_bookstall",
+        "v21_station_terracotta_waterstand",
+        "v21_station_flower_cart"
+      ],
+      "vegetation": [
+        "v21_vegetation_tamarind_tree",
+        "v21_vegetation_banyan_roots"
+      ],
+      "ground": [
+        "ground_basalt"
+      ],
+      "road": [
+        "road_auto_rickshaw"
+      ],
+      "wildlife": [
+        "v21_animal_langur",
+        "v21_animal_parakeet"
+      ],
+      "variants": [
+        {
+          "id": "mixed_passenger",
+          "unit_count": 13,
+          "logical_count": 13,
+          "units": [
+            {
+              "asset_id": "loco_wap5",
+              "pitch_m": 19.57
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            }
+          ],
+          "length_pitch_total_m": 309.01
+        },
+        {
+          "id": "scenic_heritage",
+          "unit_count": 4,
+          "logical_count": 4,
+          "units": [
+            {
+              "asset_id": "v21_loco_steam_tender",
+              "pitch_m": 15.75
+            },
+            {
+              "asset_id": "coach_icf_unreserved",
+              "pitch_m": 22.38
+            },
+            {
+              "asset_id": "coach_icf_sleeper",
+              "pitch_m": 22.38
+            },
+            {
+              "asset_id": "coach_icf_unreserved",
+              "pitch_m": 22.38
+            }
+          ],
+          "length_pitch_total_m": 82.89
+        },
+        {
+          "id": "observation_art",
+          "unit_count": 4,
+          "logical_count": 4,
+          "units": [
+            {
+              "asset_id": "v21_loco_broad_steam",
+              "pitch_m": 10.85
+            },
+            {
+              "asset_id": "v21_coach_dome_observation",
+              "pitch_m": 17.22
+            },
+            {
+              "asset_id": "coach_icf_unreserved",
+              "pitch_m": 22.38
+            },
+            {
+              "asset_id": "v21_coach_dome_observation",
+              "pitch_m": 17.22
+            }
+          ],
+          "length_pitch_total_m": 67.67
+        }
+      ]
+    },
+    "35": {
+      "station": [
+        "v21_station_fruit_handbarrow",
+        "v21_station_suitcase_stack",
+        "v21_station_jali_shelter"
+      ],
+      "vegetation": [
+        "v21_vegetation_mango_tree",
+        "v21_vegetation_tamarind_tree"
+      ],
+      "ground": [
+        "ground_dry_field"
+      ],
+      "road": [
+        "road_tractor"
+      ],
+      "wildlife": [
+        "animal_peacock",
+        "animal_goat"
+      ],
+      "variants": [
+        {
+          "id": "passenger",
+          "unit_count": 13,
+          "logical_count": 13,
+          "units": [
+            {
+              "asset_id": "loco_wap7",
+              "pitch_m": 21.07
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            }
+          ],
+          "length_pitch_total_m": 310.51
+        },
+        {
+          "id": "car_carrier",
+          "unit_count": 19,
+          "logical_count": 19,
+          "units": [
+            {
+              "asset_id": "v21_loco_shunter",
+              "pitch_m": 13.0
+            },
+            {
+              "asset_id": "v21_wagon_car_carrier",
+              "pitch_m": 17.2
+            },
+            {
+              "asset_id": "freight_covered",
+              "pitch_m": 14.57
+            },
+            {
+              "asset_id": "v21_wagon_car_carrier",
+              "pitch_m": 17.2
+            },
+            {
+              "asset_id": "freight_covered",
+              "pitch_m": 14.57
+            },
+            {
+              "asset_id": "v21_wagon_car_carrier",
+              "pitch_m": 17.2
+            },
+            {
+              "asset_id": "freight_covered",
+              "pitch_m": 14.57
+            },
+            {
+              "asset_id": "v21_wagon_car_carrier",
+              "pitch_m": 17.2
+            },
+            {
+              "asset_id": "freight_covered",
+              "pitch_m": 14.57
+            },
+            {
+              "asset_id": "v21_wagon_car_carrier",
+              "pitch_m": 17.2
+            },
+            {
+              "asset_id": "freight_covered",
+              "pitch_m": 14.57
+            },
+            {
+              "asset_id": "v21_wagon_car_carrier",
+              "pitch_m": 17.2
+            },
+            {
+              "asset_id": "freight_covered",
+              "pitch_m": 14.57
+            },
+            {
+              "asset_id": "v21_wagon_car_carrier",
+              "pitch_m": 17.2
+            },
+            {
+              "asset_id": "freight_covered",
+              "pitch_m": 14.57
+            },
+            {
+              "asset_id": "v21_wagon_car_carrier",
+              "pitch_m": 17.2
+            },
+            {
+              "asset_id": "freight_covered",
+              "pitch_m": 14.57
+            },
+            {
+              "asset_id": "v21_wagon_car_carrier",
+              "pitch_m": 17.2
+            },
+            {
+              "asset_id": "freight_covered",
+              "pitch_m": 14.57
+            }
+          ],
+          "length_pitch_total_m": 298.93
+        }
+      ]
+    },
+    "36": {
+      "station": [
+        "v21_station_milk_crates",
+        "v21_station_public_bookstall",
+        "v21_station_fabric_awning",
+        "v21_station_suitcase_stack"
+      ],
+      "vegetation": [
+        "v21_vegetation_banyan_roots",
+        "v21_vegetation_mango_tree"
+      ],
+      "ground": [
+        "ground_dry_field"
+      ],
+      "road": [
+        "v21_road_school_van"
+      ],
+      "wildlife": [
+        "animal_cattle",
+        "animal_peahen"
+      ],
+      "variants": [
+        {
+          "id": "commuter",
+          "unit_count": 5,
+          "logical_count": 5,
+          "units": [
+            {
+              "asset_id": "v21_unit_metro_articulated",
+              "pitch_m": 19.98
+            },
+            {
+              "asset_id": "v21_unit_metro_articulated",
+              "pitch_m": 19.98
+            },
+            {
+              "asset_id": "v21_unit_metro_articulated",
+              "pitch_m": 19.98
+            },
+            {
+              "asset_id": "v21_unit_metro_articulated",
+              "pitch_m": 19.98
+            },
+            {
+              "asset_id": "v21_unit_metro_articulated",
+              "pitch_m": 19.98
+            }
+          ],
+          "length_pitch_total_m": 99.9
+        },
+        {
+          "id": "intercity",
+          "unit_count": 13,
+          "logical_count": 13,
+          "units": [
+            {
+              "asset_id": "loco_wap5",
+              "pitch_m": 19.57
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            }
+          ],
+          "length_pitch_total_m": 309.01
+        },
+        {
+          "id": "freight",
+          "unit_count": 13,
+          "logical_count": 13,
+          "units": [
+            {
+              "asset_id": "v21_loco_shunter",
+              "pitch_m": 13.0
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "freight_open",
+              "pitch_m": 13.57
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "freight_open",
+              "pitch_m": 13.57
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "freight_open",
+              "pitch_m": 13.57
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "freight_open",
+              "pitch_m": 13.57
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "freight_open",
+              "pitch_m": 13.57
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "freight_open",
+              "pitch_m": 13.57
+            }
+          ],
+          "length_pitch_total_m": 181.12
+        }
+      ]
+    },
+    "37": {
+      "station": [
+        "v21_station_bamboo_basketstall",
+        "v21_station_roof_tank",
+        "v21_station_fruit_handbarrow"
+      ],
+      "vegetation": [
+        "v21_vegetation_bamboo_clump",
+        "v21_vegetation_mangrove"
+      ],
+      "ground": [
+        "ground_wet"
+      ],
+      "road": [
+        "road_van"
+      ],
+      "wildlife": [
+        "v21_animal_water_buffalo",
+        "v21_animal_kingfisher"
+      ],
+      "variants": [
+        {
+          "id": "passenger",
+          "unit_count": 13,
+          "logical_count": 13,
+          "units": [
+            {
+              "asset_id": "loco_wap7",
+              "pitch_m": 21.07
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            }
+          ],
+          "length_pitch_total_m": 310.51
+        },
+        {
+          "id": "heritage_narrow_art",
+          "unit_count": 1,
+          "logical_count": 1,
+          "units": [
+            {
+              "asset_id": "v21_loco_narrow_diesel",
+              "pitch_m": 10.1
+            }
+          ],
+          "length_pitch_total_m": 10.1
+        }
+      ]
+    },
+    "38": {
+      "station": [
+        "v21_station_flower_cart",
+        "v21_station_fabric_awning",
+        "v21_station_terracotta_waterstand"
+      ],
+      "vegetation": [
+        "v21_vegetation_mangrove",
+        "palm_coconut"
+      ],
+      "ground": [
+        "ground_wet"
+      ],
+      "road": [
+        "v21_road_fishing_cart"
+      ],
+      "wildlife": [
+        "v21_animal_kingfisher",
+        "animal_egret"
+      ],
+      "variants": [
+        {
+          "id": "coastal_intercity",
+          "unit_count": 17,
+          "logical_count": 17,
+          "units": [
+            {
+              "asset_id": "loco_wap7",
+              "pitch_m": 21.07
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            }
+          ],
+          "length_pitch_total_m": 406.99
+        },
+        {
+          "id": "panorama",
+          "unit_count": 4,
+          "logical_count": 4,
+          "units": [
+            {
+              "asset_id": "v21_loco_steam_tender",
+              "pitch_m": 15.75
+            },
+            {
+              "asset_id": "v21_coach_dome_observation",
+              "pitch_m": 17.22
+            },
+            {
+              "asset_id": "coach_icf_unreserved",
+              "pitch_m": 22.38
+            },
+            {
+              "asset_id": "v21_coach_dome_observation",
+              "pitch_m": 17.22
+            }
+          ],
+          "length_pitch_total_m": 72.57
+        }
+      ]
+    },
+    "39": {
+      "station": [
+        "v21_station_suitcase_stack",
+        "v21_station_roof_tank",
+        "v21_station_milk_crates"
+      ],
+      "vegetation": [
+        "tree_neem",
+        "shrub_thorn_scrub"
+      ],
+      "ground": [
+        "ground_ballast",
+        "ground_basalt"
+      ],
+      "road": [
+        "v21_road_tanker"
+      ],
+      "wildlife": [],
+      "variants": [
+        {
+          "id": "freight_carrier",
+          "unit_count": 25,
+          "logical_count": 25,
+          "units": [
+            {
+              "asset_id": "v21_loco_shunter",
+              "pitch_m": 13.0
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "v21_wagon_car_carrier",
+              "pitch_m": 17.2
+            },
+            {
+              "asset_id": "freight_open",
+              "pitch_m": 13.57
+            },
+            {
+              "asset_id": "freight_hopper",
+              "pitch_m": 13.37
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "v21_wagon_car_carrier",
+              "pitch_m": 17.2
+            },
+            {
+              "asset_id": "freight_open",
+              "pitch_m": 13.57
+            },
+            {
+              "asset_id": "freight_hopper",
+              "pitch_m": 13.37
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "v21_wagon_car_carrier",
+              "pitch_m": 17.2
+            },
+            {
+              "asset_id": "freight_open",
+              "pitch_m": 13.57
+            },
+            {
+              "asset_id": "freight_hopper",
+              "pitch_m": 13.37
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "v21_wagon_car_carrier",
+              "pitch_m": 17.2
+            },
+            {
+              "asset_id": "freight_open",
+              "pitch_m": 13.57
+            },
+            {
+              "asset_id": "freight_hopper",
+              "pitch_m": 13.37
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "v21_wagon_car_carrier",
+              "pitch_m": 17.2
+            },
+            {
+              "asset_id": "freight_open",
+              "pitch_m": 13.57
+            },
+            {
+              "asset_id": "freight_hopper",
+              "pitch_m": 13.37
+            },
+            {
+              "asset_id": "v21_wagon_flat_steel",
+              "pitch_m": 14.45
+            },
+            {
+              "asset_id": "v21_wagon_car_carrier",
+              "pitch_m": 17.2
+            },
+            {
+              "asset_id": "freight_open",
+              "pitch_m": 13.57
+            },
+            {
+              "asset_id": "freight_hopper",
+              "pitch_m": 13.37
+            }
+          ],
+          "length_pitch_total_m": 364.54
+        },
+        {
+          "id": "passenger",
+          "unit_count": 13,
+          "logical_count": 13,
+          "units": [
+            {
+              "asset_id": "loco_wap7",
+              "pitch_m": 21.07
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            }
+          ],
+          "length_pitch_total_m": 310.51
+        }
+      ]
+    },
+    "40": {
+      "station": [
+        "v21_station_bamboo_basketstall",
+        "v21_station_public_bookstall",
+        "v21_station_fruit_handbarrow",
+        "v21_station_flower_cart"
+      ],
+      "vegetation": [
+        "v21_vegetation_bamboo_clump",
+        "v21_vegetation_mangrove",
+        "v21_vegetation_banyan_roots"
+      ],
+      "ground": [
+        "ground_wet"
+      ],
+      "road": [
+        "v21_road_fishing_cart"
+      ],
+      "wildlife": [
+        "v21_animal_water_buffalo",
+        "v21_animal_kingfisher",
+        "v21_animal_parakeet"
+      ],
+      "variants": [
+        {
+          "id": "river_intercity",
+          "unit_count": 19,
+          "logical_count": 19,
+          "units": [
+            {
+              "asset_id": "loco_wap5",
+              "pitch_m": 19.57
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_sleeper",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            },
+            {
+              "asset_id": "coach_lhb_general",
+              "pitch_m": 24.12
+            }
+          ],
+          "length_pitch_total_m": 453.73
+        },
+        {
+          "id": "slow_coast",
+          "unit_count": 4,
+          "logical_count": 4,
+          "units": [
+            {
+              "asset_id": "v21_loco_steam_tender",
+              "pitch_m": 15.75
+            },
+            {
+              "asset_id": "coach_icf_unreserved",
+              "pitch_m": 22.38
+            },
+            {
+              "asset_id": "coach_icf_sleeper",
+              "pitch_m": 22.38
+            },
+            {
+              "asset_id": "coach_icf_unreserved",
+              "pitch_m": 22.38
+            }
+          ],
+          "length_pitch_total_m": 82.89
+        },
+        {
+          "id": "local_art",
+          "unit_count": 4,
+          "logical_count": 4,
+          "units": [
+            {
+              "asset_id": "v21_unit_metro_articulated",
+              "pitch_m": 19.98
+            },
+            {
+              "asset_id": "v21_unit_metro_articulated",
+              "pitch_m": 19.98
+            },
+            {
+              "asset_id": "v21_unit_metro_articulated",
+              "pitch_m": 19.98
+            },
+            {
+              "asset_id": "v21_unit_metro_articulated",
+              "pitch_m": 19.98
+            }
+          ],
+          "length_pitch_total_m": 79.92
+        }
+      ]
+    }
+  }
+}

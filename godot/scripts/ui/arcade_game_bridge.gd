@@ -3,6 +3,7 @@ extends RefCounted
 ## All overlays are instantiated once; switching/replay never rebuilds game geometry.
 const Style = preload("res://scripts/ui/arcade_shell_theme.gd")
 const Stations = preload("res://scripts/world/station_variants.gd")
+const Chapters=preload("res://scripts/world/rail_chapter_catalog.gd")
 const Goals = preload("res://scripts/ui/mission_progress.gd")
 var game: Node
 var hud: Control
@@ -41,12 +42,18 @@ func configure(owner: Node, canvas: CanvasLayer, legacy: Control, pages: Control
 	captions.add_theme_constant_override("outline_size",6)
 	captions.add_theme_font_size_override("font_size",28)
 	captions.hide()
+	hud.resized.connect(_layout_captions)
+	_layout_captions()
 	hud.pause_requested.connect(func(): game._set_paused(true))
 	shell.start_requested.connect(func(): game._on_start_pressed())
-	shell.play_again_requested.connect(func(): game._restart_story_intro())
-	shell.replay_story_requested.connect(func(): game._replay_story())
+	shell.play_again_requested.connect(func(): game._restart_playable_run())
+	shell.replay_story_requested.connect(func():
+		# Settings replay returns through the usual owner before starting.
+		if game._home_settings and not game._paused: game._close_menu()
+		game._replay_story())
 	shell.headstart_requested.connect(func(): game._start_headstart())
 	shell.characters_requested.connect(func(): game._open_arcade("characters"))
+	shell.rail_map_requested.connect(func(): game._open_arcade("map"))
 	shell.shop_requested.connect(func(): game._open_arcade("store"))
 	shell.missions_requested.connect(func(): game._open_arcade("missions"))
 	shell.records_requested.connect(func(): game._open_arcade("records"))
@@ -84,6 +91,19 @@ func refresh_safe_area()->void:
 	for control in [hud,shell,game._arcade_menu if game!=null else null]:
 		if is_instance_valid(control) and control.has_method("_layout_safe_area"):
 			control.call("_layout_safe_area")
+	_layout_captions()
+
+func _layout_captions()->void:
+	if not is_instance_valid(captions) or not is_instance_valid(hud): return
+	var margins:=Vector4i(Style.u(14),Style.u(14),Style.u(14),Style.u(14))
+	if OS.has_feature("mobile"):
+		var holes:Array[Rect2i]=[]
+		for cut in DisplayServer.get_display_cutouts(): holes.append(Rect2i(cut))
+		margins=Style.safe_margins(hud.size,Rect2i(DisplayServer.window_get_position(),DisplayServer.window_get_size()),DisplayServer.get_display_safe_area(),holes)
+	captions.offset_left=margins.x
+	captions.offset_right=-margins.z
+	captions.offset_top=-222-margins.w
+	captions.offset_bottom=-142-margins.w
 
 func reset_projection() -> void:
 	_mode=""
@@ -163,13 +183,15 @@ func _home_projection(force:bool=false) -> void:
 	var station := int(game._generation.get("station", 0))
 	var outfit := String(game._progress_data.get("selected_outfit","classic"))
 	var completed := Goals.completed(game._progress_data)
-	var key := "%d:%d:%d:%d:%d:%s:%d" % [wallet,best,heads,pending,station,outfit,completed]
+	var route:=Chapters.selected(game._progress_data,Chapters.available_ids()) if Chapters.enabled() else ""
+	var key := "%d:%d:%d:%d:%d:%s:%d:%s" % [wallet,best,heads,pending,station,outfit,completed,route]
 	if force:
 		shell.show_home(wallet,best)
 	if force or key!=_last_home:
 		_last_home=key
 		shell.update_home(wallet,best,heads,pending)
-		shell.set_home_context(Stations.ROWS[station], outfit, completed)
+		var card:Dictionary=Chapters.row(route)
+		shell.set_home_context({"name":card.landmark,"hindi":card.region+" • "+String(game._chapter_weather).capitalize()} if not card.is_empty() else Stations.ROWS[station], outfit, completed)
 
 func _run_projection() -> void:
 	var coins:int=game._coin_count
@@ -179,7 +201,9 @@ func _run_projection() -> void:
 	_last_coin=coins
 	var duration:float=game._magnet_duration
 	hud.update_magnet(game._magnet_timer,duration)
-	hud.update_context(game._distance,maxf(0.0,game._gap),game._shield_charges,maxf(game._boost_timer,game._headstart_timer),game._gear.label_text())
+	hud.update_context(game._distance,maxf(0.0,game._gap),game._shield_charges,maxf(game._boost_timer,game._headstart_timer))
+	var gear=game._gear
+	hud.update_gear(gear.mode,gear.next,gear.charge,gear.target(),gear.remaining,gear.grace)
 
 	# Update the same HUD controls on every platform. The objective replaces
 	# the normal mission only for a challenge, so the layout never grows.

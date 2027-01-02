@@ -58,11 +58,18 @@ func _run() -> void:
 	var runner_skeleton := find_skeleton(game._player_body)
 	var root_bone := runner_skeleton.find_bone("Root")
 	require(root_bone>=0 and game._player_anim.has_animation("roll"),"real rig contains original roll animation")
-	game._pose_action("roll",8.0/60.0)
-	var first_pose := runner_skeleton.get_bone_pose(root_bone)
-	game._pose_action("roll",19.0/60.0)
-	var turned_pose := runner_skeleton.get_bone_pose(root_bone)
-	require(first_pose.basis.orthonormalized().get_rotation_quaternion().angle_to(turned_pose.basis.orthonormalized().get_rotation_quaternion())>2.0,"root makes a genuine tumbling rotation")
+	# The mobile clip turns earlier than the legacy one. Check the full
+	# measured action interval instead of sampling two near-identical poses.
+	game._pose_action("roll",0.0)
+	var first_pose:=runner_skeleton.get_bone_pose(root_bone).basis.orthonormalized().get_rotation_quaternion()
+	var furthest:=0.0
+	var last:=0.0
+	for frame in range(1,Motor.SLIDE_TICKS):
+		game._pose_action("roll",frame/60.0)
+		var turn:=runner_skeleton.get_bone_pose(root_bone).basis.orthonormalized().get_rotation_quaternion()
+		last=first_pose.angle_to(turn)
+		furthest=maxf(furthest,last)
+	require(furthest>2.0 and last<0.25,"roll turns and returns upright")
 	game._pose_action("roll",Motor.roll_pose_time(game._motor.slide_ticks))
 
 	for tick in range(Motor.SLIDE_TICKS-10):

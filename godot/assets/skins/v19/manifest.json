@@ -1,0 +1,1394 @@
+{
+  "version": 19,
+  "verified": true,
+  "ids": [
+    "c01",
+    "c02",
+    "c03",
+    "c04",
+    "c05",
+    "c06",
+    "r01",
+    "r02",
+    "r03",
+    "r04",
+    "r05",
+    "r06",
+    "r07",
+    "r08",
+    "r09",
+    "r10",
+    "r11",
+    "r12",
+    "r13",
+    "r14",
+    "r15",
+    "r16",
+    "r17",
+    "r18",
+    "r19",
+    "r20",
+    "r21",
+    "r22",
+    "r23",
+    "r24",
+    "r25",
+    "r26"
+  ],
+  "assets": {
+    "c01": {
+      "models": {
+        "near": {
+          "sha256": "27fd19c4c092ff3e0f389106832aacfc9464504cf12cf7b451f48407d27197ea",
+          "triangles": 29244,
+          "path": "assets/models/v19/c01_near.glb"
+        },
+        "mobile": {
+          "sha256": "2b556abc7f6c17846e872ae0efd1157ea8eb91f3e36d01d3a7711f8cd5754d8c",
+          "triangles": 7748,
+          "path": "assets/models/v19/c01_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/c01.tres",
+      "skin_sha256": "9185a41be39d5676ddd4dffcb729086ef361f3dc985c8574fd9dab6e319fbf4d",
+      "head_body_geometry": [
+        {
+          "name": "C01_head_input",
+          "position_sha": "9c17b1319ca86c1bff4b61c7ba77957843dc8f20872bb7de85dd3817b20805df"
+        },
+        {
+          "name": "C01_body_apose.001",
+          "position_sha": "bc7ccc2b6fd315555aefd59ae1d8fcb6b45748e37992cdcf5e7519bb58b6097b"
+        }
+      ]
+    },
+    "c02": {
+      "models": {
+        "near": {
+          "sha256": "2432c17036dba43a6ffffe41e7f98bb3055bfb31fd07e9cd1540199a909ba5af",
+          "triangles": 29641,
+          "path": "assets/models/v19/c02_near.glb"
+        },
+        "mobile": {
+          "sha256": "e58925090ae4c020858cd065430618d0ac9450207e2725e06d8b0b8a536b0917",
+          "triangles": 7845,
+          "path": "assets/models/v19/c02_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/c02.tres",
+      "skin_sha256": "f9dad9d57624b4ffeb24b42009bc46c0e389e3aa0af2d87c7c165e8ae4b01b7d",
+      "head_body_geometry": [
+        {
+          "name": "C02_aviator_geometry",
+          "position_sha": "5f1c478f996b2318c0fdd468d4b3ef14af49f6f8ec5364a5f76530e3b155e198"
+        },
+        {
+          "name": "C02_head_input",
+          "position_sha": "00c85df1251ebd4cb782c898ab146c3fdf047652387aaa5696877876c00afe2a"
+        },
+        {
+          "name": "C02_body_apose.001",
+          "position_sha": "5adf059790be5e2ca1427b547afa19c04c3094b8cf865e0ba9ca32045949d784"
+        }
+      ]
+    },
+    "c03": {
+      "models": {
+        "near": {
+          "sha256": "7a555b0227a945b01778e1c82164c13007cc24e3d973b905cd223530e20ecd67",
+          "triangles": 29422,
+          "path": "assets/models/v19/c03_near.glb"
+        },
+        "mobile": {
+          "sha256": "a8b64b22f4b929b80e61dd848fe59a0d966fbb077d08af1d878415ea82981439",
+          "triangles": 7749,
+          "path": "assets/models/v19/c03_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/c03.tres",
+      "skin_sha256": "15b5468dbf766910fb3f6495151a56649c8c854b7c0b85f0730f601a1651c28c",
+      "head_body_geometry": [
+        {
+          "name": "C03_head_input",
+          "position_sha": "b91ef33c522e12fb4146a4e4990f9b677958b9d6f3e8032d6b06757e3b50b2e5"
+        },
+        {
+          "name": "C03_body_apose.001",
+          "position_sha": "ec0154c50a0d8ce90451fd3c5d50f54e87245530d95ef5179e58b80cbb084618"
+        }
+      ]
+    },
+    "c04": {
+      "models": {
+        "near": {
+          "sha256": "7223739b9b1b4d4f9c060eba2cfb7c7ba173e06df135708950ea98df8363cc25",
+          "triangles": 29721,
+          "path": "assets/models/v19/c04_near.glb"
+        },
+        "mobile": {
+          "sha256": "69a95c1b03531c6010f030e724b2de87a57d004976f6f79fba1e8033a4c0587d",
+          "triangles": 7748,
+          "path": "assets/models/v19/c04_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/c04.tres",
+      "skin_sha256": "efa063f75e1a9d36bd0aecf4fbb116cf2a8916a2c63f3d6f1223dbd4e3f2ed12",
+      "head_body_geometry": [
+        {
+          "name": "C04_head_input",
+          "position_sha": "c9d98d90ac62b0c98a8af6b8f923f2a7f01698d122679fc43e1012a95d74019e"
+        },
+        {
+          "name": "C04_body_apose.001",
+          "position_sha": "538e4c30560cfee901c0893865d9218ab86e0553c8e899b3bf9c2a1c797d3167"
+        }
+      ]
+    },
+    "c05": {
+      "models": {
+        "near": {
+          "sha256": "4170cc76215dada501fe15481e9f0b424d8fb0154fc4a339a729ee647f5e3d3e",
+          "triangles": 29420,
+          "path": "assets/models/v19/c05_near.glb"
+        },
+        "mobile": {
+          "sha256": "aff38fcfaf2e60c1a77d6581e78769f453e51d174d0747e1f190e1861cb7aa7f",
+          "triangles": 7747,
+          "path": "assets/models/v19/c05_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/c05.tres",
+      "skin_sha256": "9caa82c4ac13fe1961f48de2b9c30cff127ddde2c1c97672fa4f25c0bff3a95f",
+      "head_body_geometry": [
+        {
+          "name": "C05_head_input",
+          "position_sha": "d2878eb5c4e4907f64819d095c1ef8cac686a485c7c5c3d38a6c3c6283c4a699"
+        },
+        {
+          "name": "C05_body_apose.001",
+          "position_sha": "12753c87c82a737f475da8428d4a90c7a02c2ddf305519b115b68ef1330b5b7a"
+        }
+      ]
+    },
+    "c06": {
+      "models": {
+        "near": {
+          "sha256": "f6f543ca6b0694a46bf88caf62c3469a5acfb376d896273dcb58df5369eb286c",
+          "triangles": 28967,
+          "path": "assets/models/v19/c06_near.glb"
+        },
+        "mobile": {
+          "sha256": "cb8c4447f6bb658a1e43bdb879e7fccdcad713a95c309aeefe14f92069eddd7a",
+          "triangles": 7749,
+          "path": "assets/models/v19/c06_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/c06.tres",
+      "skin_sha256": "f68735ee1ecc17ab1e42d509af8d6b93f467b2d7c7ed013ca8084f0aaf28c017",
+      "head_body_geometry": [
+        {
+          "name": "C06_head_input",
+          "position_sha": "6affbbfc1e7824ca25b917445ea1cb97b87a8f4a5c707ad1b4733a55a0fb88f2"
+        },
+        {
+          "name": "C06_body_apose.001",
+          "position_sha": "4ba90a7782293ed9ef35a3742e68c35d7b4bec74bf3a7f685bf8c2e0fab99fd8"
+        }
+      ]
+    },
+    "r01": {
+      "models": {
+        "near": {
+          "sha256": "be3ecd632ecb19d5da5fa650f8b93df1e7b9d86b3eccfbfd2872a05e0275be81",
+          "triangles": 29219,
+          "path": "assets/models/v19/r01_near.glb"
+        },
+        "mobile": {
+          "sha256": "9f0c006d321df3ac8c6cb3e30f1d361d65ae5b11c6d1b3eab4e764e2b14171e8",
+          "triangles": 7747,
+          "path": "assets/models/v19/r01_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r01.tres",
+      "skin_sha256": "7652a0355b2deb649facd56c56d5493e996375e2c6e5eb959ac33297968ab336",
+      "head_body_geometry": [
+        {
+          "name": "R01_head_input",
+          "position_sha": "205e54797d12c1541a24615250bfd22913635170861fc15a3070dd5419c6b816"
+        },
+        {
+          "name": "R01_body_apose.001",
+          "position_sha": "a1b2cc344128e97361da36c89da804b41b3056831e6ad21c6e3e936c90d1b5a3"
+        }
+      ]
+    },
+    "r02": {
+      "models": {
+        "near": {
+          "sha256": "026d3f7880472f2600d81e5499fe9152d97745033ac6cc7a43b4815baf997fe9",
+          "triangles": 29151,
+          "path": "assets/models/v19/r02_near.glb"
+        },
+        "mobile": {
+          "sha256": "44996010822ed13cda2079e71b4450c5f69a8c1c766494688c67d1ad14621a5b",
+          "triangles": 7748,
+          "path": "assets/models/v19/r02_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r02.tres",
+      "skin_sha256": "936bd1a2583fa3ca05830ce6c57039cc5364af5404b7a1150ffeec0a4b8b61e6",
+      "head_body_geometry": [
+        {
+          "name": "R02_head_input",
+          "position_sha": "806ca605ec2611526d0fda6536f9476f655d6e5f7fd8fdc1ce93d0a75ab3c42b"
+        },
+        {
+          "name": "R02_body_apose.001",
+          "position_sha": "45dd0bfe0647f317fcfc8651a1423f9db88fe3ff2b6440b275eb4fcbe141108b"
+        }
+      ]
+    },
+    "r03": {
+      "models": {
+        "near": {
+          "sha256": "9454ade3931cf7a19697ee01bf3e235659d221c3228b53d62faa07188db29d7e",
+          "triangles": 29249,
+          "path": "assets/models/v19/r03_near.glb"
+        },
+        "mobile": {
+          "sha256": "19b1e77e37c337f3edc0d5643af6ed84a5547232c5f0236c4e4aaba540934933",
+          "triangles": 7749,
+          "path": "assets/models/v19/r03_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r03.tres",
+      "skin_sha256": "f213172ba7627f60a344d18faa4f536d70a4cfb4f7c479d20eca7bf32324686b",
+      "head_body_geometry": [
+        {
+          "name": "R03_head_input",
+          "position_sha": "dd18851fabb7767b83b4474c3ad2218c218141e320d6cc0f4e3a928e3e9379c7"
+        },
+        {
+          "name": "R03_body_apose.001",
+          "position_sha": "8f483ca523c231378f74c04aa9990a7e3e5c31f8ba9326420b5f957c795c5d0b"
+        }
+      ]
+    },
+    "r04": {
+      "models": {
+        "near": {
+          "sha256": "367b7e16be3f2a5a579ecde050ba8431055e7c5d563c187c4b5383889c57ef49",
+          "triangles": 28949,
+          "path": "assets/models/v19/r04_near.glb"
+        },
+        "mobile": {
+          "sha256": "f13237e7f72c6d8e77f855c95435fe5039ff2dd67f4a5530344401af9b433da2",
+          "triangles": 7750,
+          "path": "assets/models/v19/r04_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r04.tres",
+      "skin_sha256": "af6cd6c9a4768985ac188d5b621009d22bb0ee3b259612469fddfb26088f9e2b",
+      "head_body_geometry": [
+        {
+          "name": "R04_head_input",
+          "position_sha": "e112ce3cfdbad760dee3dadbe23907cf9647dce006c7bcf30eddadbdbbe62f9a"
+        },
+        {
+          "name": "R04_body_apose.001",
+          "position_sha": "311bec70534339ddfc20a44eaf4eda41dda9ed4a3013badb548b0835e7880c88"
+        }
+      ]
+    },
+    "r05": {
+      "models": {
+        "near": {
+          "sha256": "b870cb92131ae6e1006f4660e4a1e3eaa05b6fb08cd74a2cffd28da245d155b4",
+          "triangles": 29286,
+          "path": "assets/models/v19/r05_near.glb"
+        },
+        "mobile": {
+          "sha256": "6dfb1b5f5229f77f40da9acc4d728a5f0c763e48625aedc9750e8b0fe32d0367",
+          "triangles": 7748,
+          "path": "assets/models/v19/r05_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r05.tres",
+      "skin_sha256": "1b1b792246ce84448be604207ae7cf0ddefa653bf33103cf150c9268a13a2786",
+      "head_body_geometry": [
+        {
+          "name": "R05_head_input",
+          "position_sha": "3b30b5bd05f81cb992811e069ca0d5429a0ef80960bab8a4e64fe8e80bccf69e"
+        },
+        {
+          "name": "R05_body_apose.001",
+          "position_sha": "6488cb5f6f14cb97acfc24214b1370fd25edd7bfa9913f5aeac9f9106963af01"
+        }
+      ]
+    },
+    "r06": {
+      "models": {
+        "near": {
+          "sha256": "d7da3a05cca455162b6624b88673b574ea039d03b2bf9e92561c7bd3137b0a1d",
+          "triangles": 29107,
+          "path": "assets/models/v19/r06_near.glb"
+        },
+        "mobile": {
+          "sha256": "32a69d5f21df97633e74e8daf3d9fb4028b16756d57674b1ebed6207ad14c591",
+          "triangles": 7749,
+          "path": "assets/models/v19/r06_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r06.tres",
+      "skin_sha256": "bf9fa128a7cfcd54721d013909b931945a22b4d6179b8db77c1298b78ed1e846",
+      "head_body_geometry": [
+        {
+          "name": "R06_head_input",
+          "position_sha": "1f31a2d495505f6baf5d44f236a2a179318a78d161381b8dbb27a75ae0aae4d9"
+        },
+        {
+          "name": "R06_body_apose.001",
+          "position_sha": "15f0b96f1dff5ff7311de12b75431bfcd9d34fdd12bcfdb61ecf30a3db2f57d7"
+        }
+      ]
+    },
+    "r07": {
+      "models": {
+        "near": {
+          "sha256": "9fb3d5da8482410b339f3605a8aded1c5e34dfbae4df65e284efc3a15d1eba41",
+          "triangles": 28714,
+          "path": "assets/models/v19/r07_near.glb"
+        },
+        "mobile": {
+          "sha256": "b83fcdbc7437a368c94522c732b292c423c785e257de64f129c647cd508e7d9a",
+          "triangles": 7747,
+          "path": "assets/models/v19/r07_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r07.tres",
+      "skin_sha256": "9c1e0007fed43fa415fedb04aa42501500a5ee5d38d178c7ce6d6ce660e790f0",
+      "head_body_geometry": [
+        {
+          "name": "R07_head_input",
+          "position_sha": "4d4edc3c70b07d154ee516ed6ca5fd0b07b9d07c0f31c61eb5087f82fdac89e9"
+        },
+        {
+          "name": "R07_body_apose.001",
+          "position_sha": "879863f16657ee2a6e5aa8898fe9d3748f6ccd582245fb9967e34f42e3a40d37"
+        }
+      ]
+    },
+    "r08": {
+      "models": {
+        "near": {
+          "sha256": "759703d4782fc2e5eb4c30b0d66203a82c0d886c09ac807fe8f6d9e651b14079",
+          "triangles": 29725,
+          "path": "assets/models/v19/r08_near.glb"
+        },
+        "mobile": {
+          "sha256": "b1d4dc0395a76a6c808a0fd7069740fd5f460b09a5473dbdb760a732cb84c4ec",
+          "triangles": 7748,
+          "path": "assets/models/v19/r08_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r08.tres",
+      "skin_sha256": "2c81d563081952e72c3cc481b994d03a689a384f31ed5f54aeab42aedaaf8553",
+      "head_body_geometry": [
+        {
+          "name": "R08_head_input",
+          "position_sha": "6ad9ddb98c43831e1f78e92165d32a12b09af19f4ac713656593190a37bd6c48"
+        },
+        {
+          "name": "R08_body_apose.001",
+          "position_sha": "be4bb57cf5f29d08ba572143b94c3c586a7c08af14d9e11353641870bcbebf4a"
+        }
+      ]
+    },
+    "r09": {
+      "models": {
+        "near": {
+          "sha256": "926457fc02c1a937f99e6a86d614d09465c725e6eba61aba87dd2395064457db",
+          "triangles": 29475,
+          "path": "assets/models/v19/r09_near.glb"
+        },
+        "mobile": {
+          "sha256": "21fecc0706df3453caa737c3d82cac0500ba200ae2656bbc935add6c0b7475de",
+          "triangles": 7748,
+          "path": "assets/models/v19/r09_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r09.tres",
+      "skin_sha256": "90d8e50dbd0ec4dfb9fa0d58f70d954c7920193f1ceb9d524da7ae1fe552a5ae",
+      "head_body_geometry": [
+        {
+          "name": "R09_head_input",
+          "position_sha": "adc3083fd668b99ab3d7294424129f41742e97e5c04e6429ba9d8fd17d9d6bcb"
+        },
+        {
+          "name": "R09_body_apose.001",
+          "position_sha": "f93a02e547166078a96ec180f9aa258aad41510c1e2f1f2f5df342d626abd482"
+        }
+      ]
+    },
+    "r10": {
+      "models": {
+        "near": {
+          "sha256": "7f46f5e6f98494a31ebc954a272c0ab237a73e9bafcc07eaf6398f2a1e37617b",
+          "triangles": 28878,
+          "path": "assets/models/v19/r10_near.glb"
+        },
+        "mobile": {
+          "sha256": "16ac3a6ade676035d4b22c4e0ecb0833545409153eb6a9483576f921851054b3",
+          "triangles": 7749,
+          "path": "assets/models/v19/r10_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r10.tres",
+      "skin_sha256": "d30b0866d80976330dfcca2bc07556ab70debcc1ee7d9c7ff665e370f5f932d8",
+      "head_body_geometry": [
+        {
+          "name": "R10_head_input",
+          "position_sha": "271d28a53dc94ce3a30a9266197d8c11f5d13d485c4aff4f460d0f4790b58348"
+        },
+        {
+          "name": "R10_body_apose.001",
+          "position_sha": "1a4e013c1932ebe6d47f7ab472b1c8a45b20ea63ff78d2609b4552d23af9e7b3"
+        }
+      ]
+    },
+    "r11": {
+      "models": {
+        "near": {
+          "sha256": "16d8c0a83bdd7311401c2a413e3e2ffa21c1f996d9b283837b3d3e7aae548d0c",
+          "triangles": 29314,
+          "path": "assets/models/v19/r11_near.glb"
+        },
+        "mobile": {
+          "sha256": "cae9065d03eb23dce5744f82294eb6c45008425bb62aba2117e2292719ef30c7",
+          "triangles": 7750,
+          "path": "assets/models/v19/r11_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r11.tres",
+      "skin_sha256": "26768075a3cb925b9594b02914b423b9c6a29f7667fdecd7549ec4485e733692",
+      "head_body_geometry": [
+        {
+          "name": "R11_head_input",
+          "position_sha": "9cec64477222765127a3c1b4dcd677ce7a51f6df5f77a7fbc749d3ad2001f4cc"
+        },
+        {
+          "name": "R11_body_apose.001",
+          "position_sha": "9ed86c0b3fc772972a6ebbbf598e992b07c2620a0c599453c843a51458056ec5"
+        }
+      ]
+    },
+    "r12": {
+      "models": {
+        "near": {
+          "sha256": "3b38f176bc74552756318a7bb4d46eef835571964a57d3f45994f54adf6a53d9",
+          "triangles": 29673,
+          "path": "assets/models/v19/r12_near.glb"
+        },
+        "mobile": {
+          "sha256": "1157b6ebce42a0295ae5ebd811b3fd612a43785e77e4ca9bc3429ccd5c7d229e",
+          "triangles": 7749,
+          "path": "assets/models/v19/r12_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r12.tres",
+      "skin_sha256": "3aed52d9e958c6474d6043f2f5197ccc8799a11f0ab30eb4ddf54f1402634fd6",
+      "head_body_geometry": [
+        {
+          "name": "R12_head_input",
+          "position_sha": "0c4fcf49f46aa85e9e43001587741317613877925d1377620990d7073be1f5da"
+        },
+        {
+          "name": "R12_body_apose.001",
+          "position_sha": "9584caceccc2e5941a972b34c729f30bc2903740e0591d89a9997f4f3764a91a"
+        }
+      ]
+    },
+    "r13": {
+      "models": {
+        "near": {
+          "sha256": "293b512ba60c71610ca995a9f2ef20e0b408cd81b1b2d9e6d943ca5cb1d989d6",
+          "triangles": 29770,
+          "path": "assets/models/v19/r13_near.glb"
+        },
+        "mobile": {
+          "sha256": "dd7c94834756fa1953925cf7aaf0dfeb424087ccf0a7b29269331a585936f60c",
+          "triangles": 7749,
+          "path": "assets/models/v19/r13_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r13.tres",
+      "skin_sha256": "3817e1b11b2d7254fa7b01e9243a5ed5557a1ccb039bf85d1b03042e85a3e32f",
+      "head_body_geometry": [
+        {
+          "name": "R13_head_input",
+          "position_sha": "5ddf89a110e621ef79e3a79ef00578112dec9ed3e18a05f7e151626fb55c213e"
+        },
+        {
+          "name": "R13_body_apose.001",
+          "position_sha": "2bf56cc47a38d10cc3818a0c614aab96ee565c40813944d297b8c580827c552f"
+        }
+      ]
+    },
+    "r14": {
+      "models": {
+        "near": {
+          "sha256": "75b11be49efa11b0dc658225e2a652332351225d9d42d1b299ffdfd0ff9dff1c",
+          "triangles": 29280,
+          "path": "assets/models/v19/r14_near.glb"
+        },
+        "mobile": {
+          "sha256": "cd58482b5d9c643d85ba68e8f4df773338f6fb8a77304fad20411812231090c8",
+          "triangles": 7747,
+          "path": "assets/models/v19/r14_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r14.tres",
+      "skin_sha256": "f8382d9a8a28421314c37e8b988e3689e0ced141d16e808feb9402d56dba75fd",
+      "head_body_geometry": [
+        {
+          "name": "R14_head_input",
+          "position_sha": "8133a6ecf534eafb687387a8e4929754d12673483474b8d68ab6d9af99c499af"
+        },
+        {
+          "name": "R14_body_apose.001",
+          "position_sha": "e737cb2b7bfa48117914bb8942aa13f5447a299c5cf79a968fb07bf362f6eb54"
+        }
+      ]
+    },
+    "r15": {
+      "models": {
+        "near": {
+          "sha256": "3fd3c0dd7342259b5e8c60c3128d1ce72103c81f24214fadc403d33d97954f28",
+          "triangles": 29259,
+          "path": "assets/models/v19/r15_near.glb"
+        },
+        "mobile": {
+          "sha256": "d0cc1e323166f68df550784029a50bd71ddf8ec4bec3daba84cc819ee002cd41",
+          "triangles": 7749,
+          "path": "assets/models/v19/r15_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r15.tres",
+      "skin_sha256": "72d9998804201c2d574c4e2151562acee46e98bea345fdb4e6ff096e83693257",
+      "head_body_geometry": [
+        {
+          "name": "R15_head_input",
+          "position_sha": "d0d14fa23ea72e31514ba89bd4d2fbdadfdfc9e4bbdfa2efa880517b7e3b762f"
+        },
+        {
+          "name": "R15_body_apose.001",
+          "position_sha": "db2b2102ac6e7cad53cc1cebe27a5504e61f467f9a70a33c269c63905fa69065"
+        }
+      ]
+    },
+    "r16": {
+      "models": {
+        "near": {
+          "sha256": "44792ba0f690e3d15ebe4a4a8d9a1abff3a084dcc69344f880e54f2a6b9afab9",
+          "triangles": 29333,
+          "path": "assets/models/v19/r16_near.glb"
+        },
+        "mobile": {
+          "sha256": "4b16908788f2058fecb56b4f9d2715a427f49cc725afbef269a96885ae778bdf",
+          "triangles": 7749,
+          "path": "assets/models/v19/r16_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r16.tres",
+      "skin_sha256": "27f6c6b050e1d9d552908ea0c95d6296b4b30e4709582b3e38783392531cacdd",
+      "head_body_geometry": [
+        {
+          "name": "R16_head_input",
+          "position_sha": "20227cc5397adb806afcd08748c724b0a90a133cf6fdfcfb974aa251fb9870ac"
+        },
+        {
+          "name": "R16_body_apose.001",
+          "position_sha": "a21bbc9d3a7e10510adf8e4157986a69c48b50a0062a9c2cb3f471342ae51ea3"
+        }
+      ]
+    },
+    "r17": {
+      "models": {
+        "near": {
+          "sha256": "34a29fb8c8bf9fad9b1ee8dfd7566089d0da751eec32871da03cbae256314f78",
+          "triangles": 29632,
+          "path": "assets/models/v19/r17_near.glb"
+        },
+        "mobile": {
+          "sha256": "4ca966ff39bfe1cce1655cc8f2d0cc6b3dfa26e20927837534279de557d3827f",
+          "triangles": 7748,
+          "path": "assets/models/v19/r17_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r17.tres",
+      "skin_sha256": "0e707b0e17262ec5d846235bf7131bf320495d4b1410b6dbfeabfab98d91406e",
+      "head_body_geometry": [
+        {
+          "name": "R17_head_input",
+          "position_sha": "7b98fd9db095eddce3a94ea12951ddb28d022f011a768fc45b695d09eb025533"
+        },
+        {
+          "name": "R17_body_apose.001",
+          "position_sha": "9763f253dab569401501db94930cda3e67be018736da0efe1a5dd2df3bbe1ec5"
+        }
+      ]
+    },
+    "r18": {
+      "models": {
+        "near": {
+          "sha256": "2c59fbdd10c22baca74b4953de22ca2cac44220440a82199b605017044d244f1",
+          "triangles": 29416,
+          "path": "assets/models/v19/r18_near.glb"
+        },
+        "mobile": {
+          "sha256": "4ed64c8b4b2a0ef1256002ec2540043775903bcd6607b92888ae77e37e02ad0e",
+          "triangles": 7743,
+          "path": "assets/models/v19/r18_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r18.tres",
+      "skin_sha256": "2802f0a767fe6e408af5d98d2d26e3d88162011b4331dcc7f43d2b2f0188e27c",
+      "head_body_geometry": [
+        {
+          "name": "R18_head_input",
+          "position_sha": "5d800c0558e2ca52a4ab9710d7e1a8cb2d653ba9bb4b3d8c41190547ec2da265"
+        },
+        {
+          "name": "R18_body_apose.001",
+          "position_sha": "ecccf0ef9fc20e5231fd83531ac04ebab82e0994c9cc698d523a2dfd182bc83c"
+        }
+      ]
+    },
+    "r19": {
+      "models": {
+        "near": {
+          "sha256": "b8a74f0d5d01e1c3c9dfc88a70629c73b49157fd792d73304231d7339ee24fe6",
+          "triangles": 28955,
+          "path": "assets/models/v19/r19_near.glb"
+        },
+        "mobile": {
+          "sha256": "d5f696b2f98f2cfbf7cf711abe0f66511e71ac9fa6feb9485450e0ec8c6f360c",
+          "triangles": 7745,
+          "path": "assets/models/v19/r19_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r19.tres",
+      "skin_sha256": "398b063331935904aca5939190c101f829bb5d527eaa7ffbf40a97cc0c4542f9",
+      "head_body_geometry": [
+        {
+          "name": "R19_head_input",
+          "position_sha": "862a0cb130f6131deec58e3641ebb70dd8b1e7a7362d86889e0d6942a53fba8f"
+        },
+        {
+          "name": "R19_body_apose.001",
+          "position_sha": "bf93cd5e87121cec2199e8a1f254746d7e6e7ecc42791e40c98d2b1ab60f575a"
+        }
+      ]
+    },
+    "r20": {
+      "models": {
+        "near": {
+          "sha256": "f121ecc0426db632dd06386f25914d12a98b0e44d0adca5656e3606800de020a",
+          "triangles": 29636,
+          "path": "assets/models/v19/r20_near.glb"
+        },
+        "mobile": {
+          "sha256": "b07272888076c9247eb2f451203648e14f8d2b6e547e06f069f8f9bce444fd37",
+          "triangles": 7739,
+          "path": "assets/models/v19/r20_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r20.tres",
+      "skin_sha256": "fb8b889ab22b1e1df8403fa7c22c5496c89df221e3095539bee28c5381d0703e",
+      "head_body_geometry": [
+        {
+          "name": "R20_head_input",
+          "position_sha": "53aa81e040dac287fb628e6545a2694e66c876d15685f6f35b3d181fc0cb16b9"
+        },
+        {
+          "name": "R20_body_apose.001",
+          "position_sha": "6eb82bc3ee63d061e7f9d905d1393f1a60a2e49a27cf54738b346bde976002c9"
+        }
+      ]
+    },
+    "r21": {
+      "models": {
+        "near": {
+          "sha256": "cc0ee2067926768fadc34d4b7f91f2bd1937b509b4a7825f7d7fbc03a84b4f23",
+          "triangles": 29067,
+          "path": "assets/models/v19/r21_near.glb"
+        },
+        "mobile": {
+          "sha256": "86ea7409404768012b9328e83f9bb32599e000213ba8933ce67762da09852f9c",
+          "triangles": 7748,
+          "path": "assets/models/v19/r21_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r21.tres",
+      "skin_sha256": "5bb0190e1fa37ae822eb916a32a79ef9b028e55ef873a8d69e3dcdb200c27393",
+      "head_body_geometry": [
+        {
+          "name": "R21_head_input",
+          "position_sha": "76971f6a47e7f3ede41e2e239876b978bcd5dbe54d7f3654021475bdcd1c5228"
+        },
+        {
+          "name": "R21_body_apose.001",
+          "position_sha": "62b695b9745fb4f7e88637de811d841f9569cdcdc4b99a345ad86f70e5c17a22"
+        }
+      ]
+    },
+    "r22": {
+      "models": {
+        "near": {
+          "sha256": "457ef6323e9b0f5d66b5d69c1bc2b73081a56c81b341abcf53fa34b038d72627",
+          "triangles": 29245,
+          "path": "assets/models/v19/r22_near.glb"
+        },
+        "mobile": {
+          "sha256": "49c81d99dc5d2af12bbb0c01dd9b88295507efe32191506607dc5e01cfed572f",
+          "triangles": 7746,
+          "path": "assets/models/v19/r22_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r22.tres",
+      "skin_sha256": "37e415961c19e8a6e8e205dc656247ec74340ae6903e8fa69be95406e6c1d684",
+      "head_body_geometry": [
+        {
+          "name": "R22_head_input",
+          "position_sha": "cd86a1b4b6d9334c6488601f85c678e6f897d32d2bfcade0489058f56c33e606"
+        },
+        {
+          "name": "R22_body_apose.001",
+          "position_sha": "734e42350236007648da4122ceaed583273ff0de964221a90cf2fb5fcc07d8b7"
+        }
+      ]
+    },
+    "r23": {
+      "models": {
+        "near": {
+          "sha256": "193953af49547bdc06042a5b0364eeb646d5c4ec0f3290c698211c06977aa0d1",
+          "triangles": 29587,
+          "path": "assets/models/v19/r23_near.glb"
+        },
+        "mobile": {
+          "sha256": "fb88bdc3a6a8002bd57ebe5120a07cdbdcb3ad4e317cb57daf6e08ea1ab5ba5b",
+          "triangles": 7747,
+          "path": "assets/models/v19/r23_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r23.tres",
+      "skin_sha256": "c9161f8b34d02cab6f4958ca33dafb3c16afe7583fb20dc20c31c69e22d1c2ae",
+      "head_body_geometry": [
+        {
+          "name": "R23_head_input",
+          "position_sha": "869d5c00788dbed294771c288670bb1ddde8afe375bb9f224bfe50e202545e8d"
+        },
+        {
+          "name": "R23_body_apose.001",
+          "position_sha": "8f80aa9f6ec9036ef8d01090a6d72fd482b7f4ea2bb6a52e6de0526d3442aaa2"
+        }
+      ]
+    },
+    "r24": {
+      "models": {
+        "near": {
+          "sha256": "11da7d3791b5386c03179cf74ff32fb585deb4a97b31ce2256ce16fcc5a1eb26",
+          "triangles": 29543,
+          "path": "assets/models/v19/r24_near.glb"
+        },
+        "mobile": {
+          "sha256": "9ea55479cb6edf47bfc6487af055146acb3210702f573f34669b7121d4c77f2e",
+          "triangles": 7746,
+          "path": "assets/models/v19/r24_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r24.tres",
+      "skin_sha256": "a70361fd4d7ea481ebdc5563212ac3e6ab4886f50e0d7094adc354f75acd3d3f",
+      "head_body_geometry": [
+        {
+          "name": "R24_head_input",
+          "position_sha": "b660f65764ea83c0f9aba09d21e64075bdd9dd13edf68ded1807d693580e01cd"
+        },
+        {
+          "name": "R24_body_apose.001",
+          "position_sha": "078ec48026989f0014a7e188012eee188162ff6e7a51fea192830c435a57f904"
+        }
+      ]
+    },
+    "r25": {
+      "models": {
+        "near": {
+          "sha256": "1e165daf214c0f7e8f56c273bb0b652e4b3335413f3a0ef86f01aead484ab435",
+          "triangles": 29225,
+          "path": "assets/models/v19/r25_near.glb"
+        },
+        "mobile": {
+          "sha256": "901cd1d75d5657affecf50f33c0d8cf52fd25b1da9c858a378728a5906633b2b",
+          "triangles": 7747,
+          "path": "assets/models/v19/r25_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r25.tres",
+      "skin_sha256": "610be69f97a394c9caeb051077b4f77cae8a479a2e157f952d621a9528a0a063",
+      "head_body_geometry": [
+        {
+          "name": "R25_head_input",
+          "position_sha": "1fec7587b931dfa41329c65adc47c43fdd0e2cccc81b30aa20a1b161c166356f"
+        },
+        {
+          "name": "R25_body_apose.001",
+          "position_sha": "5f54f2b84682045034e09c194ba6e3dc0e9edba137b34953d5519cf5a24095b1"
+        }
+      ]
+    },
+    "r26": {
+      "models": {
+        "near": {
+          "sha256": "034a27f837bf83b81eefa4106e97751c24c2a25f2950607deedca627db99b20a",
+          "triangles": 29074,
+          "path": "assets/models/v19/r26_near.glb"
+        },
+        "mobile": {
+          "sha256": "9dcfa55dcd89b492ecabb8a8f45ec727f5bc6fc29f1ba267360cd352f61fdaef",
+          "triangles": 7750,
+          "path": "assets/models/v19/r26_mobile.glb"
+        }
+      },
+      "joints": 56,
+      "animations": [
+        "idle",
+        "jump",
+        "roll",
+        "run",
+        "slide",
+        "stumble",
+        "walk"
+      ],
+      "skin_resource": "assets/skins/v19/r26.tres",
+      "skin_sha256": "3a26125f7584ad8dd5c0080e03c17c66303cc36971a5b88c296cdbfbc935e258",
+      "head_body_geometry": [
+        {
+          "name": "R26_head_input",
+          "position_sha": "7a052e19331fef613a25801c1f4c50920e4a7f6dd87d6db635a274bdad5c73f8"
+        },
+        {
+          "name": "R26_body_apose.001",
+          "position_sha": "55115e0975750ac4e5fe50b7987509491af00effe786eb7c5f4bb2340871e789"
+        }
+      ]
+    }
+  },
+  "texture_sha256": {
+    "assets/models/v19/textures/1aecfd191660b2e567ea0fb8.png": "1aecfd191660b2e567ea0fb8ae4735f9556bae4ff9f64164ede1e6da4549942b",
+    "assets/models/v19/textures/870d192967395b5be6c5b369.png": "870d192967395b5be6c5b36924b2d924fc4715b271c1be12800dca6111d7ff5a",
+    "assets/models/v19/textures/23e12bfb1927c50e098482e6.png": "23e12bfb1927c50e098482e659da78819264b32dd3338b2209c61f453ae26150",
+    "assets/models/v19/textures/2d67f0c249150cf1cba707e5.png": "2d67f0c249150cf1cba707e54a039ca5bd5d6fe8e4981ffa47079556023edf87",
+    "assets/models/v19/textures/a4d41d452dd60341ac4af825.png": "a4d41d452dd60341ac4af8256b581b7767f9f8f0a0c21e5a62a1c45fc2ac8606",
+    "assets/models/v19/textures/ff85114c56408bea85f70f62.png": "ff85114c56408bea85f70f62a5218fe79554ded323a786fa39c20979258e13d6",
+    "assets/models/v19/textures/3d1b6e461c4cb3c28bd32772.png": "3d1b6e461c4cb3c28bd32772f93101d6ebf85d21e5126e0c02cf7aa7a2eb3922",
+    "assets/models/v19/textures/1ccc3b922dd007f90748e06c.png": "1ccc3b922dd007f90748e06ca7ba158892da7f7f2d37a9486e8cf20a6aef0a37",
+    "assets/models/v19/textures/10a19bfd5185bcd44d7a06ec.png": "10a19bfd5185bcd44d7a06ecaa45efa764e6be9f47a13aabee35183397b07f2f",
+    "assets/models/v19/textures/a4acdbbcc75546fa4f1b67e2.png": "a4acdbbcc75546fa4f1b67e2b9c94324662725f8fe4a03b05470b5c13f263823",
+    "assets/models/v19/textures/ded6ef6f875cd0b51b045609.png": "ded6ef6f875cd0b51b0456094a5542533391f262d8da69ae3026b6f3cb1c73b0",
+    "assets/models/v19/textures/6b73f7152987a9e2e8aea8bb.png": "6b73f7152987a9e2e8aea8bb06665597f2ae76c7a89650873bcb94c67814f6ce",
+    "assets/models/v19/textures/74c54b6dc4ef7d1c990af729.png": "74c54b6dc4ef7d1c990af729021a5bd9b239dd35374a94bcf46ff57a1b0e6734",
+    "assets/models/v19/textures/134b5f3fafc3dedf04a0a0f0.png": "134b5f3fafc3dedf04a0a0f0e79da2422dabb242f5eda939e646eab18c41fd60",
+    "assets/models/v19/textures/148a1388642f26cf19f6e009.png": "148a1388642f26cf19f6e0091d55b04d5807915998e3da2195912267281eb62f",
+    "assets/models/v19/textures/bcd79a45b329a2be573ed2cd.png": "bcd79a45b329a2be573ed2cd68bf8f7c72ea101c078b3d593bba1743832010f5",
+    "assets/models/v19/textures/6c1b58dff2ff963e097207db.png": "6c1b58dff2ff963e097207db56b40fab4f6ae705bcc74dc652c1bfe5564e7d1e",
+    "assets/models/v19/textures/071724e679967f9552349e57.png": "071724e679967f9552349e577638f336c726512dd68e6e239f6c7c6d274c1c67",
+    "assets/models/v19/textures/488110dd27d53d38339f453a.png": "488110dd27d53d38339f453a86428a596ec3914f8e598b853fe8ed032292ac84",
+    "assets/models/v19/textures/8577c902ccc3c2019fe0a745.png": "8577c902ccc3c2019fe0a7453e9722d885d196ab7f379cc3018f383afdee1fa5",
+    "assets/models/v19/textures/a105d3eeb5497086804d76a7.png": "a105d3eeb5497086804d76a7041138609b44ddca5116f1dfb0e3d047d30b7dbb",
+    "assets/models/v19/textures/1ac480fdb07bba1d2825e2ee.png": "1ac480fdb07bba1d2825e2eee1e2c7ccb7fab26f87c3d094fe28c9d9193af89c",
+    "assets/models/v19/textures/6f992a13e125d879b4fd6379.png": "6f992a13e125d879b4fd6379451611a5b82c157c42abeeddd63c496087db7b96",
+    "assets/models/v19/textures/3e58d9afce4da074e89a07bf.png": "3e58d9afce4da074e89a07bf66b0e6edd245045f3f6c3fd5906b3a9535b3872d",
+    "assets/models/v19/textures/b03687e9f15c906a656b5c4c.png": "b03687e9f15c906a656b5c4cb575f95eac3059c14856aa5eb00c6ac2e8d8ef9c",
+    "assets/models/v19/textures/150ad5cc56c657daa6a68e98.png": "150ad5cc56c657daa6a68e98bc16f5005ff4ebd296dadae0ae3d770c3005e196",
+    "assets/models/v19/textures/652978b326637bb95e1bf906.png": "652978b326637bb95e1bf9065828c98a29b40395950a0e937199edc9308e2e42",
+    "assets/models/v19/textures/b3ef2f568980d69ffa8959e0.png": "b3ef2f568980d69ffa8959e066ad09b3b33f64c9c2897b039acb48b858100c5c",
+    "assets/models/v19/textures/28d96b545c6a45a1bf17a80d.png": "28d96b545c6a45a1bf17a80d3a3f6a6a6efd0f6dc688bf62d5590b70ad076078",
+    "assets/models/v19/textures/99f08593d76cde1ee7dc246e.png": "99f08593d76cde1ee7dc246e78c8ec8af19275719f25e5b80e18e4e8311d2062",
+    "assets/models/v19/textures/4dcdf37e450dcedc05fd651a.png": "4dcdf37e450dcedc05fd651ad8cc0612f885ecaf429033d1f669d322a924498a",
+    "assets/models/v19/textures/fa1dada59f8d2d466c4a4b87.png": "fa1dada59f8d2d466c4a4b87c664101260a740fa0e45d38f191f1542b010626c",
+    "assets/models/v19/textures/721449d69d5011c6991c37a3.png": "721449d69d5011c6991c37a33998bddc3dcf4e9eb3b0a2bfd17845480696aa58",
+    "assets/models/v19/textures/be6de378943ef43696046ff9.png": "be6de378943ef43696046ff9b7c13cf13f1783bb60a56923d1a4a687655761b6",
+    "assets/models/v19/textures/6c09480b0fa7c0a7d59eefe8.png": "6c09480b0fa7c0a7d59eefe8b23718346fc47269d667533f804d9581c28917fc",
+    "assets/models/v19/textures/8a827ad498978a3329a8fd72.png": "8a827ad498978a3329a8fd72e199814d309d6f07db55ad9defa2dfcb4a3acf79",
+    "assets/models/v19/textures/e834943a5edfc33057ff344d.png": "e834943a5edfc33057ff344d132b91c50cfb9324c66e1f9a601d9f5c3519647c",
+    "assets/models/v19/textures/e4cb0230626b4544221af3de.png": "e4cb0230626b4544221af3de7bb8442f100542ae7de36bfc28c4d3506095f356",
+    "assets/models/v19/textures/d91eb6e56bdff8ef5632a2bd.png": "d91eb6e56bdff8ef5632a2bd02596bc470ff8e24960b0362f456c53a2df489ae",
+    "assets/models/v19/textures/e9429174e56c69986fda96ea.png": "e9429174e56c69986fda96eaf3530d513207a8fdc56b844d124174bb25674ef4",
+    "assets/models/v19/textures/874ae9c55ae7cb66ae6c2488.png": "874ae9c55ae7cb66ae6c2488b2213f253428b39b3f0eb9ccbc6dc22f130a1d4c",
+    "assets/models/v19/textures/2e0a73ac403c921da18e2a6d.png": "2e0a73ac403c921da18e2a6da3ddbf84e09d239242bdf6da2525b3d9a705d2fb",
+    "assets/models/v19/textures/152b5b2c91b2a13d44990d36.png": "152b5b2c91b2a13d44990d36270b35331e4962a1d1989d8d1cfac1dc1534b2be",
+    "assets/models/v19/textures/3fc2ae0bd1961fdbce876ccc.png": "3fc2ae0bd1961fdbce876ccca005bd47a50951d9023d086b061f29aeadcf39a6",
+    "assets/models/v19/textures/bc00a87f14fba1c36dba161e.png": "bc00a87f14fba1c36dba161efe35383f998ccd91a092ac61b21f39c3de021fca",
+    "assets/models/v19/textures/1db527fb8972d7687f179fbc.png": "1db527fb8972d7687f179fbccb8f36f65448d45601d7dbafc4fe07d574423f21",
+    "assets/models/v19/textures/8baf45aa2ca584ebddaa7807.png": "8baf45aa2ca584ebddaa780763aab2a310255b96863c3d0f12ec1902760c347b",
+    "assets/models/v19/textures/d8ef4104e7238b6d207fed33.png": "d8ef4104e7238b6d207fed33d3bbfcddd26d8e179cee7bcdfc3535ebd8f47dcd",
+    "assets/models/v19/textures/6583fa87078c0df7f4955319.png": "6583fa87078c0df7f4955319b36ca7b8e67a5637a678cb3608718c506acc41cd",
+    "assets/models/v19/textures/63fb4decfc920584e31bc3c5.png": "63fb4decfc920584e31bc3c57a50757bc4d6862c2a09fcb4dcef21d269f0c6aa",
+    "assets/models/v19/textures/c4fc22da0e49013acf4d4005.png": "c4fc22da0e49013acf4d4005649907bc8b51c9d82768ea5726208bb846f9079a",
+    "assets/models/v19/textures/cade7570b689d1dc2ac172d9.png": "cade7570b689d1dc2ac172d91d338f5af35b9939539682ace3732cdd91862a69",
+    "assets/models/v19/textures/fe0bbab99ce94a3a6bdc86fe.png": "fe0bbab99ce94a3a6bdc86fee369874ca9458dc70a523de982a557403fdc1fa0",
+    "assets/models/v19/textures/9fcaf1a13a9ae70c3c01b7b6.png": "9fcaf1a13a9ae70c3c01b7b64a500e67f66fbb16f0cc2b0ffb868c378ccdbce4",
+    "assets/models/v19/textures/175775f85861d6a62a931412.png": "175775f85861d6a62a931412eee17e5469f57228b2bccd3ae3d802bd9cb94876",
+    "assets/models/v19/textures/fc8764d7ed9dbad23cce0110.png": "fc8764d7ed9dbad23cce01100054f0bec43cc4a963fc9dd544796c6bf4c4b07c",
+    "assets/models/v19/textures/95749d6ee2ebb6c132973210.png": "95749d6ee2ebb6c1329732104f3c0e4c3554faf2c3f8b5493155d9f24e02554a",
+    "assets/models/v19/textures/7c9bb8feae39a11ae84330e8.png": "7c9bb8feae39a11ae84330e8b8bc18e2e48ccda1b69a804fba853350a8b75a53",
+    "assets/models/v19/textures/b9e63e75c39de695322de8dc.png": "b9e63e75c39de695322de8dc56488627f24910b8302f333d6890deff207ecb06",
+    "assets/models/v19/textures/807f1050ebfc18aa5c7641d8.png": "807f1050ebfc18aa5c7641d85b1257b3a08e55a572a1000743b94fa55f3dffd6",
+    "assets/models/v19/textures/4f80665b7769383eec432b97.png": "4f80665b7769383eec432b9755134d4f2669d200fdbd56416c5df5d14c564321",
+    "assets/models/v19/textures/43bf9c23ac8aed1099afa208.png": "43bf9c23ac8aed1099afa208dc41872efa80b1b79bbb041f3a33927c78bbf553",
+    "assets/models/v19/textures/75963cd0c502f1f0bc82d9bd.png": "75963cd0c502f1f0bc82d9bde1cc85d4412b0decc9c2986710569c6c3041c6f4",
+    "assets/models/v19/textures/d9c14c1dbc462fdd6462b5e1.png": "d9c14c1dbc462fdd6462b5e1ae1d11d2a83bf2d758c5b08c9a329f2415e45f7b",
+    "assets/models/v19/textures/e22e38338ee9ff8bdd29d9ed.png": "e22e38338ee9ff8bdd29d9ed8402a1d418ec11e7ff947da2da11c63f3e8a3290",
+    "assets/models/v19/textures/f39277a1d9461676f6896801.png": "f39277a1d9461676f689680167fd798c5f35416568ff114062f721a7c7b75629",
+    "assets/models/v19/textures/ea855ad7786b161a563fb1a2.png": "ea855ad7786b161a563fb1a2a079fc958cedd1847b41b26a1e76991d88e07df7",
+    "assets/models/v19/textures/bf1d261c16012efeeeccc64b.png": "bf1d261c16012efeeeccc64b80b3370e2dc5fd90b4a5bc449a973891d66d7abf",
+    "assets/models/v19/textures/85a822e287b7585fa7cbfb2e.png": "85a822e287b7585fa7cbfb2ec174d317569abc193c6ca988c8ebc06f2efe7e18",
+    "assets/models/v19/textures/c8d922f390a5fae8479df424.png": "c8d922f390a5fae8479df4248db9017c526f9588f6a5fa4fc369f7903354d22c",
+    "assets/models/v19/textures/57848bdfcdba66e2f0e539f5.png": "57848bdfcdba66e2f0e539f59ec16cdf5379ca0fcf058ebb1cc75df22a4a1e3e",
+    "assets/models/v19/textures/6bce7f7a4357610cd1abdb6e.png": "6bce7f7a4357610cd1abdb6ed146d5d0a81748b7bb961c47bb6717786243f79a",
+    "assets/models/v19/textures/ff0bcead37e603ceb6f48932.png": "ff0bcead37e603ceb6f4893249e0c6041428d954c198b4e20ab8e12a6e38a44f",
+    "assets/models/v19/textures/78503d88d12aa71e147d3fb5.png": "78503d88d12aa71e147d3fb5547d3eae6e3b9d8bceb95ca1b012ef7874a94f1c",
+    "assets/models/v19/textures/43a516463248c59c38689656.png": "43a516463248c59c3868965652be4bbc37e6bdf2d2bdc54d5880a5c95072f410",
+    "assets/models/v19/textures/5513aa8548e37b3bb7502bc6.png": "5513aa8548e37b3bb7502bc6c59f4da2de925dfc0f732a1773b5093b74e3cf97",
+    "assets/models/v19/textures/c320a33fd2fadc08acbbbce9.png": "c320a33fd2fadc08acbbbce992cb134fe595fd7dc4c414edef5e7b52d43596b4",
+    "assets/models/v19/textures/e78d51434a8615b412db6011.png": "e78d51434a8615b412db6011a15c6c92db6e9919e6d289e16c341b442e0b9b1d",
+    "assets/models/v19/textures/b98df6d7c134b2e01b0782a4.png": "b98df6d7c134b2e01b0782a4a49030b713208ceba60adb78097fd1c129d8484e",
+    "assets/models/v19/textures/16a8e2549ae7504961297373.png": "16a8e2549ae7504961297373dd716b79001f9872d7784df6ff6ef22f407997cc",
+    "assets/models/v19/textures/2c667f045c559a74f040b039.png": "2c667f045c559a74f040b03979b1fde731b51b0829db50f098d4119f1fcb5f36",
+    "assets/models/v19/textures/f31d8d50f5755db80b6554c9.png": "f31d8d50f5755db80b6554c9075a03412a5d1d2fb9b249fc93f37ccc1dee9a08",
+    "assets/models/v19/textures/e6d80c59bcd3709d4a2dbfe3.png": "e6d80c59bcd3709d4a2dbfe383ff6e1dd6cda73652bc2e25d320d335bd999c42",
+    "assets/models/v19/textures/e345bc0a4d57562ce572373f.png": "e345bc0a4d57562ce572373f083074560b1582c0514bc9c79b2bc940fd1b9d5e",
+    "assets/models/v19/textures/d5f4cdc818ab5dd99539856a.png": "d5f4cdc818ab5dd99539856a2cf958a47fe2bc2ea0a34916880de0f46536caa3",
+    "assets/models/v19/textures/d266a6f05192b997f5364da0.png": "d266a6f05192b997f5364da0903b187ab2822bc2f248431a8a62e686cb45bac1",
+    "assets/models/v19/textures/72322e8a9b9277a37b9f249d.png": "72322e8a9b9277a37b9f249d399ea0f0fac6013ba7206c623729c1dfc8c48816",
+    "assets/models/v19/textures/3b5615623d78846ca1bc1d8b.png": "3b5615623d78846ca1bc1d8b01f9c54d91af27f51db7ced0e2dca09398d9552d",
+    "assets/models/v19/textures/c8be485b3b8cd3e5e04c4929.png": "c8be485b3b8cd3e5e04c4929171aad9364ffe4b9d9c8f9e3052210ffb25fbe5e",
+    "assets/models/v19/textures/6e37f0cda26ec82b9c93f24f.png": "6e37f0cda26ec82b9c93f24f4b482475b546762ff2ae17c4efc457334abec829",
+    "assets/models/v19/textures/a6609c479986c04de7084a27.png": "a6609c479986c04de7084a27f43c2846345c7197851e376c070f5bb24807b748",
+    "assets/models/v19/textures/b838ed6f28ced8984789d29b.png": "b838ed6f28ced8984789d29bbc65d435968027e7c4c3c4c42b7f6e623a030c28",
+    "assets/models/v19/textures/7dc8b319d22a2697852c61a7.png": "7dc8b319d22a2697852c61a709bde5111cf56f9d82fa8ff93fc82d61f8016a43",
+    "assets/models/v19/textures/13877b868ac392c4a5d2c1c8.png": "13877b868ac392c4a5d2c1c8edc38de32e75e3c83bedc364827e2458b0dd343e",
+    "assets/models/v19/textures/9abccc027d20b67e363353ab.png": "9abccc027d20b67e363353aba71ce96163caa6d46009ef25b3a7b3bff470e6f8",
+    "assets/models/v19/textures/9f3b1bb2d0ce8117d4e37ffb.png": "9f3b1bb2d0ce8117d4e37ffbad7c6b65188da8760db8b7a938a83b8c9ca6d3dd",
+    "assets/models/v19/textures/4c541e684997278dc5d9dd5c.png": "4c541e684997278dc5d9dd5cc20d733d236a0dfc2bb43f31b395c41690bc8495",
+    "assets/models/v19/textures/a1e05493209855c7b9641e86.png": "a1e05493209855c7b9641e862f398602c64a811cd774761ae63b2f93a64906bd",
+    "assets/models/v19/textures/ea91b22417e115114c7ba594.png": "ea91b22417e115114c7ba594da7ec265e35f2fad04628a216993c7f47e87ae17",
+    "assets/models/v19/textures/c77e425409888c5b0093bfcc.png": "c77e425409888c5b0093bfcc462fc608fbe750a6cd8b4fd656939ef22f5322d8",
+    "assets/models/v19/textures/e5dcfa068eb1730cda648bcf.png": "e5dcfa068eb1730cda648bcf44344da949b5ceca9d23a9bc252972bec54ce14b",
+    "assets/models/v19/textures/e149786fbfa2d8e31f6ca588.png": "e149786fbfa2d8e31f6ca588062baadd4148c7b8fb199226806e33513300df42",
+    "assets/models/v19/textures/1626616fa12166f5f8d7bed0.png": "1626616fa12166f5f8d7bed0d45353775a6917c1e4a3cb97b58c51881951a75a",
+    "assets/models/v19/textures/8fc1d3a1f1baaa7c1b5227ff.png": "8fc1d3a1f1baaa7c1b5227ff5d52bafcff2eed2771a05a00921b914adf84653f",
+    "assets/models/v19/textures/627e0b73fbe484704ee85edb.png": "627e0b73fbe484704ee85edb959f475a4316a032e8cafd0d8bbd061d451bd735",
+    "assets/models/v19/textures/378b593252885abf9e8afa7c.png": "378b593252885abf9e8afa7c64ff1de72d7119170c5621c011c1ccdf37876023",
+    "assets/models/v19/textures/af2a2eb42557e462030c837c.png": "af2a2eb42557e462030c837c711fdb8b6a6cd44b34a45d774d9ccd39824b5b08",
+    "assets/models/v19/textures/fbc8fde923dfbbf8f3dc2f5e.png": "fbc8fde923dfbbf8f3dc2f5e4fb049e632e5a13370f24e1ad8d6ffbed8086008",
+    "assets/models/v19/textures/9e891716f7e3e5195cc4b240.png": "9e891716f7e3e5195cc4b24050f8ce7ef1fe6e7991e967d7d4e2e4d94eb8535c",
+    "assets/models/v19/textures/b513f7461c124aee85b57e17.png": "b513f7461c124aee85b57e17677f6671649f4c1df164ca8f4dd79f77ef8dcda0",
+    "assets/models/v19/textures/d1c98bf78507233af6f7de52.png": "d1c98bf78507233af6f7de52d6bc92f88f23876cfb3e3d36c52e57781c489cde",
+    "assets/models/v19/textures/484808fadab21b82f54e7b19.png": "484808fadab21b82f54e7b1932e4c9e615a08e9a034679f7a40a42046da44c0f",
+    "assets/models/v19/textures/9485958caf7b3de0fd605a90.png": "9485958caf7b3de0fd605a9084b5007e7915c80d8e621bfce225a8a0be1fbc1a",
+    "assets/models/v19/textures/2ca5a0e407f66deab7374a11.png": "2ca5a0e407f66deab7374a11092ba8cf953f9bf87c728832ba8433dce425bacb",
+    "assets/models/v19/textures/b330f52e066bb4e08eb4e4bb.png": "b330f52e066bb4e08eb4e4bb9ec106de3b5c6eb80f4a3acb639466c98675de02",
+    "assets/models/v19/textures/4f26db6505b23bb77b41b7c4.png": "4f26db6505b23bb77b41b7c4d23da8faaf67d1cd9c86d9c548acbb995343c2b3",
+    "assets/models/v19/textures/ef32d0ad6d14465f7c2dd50b.png": "ef32d0ad6d14465f7c2dd50b9493e485286c9e7f16b06074fe56b439e5328ecb",
+    "assets/models/v19/textures/2d1b2d730caedfd1f019f5b9.png": "2d1b2d730caedfd1f019f5b9b8183f7abdc5db9fb60d426567819f5983367849",
+    "assets/models/v19/textures/56b5c2e1790dbd1fbf8002d8.png": "56b5c2e1790dbd1fbf8002d829f630c264f2bf88f1c3a59381b1039dcac26498",
+    "assets/models/v19/textures/46ddb2ea1fc85684c7fd679e.png": "46ddb2ea1fc85684c7fd679e89b0c6f1df017a3e5a76b02aa22923410a713369",
+    "assets/models/v19/textures/83e0570f6b9035fe47157cbd.png": "83e0570f6b9035fe47157cbd57ab409b2dcf7d5752d6f444e5c367b9f1e74db6",
+    "assets/models/v19/textures/e237ae6c2a9c4149652a4b69.png": "e237ae6c2a9c4149652a4b69f40ca813e42e0892fe3f96546e5bda16bbdc44fa",
+    "assets/models/v19/textures/ce95acf0cb750730724926e3.png": "ce95acf0cb750730724926e3efc1bab5811c4476dc2e902cf4afba8f02312db8",
+    "assets/models/v19/textures/0f8a08262e59e1662b98cbf6.png": "0f8a08262e59e1662b98cbf6ca5afa8faf401ad2ac938964c3a449a2a1179abc",
+    "assets/models/v19/textures/f5b54cf7e8d62e84dcb30f9d.png": "f5b54cf7e8d62e84dcb30f9d69f46814439ea11877f08ff0b5c31a61cbdf957a",
+    "assets/models/v19/textures/2e119d51cad2ef5bb4644a7b.png": "2e119d51cad2ef5bb4644a7b60c2f65dc9f3be336941fa2074fd8bc276ef403a",
+    "assets/models/v19/textures/af57f29b7706ba7fcea5d908.png": "af57f29b7706ba7fcea5d908fc1cb1ab15413b82d2dd7ef8df75ac73ef65f7a1",
+    "assets/models/v19/textures/cea7d06cf8e9bcf9b7536169.png": "cea7d06cf8e9bcf9b75361699ec077c7f77ad9f4b609acd1733425c89849a20f",
+    "assets/models/v19/textures/c7185f39725ac52ceb07273b.png": "c7185f39725ac52ceb07273bfb384fbc727e5cff69c4b665c10a0c7a9da8034c",
+    "assets/models/v19/textures/9ae3e6655280c2d130e54670.png": "9ae3e6655280c2d130e546706db61dce4df8bcee60d76d17eec4ffe1a372b227",
+    "assets/models/v19/textures/07036868e7724b3358a6ba8a.png": "07036868e7724b3358a6ba8a79c660d1eea4f7669e3bee9eb0177e30ec9fc510",
+    "assets/models/v19/textures/06d9958bf757c4d5a5ed423c.png": "06d9958bf757c4d5a5ed423c46df3bf64b18e953b49b51df51ac99410230f926",
+    "assets/models/v19/textures/848f449ba9f2f00da10687db.png": "848f449ba9f2f00da10687db5dede893232259419e2563783456820773224862",
+    "assets/models/v19/textures/d50badd81471b6caeb538912.png": "d50badd81471b6caeb5389123a171ef0503c8c663f4b546a6a009e2ebed12521",
+    "assets/models/v19/textures/da7cde4afb886c4561fdc471.png": "da7cde4afb886c4561fdc4712ab1cff646155dfab20d56364c8bcb5f298c2929",
+    "assets/models/v19/textures/1c623e8d3b7e27a6e04c5baf.png": "1c623e8d3b7e27a6e04c5baf7467615c902916f48b565aa4524fa4946e633424",
+    "assets/models/v19/textures/6a2ddb7309c127df64cb86e6.png": "6a2ddb7309c127df64cb86e63b171b898b993710fc3223483ab48a35c7995075",
+    "assets/models/v19/textures/cfb75f84a3732a243c9d411b.png": "cfb75f84a3732a243c9d411bf563544b0efc73985e94682ab71c812117ef1042",
+    "assets/models/v19/textures/e3f1667213720a468a905c23.png": "e3f1667213720a468a905c23cb8030a7e839c42e39a5c4ffb606cc0baae88b09",
+    "assets/models/v19/textures/637d63ed4106a74663a47c65.png": "637d63ed4106a74663a47c65dbbfff3b6b3a0a80ea2fbea9a0444ab3e32b8080",
+    "assets/models/v19/textures/e0947314a0c82cdc22a7986d.png": "e0947314a0c82cdc22a7986dd3dd469e3844bd80fc7a96af0fa35d7e953bd932",
+    "assets/models/v19/textures/8e905fd3cce2732475b1fbe8.png": "8e905fd3cce2732475b1fbe80d0f294575a54e51e3fbb2d6674eaa512db6439a",
+    "assets/models/v19/textures/02892ec63333714c04baad11.png": "02892ec63333714c04baad11554f19875c191e036a47de78aec8f8d2dedc2717",
+    "assets/models/v19/textures/0cee666874607c1e29da3a3e.png": "0cee666874607c1e29da3a3e88cd54ecf299d0feafa0c3e34aa2b72a7813293c",
+    "assets/models/v19/textures/9a1b0c61018d2e07cbe11048.png": "9a1b0c61018d2e07cbe11048da8fcd0eac41e96c8acdd4a0a61049c51094040f",
+    "assets/models/v19/textures/7f2e71bb7b51c85ef85072d8.png": "7f2e71bb7b51c85ef85072d87a360dbfac58b2e43c6cd8262b31b000bb9acec9",
+    "assets/models/v19/textures/8d6d4580e34ccb33615cb11a.png": "8d6d4580e34ccb33615cb11ac59f6b17665f558abc3dc9a75dd5a098b8409d5c",
+    "assets/models/v19/textures/3230ce932c0aa96b70febc27.png": "3230ce932c0aa96b70febc275004b3dbd2aabe5ba40889fda133e22e294c937f",
+    "assets/models/v19/textures/2e97ecdb3adacbbe0f2a5b57.png": "2e97ecdb3adacbbe0f2a5b573c7215a926a8830a85c6fb5c6525ed6089ef5ebe",
+    "assets/models/v19/textures/9a4cde9b2b483ef4ad1f7084.png": "9a4cde9b2b483ef4ad1f7084cca464b18870d834c1e1f845a7dfcb1e9baee9b0",
+    "assets/models/v19/textures/07fffe5371ba42716e07579b.png": "07fffe5371ba42716e07579b11992b909d445b6830569a1b4014f351221eb91d",
+    "assets/models/v19/textures/57153bf71f469ae33c22df54.png": "57153bf71f469ae33c22df54a4b9fe36854341dcad72dfac90c217a12a61f48e",
+    "assets/models/v19/textures/84d5616fccc86e97591166f1.png": "84d5616fccc86e97591166f1814a171a894d8d6b2872c2588e0129a79d402b23",
+    "assets/models/v19/textures/e0a77539596e881a00bae951.png": "e0a77539596e881a00bae951a00204b2ad2adeb40afeb886c542aaa6b66635ff",
+    "assets/models/v19/textures/6dc861df467a757b774e8fa2.png": "6dc861df467a757b774e8fa2036cda38207157d3a56d32e96dcf95c29fd1b1e5",
+    "assets/models/v19/textures/4051e397508e4e2cc7e0288f.png": "4051e397508e4e2cc7e0288f6011ee7ee38d0e7200f9b8232570541454a50114",
+    "assets/models/v19/textures/922575b4c1df45131fe7c451.png": "922575b4c1df45131fe7c45167f54e850360519dd0c17530dfbbdc6d13bdd187",
+    "assets/models/v19/textures/29b981093b36a5261fdc096c.png": "29b981093b36a5261fdc096c8ea3f467665c4b4268888dad64248c431e9ba15c",
+    "assets/models/v19/textures/108e9dd3f722266a22143905.png": "108e9dd3f722266a2214390567394656b3d0679e7d0a0a0686db90a73b949841",
+    "assets/models/v19/textures/e60f02b9086977f1b4029f8a.png": "e60f02b9086977f1b4029f8a13c00af4c16ba86fdf9aeb464b89d90b9308d17a",
+    "assets/models/v19/textures/2fe946a67f41c5adf1997d99.png": "2fe946a67f41c5adf1997d99e9ba7df0591151f8fb335f33d2e42c1ef74c72ab",
+    "assets/models/v19/textures/12af3b76eb3de1e9ddc35db2.png": "12af3b76eb3de1e9ddc35db22a056d62841cd3586dc8683e080d7450ab658080",
+    "assets/models/v19/textures/00b56f7c3ed0b7a852f84b72.png": "00b56f7c3ed0b7a852f84b724d0ea78d73933bc0b0821de4b161deeae9d5b63a",
+    "assets/models/v19/textures/d67c9ec0c8f02444a28e29c7.png": "d67c9ec0c8f02444a28e29c747b52e62c7ab510c5f6ecbe9f480c4860e900614",
+    "assets/models/v19/textures/739515d9253f27e220dc0639.png": "739515d9253f27e220dc06396233be0630d63fbac75c69de97a91d6d55acf6bc",
+    "assets/models/v19/textures/8217df400b2d69bd3e0cb01c.png": "8217df400b2d69bd3e0cb01c1a124ae8e8f8920bef835073ba6e2d4b3287623a",
+    "assets/models/v19/textures/260a699d5b3a3af0ad223d51.png": "260a699d5b3a3af0ad223d51821962a12bc245771c483271b86bf27480fa5f6e",
+    "assets/models/v19/textures/fc2718ddf813b8698d737141.png": "fc2718ddf813b8698d7371412067362f941b2c32b7d87b5098eb2ba92b353078",
+    "assets/models/v19/textures/1d59ede715e1c46110018847.png": "1d59ede715e1c4611001884729918a602f5d65823b09ad0da1122d46f7939845",
+    "assets/models/v19/textures/a6880a3e48f7eee03fdeabe6.png": "a6880a3e48f7eee03fdeabe6985800050f07cc38020aa0e79179e183da9fd840",
+    "assets/models/v19/textures/7724c36ce11fc493e110948a.png": "7724c36ce11fc493e110948a1d8447df8fcd09624ce06eb7925e64b946893136",
+    "assets/models/v19/textures/1eb2423449c5f0905589da73.png": "1eb2423449c5f0905589da73b4d0389c5a40969b74c814459976ff6d16ffe66d",
+    "assets/models/v19/textures/0915ceb04f837ec1b3eaedab.png": "0915ceb04f837ec1b3eaedab77da93109ba4b25d58f130707776268432f79696",
+    "assets/models/v19/textures/dca51b5dce740f71ec79e234.png": "dca51b5dce740f71ec79e234d1039148f07c5cb7ca2058521e6b8645a5f0c07f",
+    "assets/models/v19/textures/9667f3c2de546e47655af655.png": "9667f3c2de546e47655af65541c7ca7914f3d98487909c770487d3a437f91dea",
+    "assets/models/v19/textures/de533f711bd3b17909c543f0.png": "de533f711bd3b17909c543f0cba3bf2fc81eaa45db3dc202da6f38386524948f",
+    "assets/models/v19/textures/c66ac77125eed33105c14e98.png": "c66ac77125eed33105c14e98aff6fc80050047a458db8e49332ad49e6be7e589",
+    "assets/models/v19/textures/5097980a8f80734d052db401.png": "5097980a8f80734d052db40136dd3075e05daa7e4539f0ee0f68866fffdb944c",
+    "assets/models/v19/textures/2bfcf9c28492023f266fc97d.png": "2bfcf9c28492023f266fc97d419a3e73595674314ec3337c938abfae9e11a011",
+    "assets/models/v19/textures/53a15b5bc1b35c0c3a1499f5.png": "53a15b5bc1b35c0c3a1499f5500ff38cc911d1a36b119aefb8a04d83c9c3503c",
+    "assets/models/v19/textures/b7ebba00de6766af3873f90c.png": "b7ebba00de6766af3873f90c980fa124a1a357c9b082aba9e92272a5a0bab6a8",
+    "assets/models/v19/textures/09878473fdddd18c38fb2e5d.png": "09878473fdddd18c38fb2e5d2808499e0c32d3ba93d62d86c5c60237889e6fec",
+    "assets/models/v19/textures/d4cb79b3756a82db081c78a0.png": "d4cb79b3756a82db081c78a020f4bed6d4384d3290dcf703f823c90155c53e95",
+    "assets/models/v19/textures/f5e77049f6e9abd6fc27cbf2.png": "f5e77049f6e9abd6fc27cbf24c1ee16f7eb3717fdf7fc701e9a952cbe526330b",
+    "assets/models/v19/textures/a2a774b67dda0484499e0285.png": "a2a774b67dda0484499e0285a2a1e03545f9520455a7a7fb594739c183addb40",
+    "assets/models/v19/textures/f074e13ff1c07997f73af463.png": "f074e13ff1c07997f73af4634d38eb0a3c54a4c386062c2a3f6b608085d3ed90",
+    "assets/models/v19/textures/87129e84370c20c3c7aaba1a.png": "87129e84370c20c3c7aaba1af54bbf1c8b02728eafe33bf97fe26c3633a7005a",
+    "assets/models/v19/textures/30c52d84333b0ee12e5ced61.png": "30c52d84333b0ee12e5ced618b781bfde93d795f600b99b3e38c1d8761394ea4",
+    "assets/models/v19/textures/3d4a534ad0bbe316cf724508.png": "3d4a534ad0bbe316cf724508f0f83d7a81818a3b3663e4e4a390d73710928d1f",
+    "assets/models/v19/textures/3b117b985cfe0a37864877a2.png": "3b117b985cfe0a37864877a250992d49974dc4a7f8d15dd2445c381b86d5d260",
+    "assets/models/v19/textures/3ab1bdb14b146875a1e868df.png": "3ab1bdb14b146875a1e868df73b707e117637d4a77a07eae28835c0f148b7d4f",
+    "assets/models/v19/textures/298b4637c5d7cf874cc0996f.png": "298b4637c5d7cf874cc0996f7ca2d82c30cefe48f46937c00fdc06645224d98a",
+    "assets/models/v19/textures/00ef7d43f50e3b22d483a239.png": "00ef7d43f50e3b22d483a23947611462b074297fba1826b94d9fce84ebab820b",
+    "assets/models/v19/textures/422f5515d69fa1c37ef559d3.png": "422f5515d69fa1c37ef559d35126f4385f4761a9c1c69b77dbf526f82d2e960e",
+    "assets/models/v19/textures/2900f041e6693e96c6903460.png": "2900f041e6693e96c6903460247b74138a61cd03fece702615a18f51473c32c9"
+  },
+  "note": "Private candidate actual GLB/rig, coin and gameplay audit. Not physical Android FPS certification."
+}

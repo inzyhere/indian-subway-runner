@@ -1,5 +1,6 @@
 // Optional single-process service, Node 24. Put it behind TLS. Keep the
 // SQLite volume private. There is no advertising or contact-list integration.
+import {competition} from './competition.mjs'
 import http from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
@@ -21,6 +22,7 @@ export function storage(file) {
     CREATE TABLE IF NOT EXISTS runners(
       code TEXT PRIMARY KEY, provider TEXT NOT NULL UNIQUE
     );
+    CREATE TABLE IF NOT EXISTS device_accounts(code TEXT PRIMARY KEY REFERENCES runners(code) ON DELETE CASCADE);
     CREATE TABLE IF NOT EXISTS scores(
       code TEXT REFERENCES runners ON DELETE CASCADE, day INTEGER, score INTEGER,
       PRIMARY KEY(code,day)
@@ -37,9 +39,10 @@ export function storage(file) {
   return db
 }
 
-export function service({db, origin, appId, secret, version, request = fetch}) {
+export function service({db, origin, appId, secret, version, request = fetch, clock=Date.now, rotation, integrations=null}) {
   const configured = Boolean(appId && secret && /^v\d+\.\d+$/.test(version) &&
     /^https:\/\/[A-Za-z0-9.-]+(:\d+)?$/.test(origin))
+  const arena=competition(db,clock,rotation)
   const redirect = origin + '/callback'
   const pending = new Map()
   const sessions = new Map()
@@ -50,6 +53,7 @@ export function service({db, origin, appId, secret, version, request = fetch}) {
   const prune = () => {
     for (const table of [pending,sessions,limits])
       for (const [k,v] of table) if (v.until <= Date.now()) table.delete(k)
+    arena.prune()
     run('DELETE FROM scores WHERE day < ?',calendar()-7)
   }
   const timer = setInterval(prune,60000)
@@ -96,11 +100,12 @@ export function service({db, origin, appId, secret, version, request = fetch}) {
   }
 
   async function dispatch(method, path, headers = {}, data = {}, address='local') {
-    if (!configured) reject(503)
-    const url = new URL(path,origin)
+    if(method==='GET' && path==='/healthz')return {ok:true}
+    const url = new URL(path,origin||'https://localhost')
+    if(!configured && (method==='GET' || path==='/api/begin'||path==='/api/confirm'))reject(503)
     const endpoint = url.pathname
     const now = Date.now()
-    limited(address,180)
+    limited(address,1800)
     if (method==='GET' && endpoint.startsWith('/login/')) {
       const id = endpoint.slice(7)
       const p = pending.get(id)
@@ -129,6 +134,19 @@ export function service({db, origin, appId, secret, version, request = fetch}) {
     if (method!=='POST' || !endpoint.startsWith('/api/')) reject(404)
     if (headers.origin && headers.origin!==origin) reject(403)
     const op=endpoint.slice(5)
+    if (op==='device') {
+      limited(address+'/device',60)
+      if(typeof data.key!=='string'||!/^[0-9a-f]{64}$/.test(data.key))reject(400)
+      const provider=hash('device/'+data.key)
+      const prior=get('SELECT code FROM runners WHERE provider=?',provider)
+      if(!prior && get('SELECT count(*) AS n FROM runners').n>=50000)reject(429)
+      const code=prior?.code||token(5).toUpperCase()
+      if(!prior)run('INSERT INTO runners(code,provider) VALUES(?,?)',code,provider)
+      run('INSERT OR IGNORE INTO device_accounts VALUES(?)',code)
+      const session=token()
+      sessions.set(hash(session),{code,until:now+3600000})
+      return {session,code}
+    }
     if (op==='begin') {
       limited(address+'/login',15)
       if (pending.size>=2000) reject(429)
@@ -153,9 +171,18 @@ export function service({db, origin, appId, secret, version, request = fetch}) {
       return {session,code}
     }
     const {code,key}=authenticate(headers)
-    limited(code,90)
-    if (op==='logout') { sessions.delete(key); return {ok:true} }
+    limited(code,300)
+    if(op==='board')return arena.board(code,data.area)
+    if(op==='enroll')return arena.enroll(code,data)
+    if(op==='join')return arena.join(code,data)
+    if(op==='race')return arena.race(code,data)
+    if(['notify','purchase','entitlements'].includes(op)){
+      if(!integrations)reject(503)
+      return integrations.dispatch(code,op,data)
+    }
+    if (op==='logout') { if(integrations)await integrations.dispatch(code,'notify',{enabled:false}); arena.drop(code); sessions.delete(key); return {ok:true} }
     if (op==='delete') {
+      arena.drop(code)
       const provider=get('SELECT provider FROM runners WHERE code=?',code).provider
       run('DELETE FROM runners WHERE code=?',code)
       for (const [k,v] of sessions) if (v.code===code) sessions.delete(k)
@@ -191,7 +218,7 @@ export function service({db, origin, appId, secret, version, request = fetch}) {
         limited(code+'/requests',10)
         for (const player of [code,other])
           if (get('SELECT count(*) AS n FROM links WHERE a=? OR b=?',player,player).n>=100) reject(429)
-        run('INSERT OR IGNORE INTO links(a,b,sender) VALUES(?,?,?)',a,b,code)
+        if(run('INSERT OR IGNORE INTO links(a,b,sender) VALUES(?,?,?)',a,b,code).changes) void integrations?.notify(other,'friend')
       } else if (op==='accept') {
         if (!run('UPDATE links SET accepted=1 WHERE a=? AND b=? AND sender=? AND accepted=0',a,b,other).changes) reject(403)
       } else run('DELETE FROM links WHERE a=? AND b=?',a,b)
@@ -230,6 +257,8 @@ export function service({db, origin, appId, secret, version, request = fetch}) {
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const env=process.env
   const db=storage(env.RUNNER_DB || 'rail.sqlite')
-  service({db,origin:env.RUNNER_ORIGIN,appId:env.META_APP_ID,
-    secret:env.META_APP_SECRET,version:env.META_GRAPH_VERSION}).server.listen(Number(env.PORT || 8787),'127.0.0.1')
+  const {integrate}=await import('./platform.mjs')
+  const integrations=integrate(db,env)
+  service({db,integrations,rotation:env.RUNNER_ROTATION?.split(','),origin:env.RUNNER_ORIGIN,appId:env.META_APP_ID,
+    secret:env.META_APP_SECRET,version:env.META_GRAPH_VERSION}).server.listen(Number(env.PORT || 8787),env.HOST || '127.0.0.1')
 }

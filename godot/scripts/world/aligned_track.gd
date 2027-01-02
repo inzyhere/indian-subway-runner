@@ -2,6 +2,7 @@ extends RefCounted
 
 const Surfaces = preload("res://scripts/world/railway_surfaces.gd")
 const Trim=preload("res://scripts/world/trim_atlas.gd")
+const Projected=preload("res://scripts/world/projected_contact.gd")
 const SLEEPERS=preload("res://assets/models/modular20/WeatheredSleepers.glb")
 static var _variants:Array[Mesh]=[]
 
@@ -74,8 +75,8 @@ static func rebuild(kit: Node3D,seed_value:int=0) -> bool:
 	var tints:=PackedColorArray()
 	for i in range(LANES.size()*SLEEPER_COUNT):
 		choices.append(rng.randi_range(0,2))
-		var wear:=rng.randf_range(.63,.98)
-		tints.append(Color(wear,wear*.96,wear*.90))
+		var wear:=rng.randf_range(.78,1.0)
+		tints.append(Color(wear,wear*.98,wear*.94))
 	for variant in range(3):
 		var transforms:=sleeper_transforms(_variants[variant].get_aabb())
 		var selected:Array[Transform3D]=[]
@@ -86,6 +87,7 @@ static func rebuild(kit: Node3D,seed_value:int=0) -> bool:
 				colors.append(tints[i])
 		var batch:=_batch("WeatheredSleeperBatch%d"%variant,_variants[variant],selected,colors)
 		batch.material_override=Trim.material("trim_arch")
+		Projected.mark_receiver(batch)
 		sleepers.add_child(batch)
 	var wire_batch := _batch("AlignedContactWires", wire.mesh, wire_transforms(wire.get_aabb()))
 	wire_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -1,5 +1,6 @@
 extends Node3D
 
+const EventArt=preload("res://scripts/world/event_hazards.gd")
 const RunRules=preload("res://scripts/player/run_rules.gd")
 const RailPass=preload("res://scripts/save/rail_pass.gd")
 const Rhythm=preload("res://scripts/world/route_rhythm.gd")
@@ -17,6 +18,8 @@ const GameplayPool = preload("res://scripts/world/gameplay_pool.gd")
 const MobileQuality = preload("res://scripts/world/mobile_quality.gd")
 const FrameBudget = preload("res://scripts/world/frame_budget.gd")
 const MobileLighting = preload("res://scripts/world/mobile_lighting.gd")
+const GearCatalog=preload("res://scripts/world/gear_catalog.gd")
+const PowerupArt = preload("res://scripts/world/powerup_art.gd")
 const Skyrail = preload("res://scripts/player/skyrail.gd")
 const RunnerJuice = preload("res://scripts/player/runner_juice.gd")
 const FieldAudio = preload("res://scripts/audio/field_audio.gd")
@@ -26,6 +29,7 @@ const ArcadeStyle = preload("res://scripts/ui/arcade_theme.gd")
 const ArcadeGameBridge = preload("res://scripts/ui/arcade_game_bridge.gd")
 const SkinCatalog = preload("res://scripts/world/skin_catalog.gd")
 const SkinManager = preload("res://scripts/world/skin_manager.gd")
+const RosterV19 = preload("res://scripts/world/character_roster_v19.gd")
 const StoryVoice = preload("res://scripts/audio/story_voice.gd")
 const OpeningMotion = preload("res://scripts/player/chase_opening.gd")
 const StoryTimeline = preload("res://scripts/player/story_timeline.gd")
@@ -59,6 +63,9 @@ const Surfaces = preload("res://scripts/world/railway_surfaces.gd")
 const StationArt = preload("res://scripts/world/station_art.gd")
 const Neighbourhood = preload("res://scripts/world/neighbourhood.gd")
 const Territory = preload("res://scripts/world/indian_territory.gd")
+const Chapters=preload("res://scripts/world/rail_chapter_catalog.gd")
+const ChapterRuntime=preload("res://scripts/world/rail_chapter_runtime.gd")
+const RailExtras=preload("res://scripts/world/rail_route_extras.gd")
 const ProgressStore = preload("res://scripts/save/progress_store.gd")
 const PlatformCrowd = preload("res://scripts/world/platform_crowd.gd")
 
@@ -80,8 +87,6 @@ const CHAPTERS = [
 	{"title": "BRIDGE JUNCTION", "line": "PA: Caution. Bridge ahead.", "hint": "Stay sharp. Bridges ahead."}
 ]
 const POWERUP_TYPES = ["shield", "magnet", "boost", "gift"]
-const MODEL_PLAYER = preload("res://assets/models/makehuman/runner.glb")
-const MODEL_PURSUER = preload("res://assets/models/makehuman/detective.glb")
 const MODEL_TRAIN := HazardProfiles.TRAIN_MODEL
 const MODEL_LOW_BARRIER := "res://assets/models/SM_Obstacle_PlatformBarrier_Low.glb"
 const MODEL_HIGH_BARRIER := "res://assets/models/SM_Obstacle_LuggageStack_High.glb"
@@ -176,7 +181,6 @@ var _gift_count := 0
 var _gear := Skyrail.new()
 var _magnet_duration := 10.0
 var _magnet_visual: Node3D
-var _magnet_glow_material: StandardMaterial3D
 var _coin_pitch_streak := 0
 var _coin_pitch_left := 0.0
 var _pause_button: Button
@@ -210,6 +214,9 @@ var _track_segments: Array[Node3D] = []
 var _track_wire_nodes: Array[Node3D] = []
 var _crowd = PlatformCrowd.new()
 var _territory = Territory.new()
+var _chapter_world=ChapterRuntime.new()
+var _chapter_extras=RailExtras.new()
+var _chapter_weather="dry"
 var _obstacles: Array[Dictionary] = []
 var _coins: Array[Dictionary] = []
 var _powerups: Array[Dictionary] = []
@@ -249,6 +256,7 @@ var _capture_jump_frame := false
 var _capture_roll_frame := false
 var _gesture = GestureRouter.new()
 var _previous_feet := Vector3.ZERO
+var _previous_gear_lift := 0.0
 var _previous_slide_ticks := 0
 var _tick_displacement := 0.0
 var _physics_contact_tick := false
@@ -327,6 +335,8 @@ var _roof_floor := 0.0
 var _roof_center := -10000.0
 var _roof_courses: Array[Dictionary] = []
 var _camera_lift := 0.0
+var _bridge_camera_fraction := 1.0
+var _camera_desired := Vector3.ZERO
 var _capture_original_audio := false
 var _smoke_frames := 0
 var _smoke_shutdown := false
@@ -454,6 +464,7 @@ func _physics_process(delta: float) -> void:
 			"jump": _jump()
 			"slide": _slide()
 	_previous_feet = Vector3(_motor.x, _motor.y + _roof_floor, 0.0)
+	_previous_gear_lift = _gear.lift
 	_previous_slide_ticks = _motor.slide_ticks
 	_invulnerability = max(0.0, _invulnerability - dt)
 	var magnet_was_active:=_magnet_timer>0.0
@@ -482,7 +493,9 @@ func _physics_process(delta: float) -> void:
 		if _speed > MAX_SPEED:
 			_speed = max(MAX_SPEED, _speed - dt * 1.2)
 		elif _speed < START_SPEED:
-			_speed = minf(START_SPEED,_speed+dt*2.2)
+			# The story hands off at 3.8 m/s. Reaching the arcade cruise
+			# now takes the entire 25s warm-up, not a 6s acceleration spike.
+			_speed = minf(START_SPEED,_speed+dt*(START_SPEED-OpeningMotion.ENTRY_SPEED)/WARMUP_SECONDS)
 		else:
 			var target:=score_speed_target(_score) if _run_elapsed>=WARMUP_SECONDS else START_SPEED
 			_speed = Rhythm.pace(_speed,target,_run_elapsed,dt)
@@ -497,11 +510,12 @@ func _physics_process(delta: float) -> void:
 		if _story_voice.play_event("platform_seven"):
 			_pa_pending = false
 	_gap = min(12.0, _gap + dt * 0.18)
-	_gear.tick(dt,_juice.bank)
+	_gear.tick(dt,_juice.bank,_jet_transition_clear())
 	_update_player(dt)
 	_sync_magnet_visual()
 	_tick_displacement = _speed * dt
 	_update_world(dt)
+	_update_bridge_camera_clearance(dt)
 	_update_camera_cutaway()
 	_physics_contact_tick=true
 	_check_collisions()
@@ -867,35 +881,31 @@ func _build_world() -> void:
 	_art_chunks.name="ForegroundArtChunks20m"
 	world.add_child(_art_chunks)
 	_art_chunks.configure(_territory)
+	_chapter_world.configure(_track_segments)
+	_chapter_extras.configure(world,_track_segments)
+	if Chapters.enabled():
+		var id:=Chapters.selected(_progress_data,Chapters.available_ids())
+		if not _chapter_world.prepare(id):push_error("Initial route assets unavailable")
+		_crowd.prepare_route(id,_track_segments)
+		_chapter_extras.prepare(id)
 
 	_player = Node3D.new()
 	_player.name = "Player"
 	_player.position = Vector3(0.0, PLAYER_Y, 0.0)
 	add_child(_player)
-	if not _skin_manager.prewarm(_player,CHARACTER_SCALE):
+	var initial_ids:Array[String]=[]
+	if RosterV19.verified_ready():initial_ids.append(_progress.selected_runner())
+	if not _skin_manager.prewarm(_player,CHARACTER_SCALE,"runner",{},initial_ids):
 		push_error("Skin catalogue failed to prewarm")
 		return
-	for skin in SkinCatalog.rows():
-		var id:=String(skin["id"])
-		var actor:Node3D=_skin_manager.actor(id)
-		assert(actor!=null)
-		var animator:=_find_animation_player(actor)
-		_configure_character_clips(animator)
-		var rigs:=actor.find_children("*","Skeleton3D",true,false)
-		assert(not rigs.is_empty())
-		var rig:=rigs[0] as Skeleton3D
-		var expression=preload("res://scripts/player/inzy_expression.gd").new()
-		rig.add_child(expression)
-		var modifier=preload("res://scripts/player/stance_modifier.gd").new()
-		rig.add_child(modifier)
-		modifier.configure()
-		rig.skeleton_updated.connect(_flush_visual_foot)
-		_skin_bindings[id]={"actor":actor,"anim":animator,"rig":rig,"expression":expression,"stance":modifier,"left":rig.find_bone("Sole.L"),"right":rig.find_bone("Sole.R")}
+	for id in (initial_ids if RosterV19.verified_ready() else SkinCatalog.ids()):
+		if not _bind_runner(id):return
 	if not _activate_game_skin(_progress.selected_runner()):
 		push_error("Invalid saved skin selection")
 		return
 	_gear.mount(_player)
-	_magnet_visual = _create_powerup("magnet")
+	_gear.select_board(String(_progress_data.get("selected_board",GearCatalog.DEFAULT_BOARD)))
+	_magnet_visual = _create_powerup("magnet", true)
 	_magnet_visual.name = "CarriedCoinMagnet"
 	_magnet_visual.scale = Vector3.ONE * 0.62
 	_magnet_visual.rotation_degrees = Vector3(8.0,15.0,-20.0)
@@ -905,15 +915,24 @@ func _build_world() -> void:
 	_owner_parent=Node3D.new()
 	_owner_parent.name="OwnerRoster"
 	add_child(_owner_parent)
-	if not _owner_manager.prewarm(_owner_parent,CHARACTER_SCALE,"owner"):
+	var first_owners:Array[String]=[]
+	if RosterV19.verified_ready():first_owners.append(SkinCatalog.story_owner(_progress.selected_runner()))
+	if not _owner_manager.prewarm(_owner_parent,CHARACTER_SCALE,"owner",{},first_owners):
 		push_error("Owner roster failed to prewarm")
 		return
-	if not _activate_owner("rohan"):
+	if not _restore_story_owner():
 		push_error("Owner roster has no default character")
 		return
 	_phone=PhoneStory.new()
 	add_child(_phone)
 	_phone.configure()
+	for runner_id in _skin_bindings:
+		_phone.prewarm_rig(_skin_bindings[runner_id]["rig"] as Skeleton3D)
+	for owner_id in SkinCatalog.ids("owner"):
+		var owner_actor:Node3D=_owner_manager.actor(owner_id)
+		if not is_instance_valid(owner_actor):continue
+		var rigs:=owner_actor.find_children("*","Skeleton3D",true,false)
+		if not rigs.is_empty():_phone.prewarm_rig(rigs[0] as Skeleton3D)
 	_player_shadow = ContactShadow.create("RunnerContactShadow")
 	_pursuer_shadow = ContactShadow.create("OwnerContactShadow")
 	add_child(_player_shadow)
@@ -987,6 +1006,19 @@ func _build_hud() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(root)
+	# Allocate this once during UI construction; never compile/allocate
+	# a shader in a collision tick or add nodes to a running scene.
+	_stumble_vignette=ColorRect.new()
+	_stumble_vignette.name="StumbleWarning"
+	_stumble_vignette.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_stumble_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var shader:=Shader.new()
+	shader.code="shader_type canvas_item; render_mode unshaded; void fragment(){ float rim=smoothstep(0.42,0.70,length(UV-vec2(0.5))); COLOR=vec4(0.94,0.12,0.15,rim*0.55*COLOR.a); }"
+	var mat:=ShaderMaterial.new()
+	mat.shader=shader
+	_stumble_vignette.material=mat
+	_stumble_vignette.modulate.a=0.0
+	root.add_child(_stumble_vignette)
 
 	_hud_stack=VBoxContainer.new()
 	_hud_stack.name="SafeTopTelemetry"
@@ -1266,6 +1298,8 @@ func _build_hud() -> void:
 	_arcade_menu.retry_requested.connect(func(): _start_story_intro())
 	_arcade_menu.purchase_requested.connect(_buy_outfit)
 	_arcade_menu.selection_requested.connect(_select_outfit)
+	_arcade_menu.chapter_requested.connect(_select_chapter)
+	_arcade_menu.board_requested.connect(_equip_board)
 	_arcade_menu.clicked.connect(func(): _field_audio.action("ui"))
 	_ui_flow.configure(self,_hud,root,_arcade_menu)
 	_challenge_hub=preload("res://scripts/ui/rail_hub.gd").new()
@@ -1420,6 +1454,29 @@ func _open_arcade(screen: String) -> void:
 	_arcade_menu.show_screen(screen,_progress_data)
 	_ui_flow.sync()
 
+func _select_chapter(id:String)->void:
+	if not Chapters.enabled() or _running or _opening_active or _paused or not _retry_pending_save():return
+	var next=Chapters.select_candidate(_progress_data,id,Chapters.available_ids())
+	if next.is_empty():
+		_arcade_menu.refresh(_progress_data,"Chapter is locked or unavailable.")
+		return
+	var prior:=Chapters.selected(_progress_data,Chapters.available_ids())
+	if not _chapter_world.prepare(id) or not _crowd.prepare_route(id,_track_segments) or not _chapter_extras.prepare(id):
+		_chapter_world.prepare(prior)
+		_crowd.prepare_route(prior,_track_segments)
+		_chapter_extras.prepare(prior)
+		_arcade_menu.refresh(_progress_data,"Chapter scenery could not be loaded.")
+		return
+	if not _progress.commit(next):
+		_chapter_world.prepare(prior)
+		_crowd.prepare_route(prior,_track_segments)
+		_chapter_extras.prepare(prior)
+		_arcade_menu.refresh(_progress_data,"Could not save your route selection.")
+		return
+	_progress_data=_progress.data
+	_arcade_menu.refresh(_progress_data,"Route selected: "+String(Chapters.row(id).landmark))
+	_ui_flow.reset_projection()
+
 func _close_arcade() -> void:
 	_go_home()
 
@@ -1437,9 +1494,13 @@ func _restart_paused_run()->void:
 			return
 	_go_home(true)
 	if not _pending_run_save.is_empty(): return
-	_start_story_intro()
+	_start_story_intro(-1,"short")
+	if _opening_active:
+		_skip_story_intro()
 
 func _go_home(keep_mode:bool=false) -> void:
+	if is_instance_valid(_challenge_hub) and _challenge_hub.club._in_run:_challenge_hub.club.leave()
+	if _rules.mode=="live":_rules.mode="duel"
 	if _caught_active:
 		_end_run()
 	if not _ui_flow.can_leave():
@@ -1481,8 +1542,56 @@ func _go_home(keep_mode:bool=false) -> void:
 	_button_hud.visible = true
 	_show_story(1)
 
+func _bind_runner(id:String)->bool:
+	if _skin_bindings.has(id):return true
+	var actor:Node3D=_skin_manager.actor(id)
+	if actor==null:return false
+	var animator:=_find_animation_player(actor)
+	if not is_instance_valid(animator):return false
+	_configure_character_clips(animator)
+	var rigs:=actor.find_children("*","Skeleton3D",true,false)
+	if rigs.is_empty():return false
+	var rig:=rigs[0] as Skeleton3D
+	var expression=preload("res://scripts/player/inzy_expression.gd").new()
+	rig.add_child(expression)
+	var modifier=preload("res://scripts/player/stance_modifier.gd").new()
+	rig.add_child(modifier)
+	modifier.configure()
+	rig.skeleton_updated.connect(_flush_visual_foot)
+	_skin_bindings[id]={"actor":actor,"anim":animator,"rig":rig,"expression":expression,"stance":modifier,"left":rig.find_bone("Sole.L"),"right":rig.find_bone("Sole.R")}
+	if is_instance_valid(_phone):_phone.prewarm_rig(rig)
+	return true
+
+func _prepare_character_pair(id:String)->bool:
+	if not RosterV19.verified_ready():return _skin_bindings.has(id)
+	if _running or _opening_active or _caught_active:return false
+	if not _skin_manager.ensure_actor(id) or not _bind_runner(id):return false
+	var owner_id:=SkinCatalog.story_owner(id)
+	if owner_id.is_empty() or not _owner_manager.ensure_actor(owner_id):return false
+	var owner_actor:=_owner_manager.actor(owner_id)
+	var rigs:=owner_actor.find_children("*","Skeleton3D",true,false)
+	if rigs.is_empty():return false
+	if is_instance_valid(_phone):_phone.prewarm_rig(rigs[0] as Skeleton3D)
+	return true
+
+# After selection, retain only the actual selected runner and current chaser.
+# Never destroy the phone's attached mesh along with a previous skeleton.
+func _trim_character_cache(id:String)->void:
+	if not RosterV19.verified_ready():return
+	for other in _skin_bindings.keys():
+		if other==id:continue
+		if is_instance_valid(_phone):_phone.release_rig(_skin_bindings[other]["rig"] as Skeleton3D)
+		if _skin_manager.discard(other):_skin_bindings.erase(other)
+	for other in SkinCatalog.ids("owner"):
+		if other==_selected_owner:continue
+		var actor:=_owner_manager.actor(other)
+		if not is_instance_valid(actor):continue
+		var rigs:=actor.find_children("*","Skeleton3D",true,false)
+		if not rigs.is_empty() and is_instance_valid(_phone):_phone.release_rig(rigs[0] as Skeleton3D)
+		_owner_manager.discard(other)
+
 func _buy_outfit(id: String) -> void:
-	if _running or _opening_active or not _skin_bindings.has(id):
+	if _running or _opening_active:
 		return
 	if not _retry_pending_save():
 		_arcade_menu.refresh(_progress_data,"Finish saving your previous run first.")
@@ -1491,7 +1600,12 @@ func _buy_outfit(id: String) -> void:
 	if next.is_empty():
 		_arcade_menu.refresh(_progress_data,"Already owned or not enough earned coins.")
 		return
+	if not _prepare_character_pair(id):
+		_trim_character_cache(_progress.selected_runner())
+		_arcade_menu.refresh(_progress_data,"Character unavailable. No coins deducted.")
+		return
 	if not _progress.commit(next):
+		_trim_character_cache(_progress.selected_runner())
 		_arcade_menu.refresh(_progress_data,"Could not save purchase. No coins deducted.")
 		return
 	_progress_data = _progress.data
@@ -1503,13 +1617,18 @@ func _buy_outfit(id: String) -> void:
 	_arcade_menu.refresh(_progress_data,"Unlocked and equipped!")
 
 func _select_outfit(id: String) -> void:
-	if _running or _opening_active or not _skin_bindings.has(id):
+	if _running or _opening_active:
 		return
 	var next := ProgressStore.select_candidate(_progress_data,id)
 	if next.is_empty():
 		_arcade_menu.refresh(_progress_data,"Unlock this look in the Store first.")
 		return
+	if not _prepare_character_pair(id):
+		_trim_character_cache(_progress.selected_runner())
+		_arcade_menu.refresh(_progress_data,"Character unavailable. Selection unchanged.")
+		return
 	if not _progress.commit(next):
+		_trim_character_cache(_progress.selected_runner())
 		_arcade_menu.refresh(_progress_data,"Could not save selection.")
 		return
 	_progress_data = _progress.data
@@ -1518,6 +1637,18 @@ func _select_outfit(id: String) -> void:
 		return
 	_refresh_progress_status()
 	_arcade_menu.refresh(_progress_data,"Equipped!")
+
+func _equip_board(id:String,buy:bool)->void:
+	if _running or _opening_active or _caught_active or _gear.mode!=0 or not _retry_pending_save():return
+	if not _progress.equip_board(id,buy):
+		_arcade_menu.refresh(_progress_data,"Deck unavailable or insufficient earned coins.")
+		return
+	_progress_data=_progress.data
+	if not _gear.select_board(id):
+		push_error("Unable to mount saved deck")
+		return
+	_refresh_progress_status()
+	_arcade_menu.refresh(_progress_data,"Deck equipped!")
 
 func _open_home_settings() -> void:
 	if (_running or _opening_active or _caught_active) and not _paused:
@@ -1543,6 +1674,7 @@ func _set_paused(value: bool) -> void:
 	if (not _running and not _opening_active and not _caught_active) or _paused == value:
 		return
 	_paused = value
+	if value and _rules.mode=="live":_challenge_hub.club.leave()
 	_gesture.cancel_all()
 	_motor.cancel_pending_input()
 	_pause_panel.visible = value
@@ -1681,15 +1813,13 @@ func _activate_owner(id:String)->bool:
 	_play_animation(_pursuer_anim,"idle",1.0)
 	return is_instance_valid(_pursuer_anim) and is_instance_valid(_owner_rig)
 
-func _choose_owner_for_seed(seed_value:int)->void:
-	var eligible:Array[String]=[]
-	var runner:=_progress.selected_runner()
-	for id in SkinCatalog.ids("owner"):
-		if SkinCatalog.valid_pair(runner,id):
-			eligible.append(id)
-	if eligible.is_empty():
-		return
-	_activate_owner(eligible[posmod(seed_value,eligible.size())])
+## World randomness must never select the story's recurring chaser. Keep
+## the dedicated owner visually distinct from all equipped runner outfits.
+func _restore_story_owner()->bool:
+	var owner_id:=SkinCatalog.story_owner(_progress.selected_runner())
+	if owner_id.is_empty():
+		return false
+	return _activate_owner(owner_id)
 
 func _activate_game_skin(id:String)->bool:
 	if not _skin_bindings.has(id):
@@ -1709,8 +1839,9 @@ func _activate_game_skin(id:String)->bool:
 	_player_body.rotation=Vector3(0.0,PI,0.0)
 	_play_animation(_player_anim,"idle",1.0)
 	_update_story_phone()
-	if is_instance_valid(_owner_parent) and not SkinCatalog.valid_pair(id,_selected_owner):
-		_choose_owner_for_seed(_run_seed)
+	if is_instance_valid(_owner_parent) and (not SkinCatalog.valid_pair(id,_selected_owner) or (RosterV19.verified_ready() and _selected_owner!=SkinCatalog.story_owner(id))):
+		if not _restore_story_owner():return false
+	if is_instance_valid(_owner_parent):_trim_character_cache(id)
 	return true
 
 func _upgrade_magnet_from_store()->void:
@@ -1972,6 +2103,7 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_night_ambience.stream_paused = false
 	_night_ambience.volume_db = -50.0
 	_previous_feet = Vector3.ZERO
+	_previous_gear_lift = 0.0
 	_previous_slide_ticks = 0
 	_pa_pending = auto_start
 	_chapter = 1
@@ -1988,6 +2120,8 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_bridge_coins = 0
 	_roof_coins = 0
 	_camera_lift = 0.0
+	_bridge_camera_fraction = 1.0
+	_camera_desired = _camera_base
 	_camera.fov = 60.0
 	_capture_seen_roof = false
 	_capture_roof_ticks = 0
@@ -2003,19 +2137,28 @@ func _reset_run(auto_start: bool, seed_override: int = -1, preserve_intro_audio:
 	_gear.reset()
 	_rules.reset(int(_generation.station),_start_day)
 	_route.fixed_course=_rules.fixed_course()
+	_route.event_mode=_rules.mode
 	_gear.configure(_progress_data.get("passport",{}),_rules.fixed_course() or _rules.mode=="practice")
 	if not auto_start: _booster_ticks=0
 	_skin_manager.set_running(false)
 	_owner_manager.set_running(false)
-	# Reassert the persisted identity on every reset; only the owner is seeded.
+	# Reassert the persisted player and dedicated story owner every reset.
 	if not _activate_game_skin(_progress.selected_runner()):
 		push_error("Selected runner missing from prewarmed roster")
 		return
-	_choose_owner_for_seed(_run_seed)
+	if not _restore_story_owner():
+		push_error("Dedicated story owner missing from prewarmed roster")
+		return
+	_story_voice.set_rail_context(Chapters.selected(_progress_data,Chapters.available_ids()) if Chapters.enabled() else "",_progress.selected_runner(),_selected_owner)
 	_crowd.reset()
 	_station_variants.apply(int(_generation["station"]))
 	_territory.reset(_run_seed,String(StationVariants.ROWS[int(_generation["station"])]["exit"]))
 	_art_chunks.reset(_run_seed)
+	_chapter_extras.reset(_run_seed)
+	if Chapters.enabled():
+		var selected:=Chapters.selected(_progress_data,Chapters.available_ids())
+		_chapter_weather=Chapters.weather(selected,_run_seed)
+		_chapter_world.apply_weather(_environment,_chapter_weather)
 
 	_lane = 1
 	_jump_y = 0.0
@@ -2091,7 +2234,7 @@ func _on_start_pressed() -> void:
 	if not _ui_flow.can_leave() or _running or _opening_active or _caught_active or _home_settings:
 		return
 	if _gap <= 0.0:
-		_restart_story_intro()
+		_restart_playable_run()
 		return
 	_field_audio.action("ui")
 	if _story_panel.visible:
@@ -2110,6 +2253,14 @@ func _begin_chase(seed_override: int = -1) -> void:
 
 func _replay_story() -> void:
 	_restart_story_intro("full")
+
+func _restart_playable_run() -> void:
+	if _rules.mode=="live":_rules.mode="duel"
+	# The full cinematic remains replayable in Settings; repeated arcade
+	# runs should have immediate control and retain the same single receipt.
+	_restart_story_intro("short")
+	if _opening_active:
+		_skip_story_intro()
 
 func _restart_story_intro(story_mode:String="auto") -> void:
 	if _warming_visuals or not _ui_flow.can_leave() or _running or _opening_active or _caught_active or _home_settings:
@@ -2139,6 +2290,7 @@ func _start_story_intro(seed_override: int = -1,story_mode:String="auto") -> voi
 	_story_timeline.home_clock=_home_stage_elapsed
 	_opening_full=story_mode=="full" or (story_mode!="short" and not _story_seen_for_session and not bool(_progress_data.get("story_seen",false)))
 	_opening_total=StoryTimeline.TOTAL_SECONDS if _opening_full else OPENING_SECONDS
+	_phone.begin_timeline(_opening_full)
 	_opening_phase=StoryTimeline.Phase.ESTABLISHING if _opening_full else StoryTimeline.Phase.HANDOFF
 	_opening_chase_started=false
 	# Earned headstart keeps the introductory route free of hazards. Both
@@ -2277,8 +2429,10 @@ func _update_opening(delta: float,skipping:bool=false) -> void:
 	_speed=float(runner_state["speed"])
 	if not skipping: _field_audio.sync_anim(_player_anim,false,false)
 	var transfer_time:=StoryTimeline.TRANSFER_AT if _opening_full else StoryTimeline.SHORT_TRANSFER_AT
+	_phone.advance_timeline(_opening_elapsed)
 	if _opening_elapsed>=transfer_time and not _opening_reaction_played:
 		_opening_reaction_played=true
+		# Idempotent fallback covers exact skip boundaries and paused sampling.
 		_phone.transfer()
 		if not skipping:
 			if _opening_full:
@@ -2293,14 +2447,25 @@ func _update_opening(delta: float,skipping:bool=false) -> void:
 	_camera.position=sample["camera"]
 	_camera.fov=float(sample["fov"])
 	var target:Vector3=sample["target"]
+	# A short chapter-specific establishing panorama before the existing
+	# fictional editorial incident, smoothly returning to character blocking.
+	if _opening_full and Chapters.enabled() and _opening_elapsed<StoryTimeline.INTRO_START and not skipping:
+		var amount:=1.0-smoothstep(.65,StoryTimeline.INTRO_START,_opening_elapsed)
+		var landmark:=Vector3(10.5,3.2,-1.0) if _chapter_world.selected_id!="25" else Vector3(0.0,3.5,-10.0)
+		_camera.position=_camera.position.lerp(Vector3(0.0,5.0,9.0),amount*.65)
+		_camera.fov=lerpf(_camera.fov,66.0,amount*.5)
+		target=target.lerp(landmark,amount)
 	_camera.look_at(target,Vector3.UP)
+	TrainGrounding.update_projected_shadows(_obstacles,_camera.global_position.z)
 	# Camera/actors move in stationary prewarmed geometry. Skip doesn't
 	# fast-forward environmental motion or trigger out-of-time sound cues.
 	var environment_dt:=0.0 if skipping else delta
 	_crowd.update(environment_dt,-3.0 if bool(sample.get("stage",false)) else -16.0)
 	_crowd.consume_vendor_cue() # never carry an ambient staging cue into gameplay
+	_crowd.consume_context_cue()
 	_cinematic_crowd_attention()
 	_territory.update(environment_dt)
+	_chapter_extras.update(environment_dt,0.0)
 	if not skipping: _field_audio.mix_territory(_territory.active_kind,environment_dt)
 	_update_wire_visibility()
 	_update_camera_cutaway()
@@ -2398,9 +2563,11 @@ func _update_home_stage(delta:float)->void:
 	_camera.position=sample["camera"]
 	_camera.fov=float(sample["fov"])
 	_camera.look_at(sample["target"],Vector3.UP)
+	TrainGrounding.update_projected_shadows(_obstacles,_camera.global_position.z)
 	# Commuters and existing traffic keep the platform alive, but the
 	# gameplay train formation and score never advance on the title.
 	_crowd.update(delta,-3.0)
+	_chapter_extras.update(delta,0.0)
 	_crowd.consume_vendor_cue()
 	_territory.update(delta)
 	_update_story_phone()
@@ -2554,6 +2721,7 @@ func _safe_caught_camera(from:Vector3,to:Vector3)->Vector3:
 func _end_run() -> void:
 	if not _running and not _caught_active:
 		return
+	if is_instance_valid(_challenge_hub):_challenge_hub.club.finish()
 	var was_caught:=_caught_active
 	_caught_active=false
 	_phone_recovered=true
@@ -2685,6 +2853,7 @@ func _update_player(delta: float) -> void:
 	_jump_velocity = _motor.vy
 	_slide_timer = float(_motor.slide_ticks) / 60.0
 	var sliding: bool = _motor.slide_ticks > 0
+	_gear.apply_support_height(_support_solver.y)
 	var contact_lift:=lerpf(PLAYER_Y,0.018,smoothstep(0.0,0.30,_support_solver.floor_y))
 	_player.position = Vector3(_motor.x, contact_lift + _support_solver.y + _gear.lift, 0.0)
 	_player_body.scale = Vector3.ONE * CHARACTER_SCALE
@@ -2693,7 +2862,9 @@ func _update_player(delta: float) -> void:
 	# Velocity drives visual bank and yaw only; collision still uses the motor.
 	var impact: float = _support_solver.landing_speed
 	_juice.tick(delta,_motor.vx,_speed,_motor.y<=0.0,sliding,impact)
-	var grounded_run: bool = _gear.mode==0 and not sliding and _support_solver.grounded and _stumble_timer<=0.0
+	var jet_in_flight:=_gear.mode==Skyrail.JET and _gear.jet_fraction>0.001
+	var regular_feet:=_gear.mode==0 or (_gear.mode==Skyrail.JET and not jet_in_flight)
+	var grounded_run: bool = regular_feet and not sliding and _support_solver.grounded and _stumble_timer<=0.0
 	var sprint_pitch := lerpf(0.045,0.105,smoothstep(3.8,MAX_SPEED,_speed)) if grounded_run else 0.0
 	_player_body.rotation.x = lerpf(_player_body.rotation.x,sprint_pitch,1.0-exp(-delta*12.0))
 	_pursuer.rotation.x = lerpf(_pursuer.rotation.x,0.0,1.0-exp(-delta*12.0))
@@ -2701,7 +2872,7 @@ func _update_player(delta: float) -> void:
 	_player_body.rotation.y = lerpf(_player_body.rotation.y,PI-clampf(_motor.vx*0.010,-0.16,0.16),1.0-exp(-delta*15.0))
 	_pursuer.rotation.z = lerpf(_pursuer.rotation.z,clampf(float(cue["vx"])*0.020,-0.20,0.20),1.0-exp(-delta*17.0))
 
-	if _gear.mode==Skyrail.JET:
+	if jet_in_flight:
 		_pose_action("jump",.32)
 	elif sliding:
 		_pose_action("roll", RunnerMotor.roll_pose_time(_motor.slide_ticks))
@@ -2731,23 +2902,27 @@ func _update_player(delta: float) -> void:
 	else:
 		_play_animation(_pursuer_anim, "run", _game_run_rate(maxf(0.6,_speed-0.25)))
 
-	ContactShadow.update(_player_shadow,_player.position, maxf(0.128,_roof_floor+0.004), _motor.y)
+	ContactShadow.update(_player_shadow,_player.position, maxf(0.128,_roof_floor+0.004), _motor.y+_gear.lift)
 	ContactShadow.update(_pursuer_shadow,_pursuer.position, maxf(0.128,float(cue["floor"])+0.004), float(cue["y"]))
 	var phase:=0.0
 	if _player_anim.has_animation(_player_anim.assigned_animation):
 		phase=fposmod(_player_anim.current_animation_position/maxf(_player_anim.current_animation_length,.001),1.0)
 	if is_instance_valid(_stance_modifier):
-		_stance_modifier.feed(_support_solver.grounded,phase,maxf(.128,_roof_floor),grounded_run,_juice.bank,-_juice.bank*.5)
-	_field_audio.sync_anim(_player_anim, _gear.mode!=0 or not _support_solver.grounded, _roof_floor > 0.05)
+		_stance_modifier.feed(_support_solver.grounded and regular_feet,phase,maxf(.128,_roof_floor),grounded_run,_juice.bank,-_juice.bank*.5)
+	_field_audio.sync_anim(_player_anim, not regular_feet or not _support_solver.grounded, _roof_floor > 0.05)
 	_camera.fov = lerpf(_camera.fov,_juice.target_fov(_speed),1.0-exp(-delta*2.8))
 	# Follow the last true support softly across lane gaps and roof jumps;
 	# falling away from a high roof must not leave camera stranded at 3.2m.
 	var supported_y: float = _support_solver.floor_y
 	var air_delta: float = _support_solver.y - supported_y
 	var lift_goal := supported_y + (0.20 * minf(air_delta,1.5) if air_delta >= 0.0 else 0.75 * air_delta)
-	_camera_lift = lerpf(_camera_lift, maxf(0.0,lift_goal+_gear.lift*.83), 1.0-exp(-delta*7.5))
-	_camera.position = _camera_base + Vector3(float(cue["camera_x"]), _camera_lift, 0.0)
+	_camera_lift = lerpf(_camera_lift, maxf(0.0,lift_goal), 1.0-exp(-delta*7.5))
+	# During cruise the camera shares the absolute flight plane. The virtual
+	# ground/roof solver can change support without jerking the sky camera.
+	var follow_lift:=lerpf(_camera_lift,_support_solver.y,_gear.jet_fraction)
+	_camera.position = _camera_base + Vector3(float(cue["camera_x"]), follow_lift+_gear.lift, 0.0)
 	_camera.position+=_juice.camera_offset(_speed,grounded_run,clampf(_camera_shake/0.35,0.0,1.0))
+	_camera_desired=_camera.position
 	_camera.rotation_degrees = Vector3(-18.0, 0.0, 0.0)
 	_update_camera_cutaway()
 
@@ -3013,9 +3188,59 @@ func _pursuer_roof_height() -> float:
 			return ArcadeCoach.height_at(offset,mode=="ramp_coach")
 	return 0.0
 
+# Only authored playable cross decks carry a physical overhead volume.
+# Decorative center spans are cut away separately without touching gameplay.
+# Check the whole transition travel window (not just this frame's overlap).
+func _jet_transition_clear() -> bool:
+	if _gear.mode!=Skyrail.JET:
+		return true
+	var ahead:=_speed*Skyrail.JET_TRANSITION+1.0
+	for entry in _obstacles:
+		if not bool(entry.get("roof",false)):
+			continue
+		var node:=entry["node"] as Node3D
+		if not is_instance_valid(node):
+			continue
+		if node.position.z>=-RoofCourse.BRIDGE_HALF-ahead and node.position.z<=RoofCourse.BRIDGE_HALF+1.0:
+			return false
+	return true
+
+# A lightweight equivalent to a camera boom shape cast for the actual
+# analytic cross deck. Do not hide the playable bridge or remove its solids.
+# Shorten promptly on contact and recover smoothly after it clears.
+func _update_bridge_camera_clearance(dt:float)->void:
+	var pivot:=_player.position+Vector3.UP*1.15
+	var first:=1.0
+	var radius:=0.38 # includes the existing 0.25 near plane at wide FOV
+	for entry in _obstacles:
+		if not bool(entry.get("roof",false)): continue
+		var node:=entry["node"] as Node3D
+		if not is_instance_valid(node): continue
+		if absf(node.position.z-pivot.z)>RoofCourse.BRIDGE_HALF+_camera_base.z+1.0: continue
+		var center:=Vector3(0.0,0.0,node.position.z)
+		var low:=Vector3(-RoofCourse.BRIDGE_SPAN_HALF-radius,RoofCourse.BRIDGE_HEIGHT-RoofCourse.BRIDGE_THICKNESS-radius,-RoofCourse.BRIDGE_HALF-radius)
+		var high:=Vector3(RoofCourse.BRIDGE_SPAN_HALF+radius,RoofCourse.BRIDGE_HEIGHT+radius,RoofCourse.BRIDGE_HALF+radius)
+		# If the pivot itself is inside the expanded box, let an above-deck
+		# camera exit the margin; a real body impact is handled by collision.
+		var box:=AABB(low,high-low)
+		var a:=pivot-center
+		var b:=_camera_desired-center
+		if box.has_point(a) and not box.has_point(b): continue
+		var t:=Contacts.interval(a,b,low,high)
+		if t<INF: first=minf(first,maxf(0.0,t-0.015))
+	_bridge_camera_fraction=minf(first,lerpf(_bridge_camera_fraction,first,1.0-exp(-dt*9.0)))
+	if _bridge_camera_fraction>0.999: _bridge_camera_fraction=1.0
+	_camera.position=pivot.lerp(_camera_desired,_bridge_camera_fraction)
+	if _bridge_camera_fraction<1.0:
+		var target:=_player.position+Vector3.UP*1.45
+		if _camera.position.distance_squared_to(target)>.0001:
+			_camera.look_at(target,Vector3.UP)
+	else:
+		_camera.rotation_degrees=Vector3(-18.0,0.0,0.0)
+
 func _update_camera_cutaway() -> void:
 	if is_instance_valid(_camera) and is_instance_valid(_player):
-		Cutaway.update(_overhead_occluders,_camera.global_position,_player.global_position)
+		Cutaway.update(_overhead_occluders,_camera.global_position,_player.global_position,_gear.mode==Skyrail.JET)
 
 func _update_wire_visibility() -> void:
 	for i in range(_track_segments.size()):
@@ -3047,8 +3272,11 @@ func _update_world(delta: float) -> void:
 	_update_wire_visibility()
 	_crowd.update(delta)
 	_territory.update(delta)
+	_chapter_extras.update(delta,_speed)
 	_field_audio.mix_territory(_territory.active_kind,delta)
-	if _crowd.consume_vendor_cue():
+	var route_cue:=_crowd.consume_context_cue()
+	if not route_cue.is_empty():_story_voice.play_rail_ambient(route_cue)
+	elif _crowd.consume_vendor_cue():
 		_story_voice.play_event("vendor_chai")
 
 	for i in range(_obstacles.size() - 1, -1, -1):
@@ -3096,6 +3324,7 @@ func _update_world(delta: float) -> void:
 			if risky<3:
 				RoutePlanner._coins(wave.pickups,risky,float(wave.start)+4.0)
 		_route.commit_ready(_speed,_spawn_wave(wave))
+	TrainGrounding.update_projected_shadows(_obstacles,_camera.global_position.z)
 
 func _spawn_opening_course(origin_z: float) -> void:
 	_tutorial_spawned = true
@@ -3307,6 +3536,7 @@ func _create_obstacle(kind: String, coach_path: String, roof: bool) -> Node3D:
 		visual = fallback
 	node.add_child(visual)
 	if not HazardProfiles.is_train(kind):
+		EventArt.warm(node,visual,kind)
 		_decorate_warning_barrier(visual,kind)
 		if kind=="low":
 			visual.scale.y*=1.1/0.82
@@ -3386,6 +3616,7 @@ func _spawn_obstacle(lane: int, kind: String, z: float, approach_ratio: float = 
 	if node==null:
 		return
 	node.position=Vector3(LANES[lane],0,z)
+	if kind in ["high","low"]:EventArt.select(node,kind,_rules.mode)
 	node.rotation=Vector3.ZERO
 	node.scale=Vector3.ONE
 	if kind in ["coach","ramp_coach","moving_coach"]:
@@ -3473,41 +3704,17 @@ func _spawn_coin(lane: int,z: float,elevation: float=0.0,surface: String="ground
 	_gameplay_pool.commit(node)
 	_coins.append({"id":_next_entity_id(),"node":node,"lane":lane,"previous_position":node.position-Vector3(0,0,_tick_displacement),"flying":false,"flight_time":0.0,"pop_left":0.0,"collected":false})
 
-func _create_powerup(kind:String) -> Node3D:
+func _create_powerup(kind:String, carried:bool=false) -> Node3D:
 	var node := Node3D.new()
+	if kind=="magnet":
+		node.add_child(PowerupArt.make("magnet","PolishedHorseshoeMagnet"))
+		if not carried:
+			node.add_child(PowerupArt.make("halo","MagnetPickupHalo"))
+		return node
 
-	var color := _powerup_color(kind)
-	var model := _instance_model(String(POWERUP_MODELS[kind]))
-	if model != null:
-		model.scale = Vector3(0.9, 0.9, 0.9)
-		if kind=="magnet":
-			var glow:=model.find_child("MagnetGlow",true,false) as MeshInstance3D
-			if glow!=null:
-				if _magnet_glow_material==null:
-					_magnet_glow_material=StandardMaterial3D.new()
-					_magnet_glow_material.albedo_color=Color(1.0,0.22,0.31)
-					_magnet_glow_material.roughness=0.6
-					_magnet_glow_material.emission_enabled=true
-					_magnet_glow_material.emission=Color(1.0,0.12,0.20)
-					_magnet_glow_material.emission_energy_multiplier=0.35
-				glow.material_override=_magnet_glow_material
-		node.add_child(model)
-	else:
-		var visual := MeshInstance3D.new()
-		var fallback_path := String(FALLBACK_MODELS.get(kind,""))
-		var loaded = load(fallback_path) if not fallback_path.is_empty() else null
-		var mesh := loaded as Mesh
-		if mesh != null:
-			visual.mesh = mesh
-			visual.scale = Vector3(0.6, 0.6, 0.6)
-		else:
-			var sphere := SphereMesh.new()
-			sphere.radius = 0.45
-			sphere.height = 0.9
-			visual.mesh = sphere
-		visual.material_override = _make_material(color)
-		node.add_child(visual)
-
+	# Same pooled gameplay entities; all visible power-up meshes authored
+	# in this project. No new collisions or scoring logic.
+	node.add_child(PowerupArt.make(kind,"OriginalPickup_"+kind))
 	return node
 
 func _spawn_powerup(lane:int,z:float,kind:String,elevation:float=0.0)->void:
@@ -3574,11 +3781,11 @@ func _check_collisions() -> void:
 			if ramp_height>0.30 and absf(p1.x)<ArcadeCoach.SUPPORT_HALF_WIDTH+0.31 and p1.y<ramp_height-0.10:
 				# Existing side-entry guard. Separate laterally from the ramp
 				# rather than teleporting the runner onto an elevated surface.
-				detail={"time":0.0,"normal":Vector3(1.0 if p1.x>=0.0 else -1.0,0,0),"depth":maxf(0.0,ArcadeCoach.SUPPORT_HALF_WIDTH+0.31-absf(p0.x))}
+				detail=Contacts.ramp_side_contact(p0,p1,ArcadeCoach.SUPPORT_HALF_WIDTH+0.31,ArcadeCoach.HALF,ArcadeCoach.HALF+ArcadeCoach.RAMP_RUN,ArcadeCoach.height_at(-p0.z,true),ramp_height)
 		if bool(entry.get("roof",false)):
 			var surface := RoofCourse.height_at(p1.z)
 			if surface > 0.30 and absf(p1.x) < 1.2 and p1.y < surface-0.10:
-				detail={"time":0.0,"normal":Vector3(1.0 if p1.x>=0.0 else -1.0,0,0),"depth":maxf(0.0,1.2-absf(p0.x))}
+				detail=Contacts.ramp_side_contact(p0,p1,1.2,-RoofCourse.COURSE_HALF,RoofCourse.COURSE_HALF,RoofCourse.height_at(p0.z),surface)
 			var cross_x := -node.position.x
 			# Arcade deck underside is solid; ground alternate route remains open.
 			detail=_earlier_contact(detail,Contacts.interval_contact(p0-Vector3(cross_x,0,0),p1-Vector3(cross_x,0,0),
@@ -3589,12 +3796,15 @@ func _check_collisions() -> void:
 			# The ramp's actual front face is flush with the climbing deck,
 			# so that face has no extra capsule depth.
 			var far_depth:=float(shape["depth"])+(0.0 if kind=="ramp_coach" else .29)
-			detail=_earlier_contact(detail,Contacts.interval_contact(p0-offset,p1-offset,
+			var body_contact:=Contacts.interval_contact(p0-offset,p1-offset,
 				Vector3(-float(shape["width"])-.31,float(shape["bottom"])-height,-float(shape["depth"])-.29),
-				Vector3(float(shape["width"])+.31,float(shape["top"]),far_depth)))
+				Vector3(float(shape["width"])+.31,float(shape["top"]),far_depth))
+			if HazardProfiles.is_train(kind) and Contacts.train_side_entry(body_contact,p0-offset,p1-offset,float(shape["depth"])):
+				body_contact["zone"]="train_side"
+			detail=_earlier_contact(detail,body_contact)
 		if not detail.is_empty():
 			events.append({"t":float(detail["time"]),"rank":0,"id":entry["id"],"entry":entry,
-				"normal":detail["normal"],"depth":detail["depth"],"generation":int(node.get_meta("pool_generation",-1))})
+				"normal":detail["normal"],"depth":detail["depth"],"zone":detail.get("zone","solid"),"generation":int(node.get_meta("pool_generation",-1))})
 		elif node.position.z > float(entry["half_length"]) + 0.29:
 			events.append({"t": 1.0, "rank": 3, "id": entry["id"], "entry": entry})
 	for entry in _coins:
@@ -3606,7 +3816,7 @@ func _check_collisions() -> void:
 		var previous: Vector3 = entry.get("previous_position",node.position-Vector3(0,0,_tick_displacement))
 		if maxf(previous.z,node.position.z)<-0.62 or minf(previous.z,node.position.z)>0.62:
 			continue
-		var p0 := _previous_feet + Vector3.UP*_gear.lift - (previous-Vector3.UP*0.95)
+		var p0 := _previous_feet + Vector3.UP*_previous_gear_lift - (previous-Vector3.UP*0.95)
 		var p1 := Vector3(_motor.x,_motor.y+_roof_floor+_gear.lift,0.0) - (node.position-Vector3.UP*0.95)
 		var time := Contacts.interval(p0,p1,Vector3(-0.65,-0.9,-0.62),Vector3(.65,1.28,.62))
 		if time < INF:
@@ -3615,7 +3825,9 @@ func _check_collisions() -> void:
 		var node := entry["node"] as Node3D
 		if maxf(node.position.z-_tick_displacement,node.position.z)<-0.76 or minf(node.position.z-_tick_displacement,node.position.z)>0.76:
 			continue
-		var time := Contacts.interval(_relative_feet(node,true),_relative_feet(node,false),Vector3(-.78,-.8,-.76),Vector3(.78,1.55,.76))
+		var previous_pickup_feet:=_relative_feet(node,true)+Vector3.UP*_previous_gear_lift
+		var current_pickup_feet:=_relative_feet(node,false)+Vector3.UP*_gear.lift
+		var time := Contacts.interval(previous_pickup_feet,current_pickup_feet,Vector3(-.78,-.8,-.76),Vector3(.78,1.55,.76))
 		if time < INF:
 			events.append({"t":time, "rank":2, "id":entry["id"], "entry":entry})
 	if events.size()>1:
@@ -3636,7 +3848,7 @@ func _check_collisions() -> void:
 					if _gear.deflect():
 						e["hit"]=true
 						if riding:
-							_announce("MONSOON BOARD • IMPACT SAVED",1.2)
+							_announce("HOVER DECK • IMPACT SAVED",1.2)
 							_field_audio.feedback("powerup_expire")
 							_haptic_feedback(40)
 						continue
@@ -3674,23 +3886,16 @@ static func _earlier_contact(a:Dictionary,b:Dictionary)->Dictionary:
 		return a
 	if a.is_empty() or float(b["time"])<float(a["time"]):
 		return b
+	# Coincident front/bridge and side contacts must not receive a
+	# side exemption; solids win ties conservatively.
+	if is_equal_approx(float(b["time"]),float(a["time"])) and String(a.get("zone","solid"))=="train_side" and String(b.get("zone","solid"))!="train_side":
+		return b
 	return a
 
-# A genuine lateral face entry well inside a train's longitudinal body is
-# recoverable. Front/rear, corners, overlaps, supports and ordinary barriers
-# stay lethal. The same swept AABB normal supplies both zones.
+# Only the swept train side face receives the first-stumble exemption.
+# The bridge underside, front/rear/corners and ordinary barriers remain solid.
 func _is_train_side_scrape(event:Dictionary)->bool:
-	var entry:Dictionary=event["entry"]
-	var node:=entry["node"] as Node3D
-	if not HazardProfiles.is_train(String(entry["kind"])) or bool(entry.get("roof",false)):
-		return false
-	var normal:Vector3=event["normal"]
-	if absf(normal.x)<0.9 or float(event["depth"])>0.001:
-		return false
-	if (_motor.x-_previous_feet.x)*normal.x>=-0.001:
-		return false
-	var z:=lerpf(float(entry.get("previous_z",node.position.z)),node.position.z,float(event["t"]))
-	return absf(z)<float(entry["half_length"])-0.35
+	return String(event.get("zone","solid"))=="train_side"
 
 func _resolve_side_scrape(event:Dictionary)->void:
 	var entry:Dictionary=event["entry"]
@@ -3715,18 +3920,8 @@ func _resolve_side_scrape(event:Dictionary)->void:
 	_story_voice.play_event("near_miss")
 	_haptic_feedback(40)
 	_announce("STUMBLE • KEEP CLEAR",1.0)
-	if not is_instance_valid(_stumble_vignette):
-		_stumble_vignette=ColorRect.new()
-		_stumble_vignette.name="StumbleWarning"
-		_stumble_vignette.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		_stumble_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		var shader:=Shader.new()
-		shader.code="shader_type canvas_item; render_mode unshaded; void fragment(){ float rim=smoothstep(0.42,0.70,length(UV-vec2(0.5))); COLOR=vec4(0.94,0.12,0.15,rim*0.55*COLOR.a); }"
-		var mat:=ShaderMaterial.new()
-		mat.shader=shader
-		_stumble_vignette.material=mat
-		_hud.add_child(_stumble_vignette)
-	_stumble_vignette.modulate.a=1.0
+	if is_instance_valid(_stumble_vignette):
+		_stumble_vignette.modulate.a=1.0
 
 func _resolve_terminal_contact(event:Dictionary)->void:
 	var t:=clampf(float(event["t"]),0.0,1.0)
@@ -3788,7 +3983,7 @@ func _collect_coin(index: int) -> void:
 	_score+=_rules.coin()
 	var unlocked := 0 if _rules.mode in ["endurance","quiet"] else _gear.coin()
 	if unlocked!=0:
-		_announce("PATANG JET • SWEEP THE TRACK" if unlocked==Skyrail.JET else "MONSOON BOARD • ONE SAVE",1.7)
+		_announce("PATANG JET • SWEEP THE TRACK" if unlocked==Skyrail.JET else "HOVER DECK • ONE SAVE",1.7)
 		_field_audio.feedback("powerup_activate")
 		_haptic_feedback(25)
 	_score += 10.0 * float(_score_multiplier())
@@ -3836,7 +4031,7 @@ func _sync_magnet_visual() -> void:
 		return
 	_magnet_visual.visible=_magnet_timer>0.0
 	if _magnet_visual.visible and is_instance_valid(_player_body):
-		_magnet_visual.position=_player_body.transform*Vector3(0.36,1.1,-0.28)
+		_magnet_visual.position=_player_body.transform*Vector3(0.46,1.10,-0.25)
 
 func _update_coin_motion(delta: float) -> void:
 	var target := Vector3(_motor.x,_motor.y+_roof_floor+0.95+_gear.lift,0.0)
@@ -3856,7 +4051,11 @@ func _update_coin_motion(delta: float) -> void:
 				node.scale=Vector3.ONE*(1.18*float(entry["pop_left"])/0.15)
 			continue
 		node.position.z+=scroll
-		if (_magnet_timer>0.0 or _gear.mode==Skyrail.JET) and target.distance_squared_to(node.position)<=196.0:
+		# The sky route still collects track coin trails from the same horizontal
+		# radius; use true 3-D distance for the ordinary magnet power-up.
+		var coin_delta:=target-node.position
+		var jet_reach:=_gear.mode==Skyrail.JET and Vector2(coin_delta.x,coin_delta.z).length_squared()<=196.0
+		if jet_reach or (_magnet_timer>0.0 and coin_delta.length_squared()<=196.0):
 			entry["flying"]=true
 		if bool(entry.get("flying",false)):
 			entry["flight_time"]=float(entry["flight_time"])+delta
@@ -3981,6 +4180,7 @@ func _release_art_caches()->void:
 	TrainGrounding.clear_cache()
 	StationDetail.clear_cache()
 	RupeeCoin.clear_cache()
+	PowerupArt.clear_cache()
 	preload("res://scripts/world/trim_atlas.gd").clear_cache()
 
 func _exit_tree() -> void:
